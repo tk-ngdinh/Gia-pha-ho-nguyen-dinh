@@ -26,9 +26,9 @@ Add-Result "Node.js (>= 22 LTS)" $node $nodeOk "Bat buoc"
 $npm = Get-Ver "npm" @("-v")
 Add-Result "npm" $npm ([bool]$npm) "Di kem Node.js"
 
-# 3. pnpm (qua corepack hoac cai rieng)
+# 3. pnpm (cai qua npm)
 $pnpm = Get-Ver "pnpm" @("-v")
-Add-Result "pnpm" $pnpm ([bool]$pnpm) "Bat buoc - goi quan ly thu vien cua du an"
+Add-Result "pnpm" $pnpm ([bool]$pnpm) "Bat buoc - cai bang: npm install -g pnpm"
 
 # 4. Git
 $git = Get-Ver "git" @("--version")
@@ -69,9 +69,8 @@ if ($Install) {
     if (-not $git)    { winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements }
     if (-not $code)   { winget install --id Microsoft.VisualStudioCode -e --accept-source-agreements --accept-package-agreements }
     if (-not $pnpm)   {
-        Write-Host "Bat pnpm qua corepack..." -ForegroundColor Cyan
-        corepack enable 2>$null
-        if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) { npm install -g pnpm }
+        Write-Host "Cai pnpm qua npm (Node 26 khong con corepack)..." -ForegroundColor Cyan
+        npm install -g pnpm
     }
     if (-not ($gitName -and $gitEmail)) {
         Write-Host 'Nho cau hinh Git:  git config --global user.name "Ten Ban"  va  git config --global user.email "email@vd.com"' -ForegroundColor Yellow

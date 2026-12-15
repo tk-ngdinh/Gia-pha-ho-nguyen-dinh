@@ -1,0 +1,47 @@
+---
+// Ấn triện tròn tự vẽ (chữ cái đầu tên dòng họ), dùng làm logo.
+interface Props {
+  clanName: string;
+  class?: string;
+}
+const { clanName, class: className = '' } = Astro.props;
+const initials =
+  clanName
+    .replace(/^(gia phả|dòng họ|họ)\s+/i, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('') || 'GP';
+---
+
+<svg viewBox="0 0 48 48" class:list={['shrink-0', className]} aria-hidden="true" focusable="false">
+  <circle
+    cx="24"
+    cy="24"
+    r="22.5"
+    fill="var(--color-son)"
+    stroke="var(--color-gold)"
+    stroke-width="2"
+  ></circle>
+  <circle
+    cx="24"
+    cy="24"
+    r="18"
+    fill="none"
+    stroke="var(--color-gold-light)"
+    stroke-width="1"
+    stroke-dasharray="2 2.5"
+  ></circle>
+  <text
+    x="24"
+    y="29.5"
+    text-anchor="middle"
+    font-family="var(--font-serif)"
+    font-size="15"
+    font-weight="700"
+    fill="var(--color-paper)"
+  >
+    {initials}
+  </text>
+</svg>

@@ -1,0 +1,15 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+Astro.response.status = 404;
+---
+
+<BaseLayout title="Không tìm thấy trang">
+  <section class="mx-auto max-w-xl py-12 text-center">
+    <p class="mb-2 font-serif text-6xl font-bold text-gold">404</p>
+    <h1 class="mb-4 text-3xl font-bold">Không tìm thấy trang</h1>
+    <p class="mb-8 text-lg">Đường dẫn có thể đã thay đổi hoặc gõ nhầm. Mời quay về trang chủ.</p>
+    <a href="/" class="btn-primary">
+      Về trang chủ
+    </a>
+  </section>
+</BaseLayout>

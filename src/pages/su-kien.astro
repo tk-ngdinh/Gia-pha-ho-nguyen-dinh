@@ -1,0 +1,19 @@
+---
+import EmptyState from '~/components/EmptyState.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Lịch giỗ & Sự kiện"
+  description="Ngày giỗ và sự kiện dòng họ theo âm lịch và dương lịch."
+>
+  <h1 class="mb-2 text-3xl font-bold">Lịch giỗ &amp; Sự kiện</h1>
+  <p class="text-wood">
+    Ngày giỗ, họp họ, khuyến học trong 12 tháng tới — có cả ngày âm và ngày dương.
+  </p>
+  <EmptyState
+    title="Chưa có ngày giỗ hay sự kiện"
+    description="Ngày giỗ được tính tự động từ ngày mất âm lịch của các cụ trong phả đồ."
+    adminHint="Ban quản trị: nhập ngày giỗ âm lịch trong hồ sơ thành viên, hoặc thêm sự kiện mới."
+  />
+</BaseLayout>

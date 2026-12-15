@@ -1,0 +1,102 @@
+---
+import PatternBand from '~/components/decor/PatternBand.astro';
+import { MAIN_NAV } from '~/lib/nav';
+import { phoneDigits, type SiteSettings } from '~/lib/site-settings';
+
+interface Props {
+  settings: SiteSettings;
+}
+const { settings } = Astro.props;
+const tel = settings.contactPhone ? phoneDigits(settings.contactPhone) : '';
+const zalo = settings.zaloPhone ? phoneDigits(settings.zaloPhone) : '';
+const hasContact = Boolean(settings.contactName || settings.templeAddress || tel || zalo);
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-16 bg-wood text-paper" data-testid="site-footer">
+  <PatternBand tone="paper" />
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-10 md:grid-cols-3">
+    <section aria-labelledby="footer-contact">
+      <h2 id="footer-contact" class="mb-3 text-xl text-gold-light">
+        Ban tộc biểu
+      </h2>
+      {hasContact ? (
+        <ul class="space-y-2">
+          {settings.contactName && (
+            <li data-testid="footer-contact-name">{settings.contactName}</li>
+          )}
+          {settings.templeAddress && (
+            <li data-testid="footer-address">
+              <span class="sr-only">Địa chỉ nhà thờ họ: </span>
+              {settings.templeAddress}
+            </li>
+          )}
+          {tel && (
+            <li>
+              <a
+                href={`tel:${tel}`}
+                class="inline-flex min-h-11 items-center font-semibold text-paper underline"
+                data-testid="footer-phone"
+              >
+                Gọi {settings.contactPhone}
+              </a>
+            </li>
+          )}
+          {zalo && (
+            <li>
+              <a
+                href={`https://zalo.me/${zalo}`}
+                class="inline-flex min-h-11 items-center font-semibold text-paper underline"
+                rel="noopener"
+                target="_blank"
+              >
+                Nhắn Zalo
+              </a>
+            </li>
+          )}
+        </ul>
+      ) : (
+        <p class="text-paper/85">
+          Chưa có thông tin liên hệ. Ban quản trị cập nhật trong mục Cài đặt chung.
+        </p>
+      )}
+    </section>
+
+    <nav aria-labelledby="footer-links">
+      <h2 id="footer-links" class="mb-3 text-xl text-gold-light">
+        Liên kết nhanh
+      </h2>
+      <ul class="grid grid-cols-2 gap-x-4 md:grid-cols-1">
+        {MAIN_NAV.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="inline-flex min-h-11 items-center text-paper no-underline hover:underline"
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <section aria-labelledby="footer-cong-duc">
+      <h2 id="footer-cong-duc" class="mb-3 text-xl text-gold-light">
+        Công đức
+      </h2>
+      <p class="mb-4 text-paper/90">
+        Mọi đóng góp xây dựng nhà thờ họ, khuyến học, giỗ tổ đều được ghi nhận công khai.
+      </p>
+      <a
+        href="/tin-tuc?muc=cong-duc"
+        class="btn border-2 border-gold-light text-paper hover:bg-wood-dark"
+      >
+        Xem danh sách công đức
+      </a>
+    </section>
+  </div>
+  <div class="border-t border-paper/20 py-4 text-center text-sm text-paper/85">
+    © {year}
+    {settings.clanName}
+  </div>
+</footer>

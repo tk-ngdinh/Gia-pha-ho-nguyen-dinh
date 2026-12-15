@@ -1,0 +1,14 @@
+---
+import EmptyState from '~/components/EmptyState.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Tin tức" description="Tin tức, phả ký và công đức của dòng họ.">
+  <h1 class="mb-2 text-3xl font-bold">Tin tức &amp; Công đức</h1>
+  <p class="text-wood">Tin hoạt động của dòng họ và danh sách công đức.</p>
+  <EmptyState
+    title="Chưa có bài viết"
+    description="Tin tức, phả ký và công đức sẽ hiển thị tại đây, chia theo chuyên mục."
+    adminHint="Ban quản trị: viết bài mới trong trang quản trị."
+  />
+</BaseLayout>

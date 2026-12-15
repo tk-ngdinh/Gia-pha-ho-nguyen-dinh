@@ -1,0 +1,9 @@
+# Sao chép thành `.dev.vars` (KHÔNG commit file đó). Biến bí mật cho `astro dev`.
+# Khi deploy, đặt các biến này làm secret trên Cloudflare.
+
+# Khóa ký phiên đăng nhập Better Auth (chuỗi ngẫu nhiên ≥ 32 ký tự) — dùng từ Milestone 6.
+# Tạo nhanh:  node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=thay-bang-chuoi-ngau-nhien
+
+# Địa chỉ gốc của site khi chạy local
+BETTER_AUTH_URL=http://localhost:4321

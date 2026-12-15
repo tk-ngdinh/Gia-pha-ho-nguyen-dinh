@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+/* Phông tự host (gói @fontsource chia phần theo unicode-range, có tập con tiếng Việt). */
+@import '@fontsource-variable/noto-serif';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+
+@theme {
+  /* Bảng màu — SPEC mục 9. Tỷ lệ tương phản trên nền giấy: xem docs/DECISIONS.md */
+  --color-paper: #fbf7ef; /* nền giấy dó ngà */
+  --color-paper-dark: #f3ead8; /* nền phụ, khối nhấn nhẹ */
+  --color-son: #8b1e1e; /* đỏ son — màu chính */
+  --color-son-dark: #6e1717;
+  --color-wood: #5b3a29; /* nâu gỗ — chữ phụ, footer */
+  --color-wood-dark: #3f281c;
+  --color-gold: #b8860b; /* vàng đồng — CHỈ dùng trang trí/viền, không dùng cho chữ nhỏ */
+  --color-gold-light: #e9d9a6;
+  --color-ink: #2a1d16; /* chữ thân bài */
+
+  --font-serif: 'Noto Serif Variable', 'Noto Serif', Georgia, serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    /* 17px: cỡ chữ thân bài tối thiểu trên mobile (SPEC mục 9). Mọi kích thước dùng rem. */
+    font-size: 106.25%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    line-height: 1.65;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif text-son;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  a {
+    @apply text-son underline-offset-4;
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-son;
+  }
+}
+
+/* Nút lớn, vùng chạm tối thiểu 44×44px */
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2 text-base font-semibold no-underline transition-colors;
+}
+@utility btn-primary {
+  @apply btn bg-son text-paper hover:bg-son-dark;
+}
+@utility btn-outline {
+  @apply btn border-2 border-son bg-paper text-son hover:bg-paper-dark;
+}

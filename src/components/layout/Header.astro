@@ -1,0 +1,119 @@
+---
+import ClanSeal from '~/components/decor/ClanSeal.astro';
+import PatternBand from '~/components/decor/PatternBand.astro';
+import type { SiteSettings } from '~/lib/site-settings';
+import { isActive, MAIN_NAV } from '~/lib/nav';
+
+interface Props {
+  settings: SiteSettings;
+}
+const { settings } = Astro.props;
+const pathname = Astro.url.pathname;
+---
+
+<header class="border-b border-gold/40 bg-paper">
+  <PatternBand />
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+    <a href="/" class="flex min-h-12 items-center gap-3 no-underline" data-testid="site-brand">
+      <ClanSeal clanName={settings.clanName} class="size-12" />
+      <span class="flex flex-col">
+        <span
+          class="font-serif text-lg leading-tight font-bold text-son min-[400px]:text-xl sm:text-2xl"
+          data-testid="clan-name"
+        >
+          {settings.clanName}
+        </span>
+        {settings.motto && (
+          <span class="text-sm leading-snug text-wood" data-testid="motto">
+            {settings.motto}
+          </span>
+        )}
+      </span>
+    </a>
+
+    <button
+      type="button"
+      class="btn-outline px-3 lg:hidden"
+      aria-haspopup="dialog"
+      aria-controls="mobile-menu"
+      data-menu-open
+    >
+      <svg viewBox="0 0 24 24" class="size-6" aria-hidden="true" focusable="false">
+        <path
+          d="M4 6h16M4 12h16M4 18h16"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        ></path>
+      </svg>
+      <span>Menu</span>
+    </button>
+  </div>
+
+  <nav aria-label="Menu chính" class="hidden border-t border-gold/30 lg:block">
+    <ul class="mx-auto flex max-w-6xl flex-wrap justify-center gap-1 px-4">
+      {MAIN_NAV.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            aria-current={isActive(item.href, pathname) ? 'page' : undefined}
+            class="flex min-h-12 items-center border-b-3 border-transparent px-3 font-semibold text-wood no-underline hover:text-son aria-[current=page]:border-son aria-[current=page]:text-son"
+          >
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <!-- Ngăn kéo menu cho mobile: <dialog> có sẵn bẫy focus, phím Esc để đóng. -->
+  <dialog
+    id="mobile-menu"
+    aria-label="Menu"
+    class="m-0 ml-auto h-dvh max-h-none w-[min(22rem,88vw)] max-w-none bg-paper p-0 text-ink shadow-2xl backdrop:bg-ink/50"
+  >
+    <div class="flex items-center justify-between border-b border-gold/40 px-4 py-3">
+      <span class="font-serif text-xl font-bold text-son">Menu</span>
+      <button type="button" class="btn-outline px-3" data-menu-close>
+        <svg viewBox="0 0 24 24" class="size-6" aria-hidden="true" focusable="false">
+          <path
+            d="M6 6l12 12M18 6L6 18"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          ></path>
+        </svg>
+        <span>Đóng</span>
+      </button>
+    </div>
+    <nav aria-label="Menu chính (di động)">
+      <ul class="flex flex-col p-2">
+        {MAIN_NAV.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              aria-current={isActive(item.href, pathname) ? 'page' : undefined}
+              class="flex min-h-14 items-center rounded-lg px-4 text-lg font-semibold text-wood no-underline hover:bg-paper-dark aria-[current=page]:bg-son aria-[current=page]:text-paper"
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </dialog>
+</header>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#mobile-menu');
+  const openButton = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  if (dialog && openButton) {
+    openButton.addEventListener('click', () => dialog.showModal());
+    dialog.querySelector('[data-menu-close]')?.addEventListener('click', () => dialog.close());
+    // Bấm ra ngoài ngăn kéo (vùng nền mờ) để đóng
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => openButton.focus());
+  }
+</script>

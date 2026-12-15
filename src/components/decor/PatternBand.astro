@@ -1,0 +1,25 @@
+---
+// Dải hoa văn hồi văn (tự vẽ bằng SVG), dùng làm viền trang trí.
+interface Props {
+  class?: string;
+  tone?: 'gold' | 'paper';
+}
+const { class: className = '', tone = 'gold' } = Astro.props;
+const color = tone === 'gold' ? 'var(--color-gold)' : 'var(--color-gold-light)';
+const patternId = `hoi-van-${tone}`;
+---
+
+<svg class:list={['block h-3 w-full', className]} aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id={patternId} width="24" height="12" patternUnits="userSpaceOnUse">
+      <path
+        d="M0 11 H10 V3 H4 V7 H7 M12 1 H22 V9 H16 V5 H19"
+        fill="none"
+        stroke={color}
+        stroke-width="1.5"
+        stroke-linecap="square"
+      ></path>
+    </pattern>
+  </defs>
+  <rect width="100%" height="12" fill={`url(#${patternId})`}></rect>
+</svg>

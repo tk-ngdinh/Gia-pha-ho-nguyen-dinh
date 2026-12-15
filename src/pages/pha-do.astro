@@ -1,0 +1,17 @@
+---
+import EmptyState from '~/components/EmptyState.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Phả đồ"
+  description="Cây gia phả trực quan, tra cứu theo đời, chi phái và họ tên."
+>
+  <h1 class="mb-2 text-3xl font-bold">Phả đồ</h1>
+  <p class="text-wood">Cây gia phả các đời, tra cứu theo tên, đời và chi phái.</p>
+  <EmptyState
+    title="Chưa có thành viên nào"
+    description="Khi gia phả được nhập, cây phả đồ sẽ hiển thị tại đây: kéo để di chuyển, chụm hai ngón tay để phóng to."
+    adminHint="Ban quản trị: thêm thành viên hoặc nhập từ file CSV trong trang quản trị."
+  />
+</BaseLayout>

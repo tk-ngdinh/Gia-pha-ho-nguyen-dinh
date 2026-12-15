@@ -1,0 +1,16 @@
+---
+import EmptyState from '~/components/EmptyState.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Văn thơ" description="Thơ, gia huấn, câu đối, văn tế truyền qua các đời.">
+  <h1 class="mb-2 text-3xl font-bold">Văn thơ truyền đời</h1>
+  <p class="text-wood">
+    Thơ, gia huấn, câu đối và văn tế của tổ tiên, kèm nguyên tác, phiên âm và dịch nghĩa.
+  </p>
+  <EmptyState
+    title="Chưa có bài văn thơ nào"
+    description="Các tác phẩm sẽ được nhóm theo đời của tác giả, từ cụ thủy tổ trở xuống."
+    adminHint="Ban quản trị: thêm bài trong mục Văn thơ của trang quản trị."
+  />
+</BaseLayout>

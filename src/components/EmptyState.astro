@@ -1,0 +1,45 @@
+---
+// Trạng thái trống có hướng dẫn — mọi trang phải đẹp khi chưa có dữ liệu (SPEC mục 1).
+interface Props {
+  title: string;
+  description: string;
+  /** Gợi ý cho ban quản trị: thêm dữ liệu ở đâu */
+  adminHint?: string;
+}
+const { title, description, adminHint } = Astro.props;
+---
+
+<section
+  class="mx-auto my-8 max-w-2xl rounded-2xl border-2 border-dashed border-gold/60 bg-paper-dark/60 px-6 py-10 text-center"
+  data-testid="empty-state"
+>
+  <svg viewBox="0 0 64 64" class="mx-auto mb-4 size-16" aria-hidden="true" focusable="false">
+    <rect
+      x="12"
+      y="8"
+      width="40"
+      height="48"
+      rx="3"
+      fill="var(--color-paper)"
+      stroke="var(--color-gold)"
+      stroke-width="2"
+    ></rect>
+    <path
+      d="M20 20h24M20 28h24M20 36h16"
+      stroke="var(--color-wood)"
+      stroke-width="2"
+      stroke-linecap="round"
+    ></path>
+    <circle cx="46" cy="46" r="9" fill="var(--color-son)"></circle>
+    <path
+      d="M46 41v10M41 46h10"
+      stroke="var(--color-paper)"
+      stroke-width="2"
+      stroke-linecap="round"
+    ></path>
+  </svg>
+  <h2 class="mb-2 text-2xl">{title}</h2>
+  <p class="text-wood">{description}</p>
+  {adminHint && <p class="mt-4 text-sm text-wood">{adminHint}</p>}
+  <slot />
+</section>

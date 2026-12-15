@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+dist/
+.astro/
+.cloudflare/
+.wrangler/
+coverage/
+migrations/
+# Tài liệu viết tay: giữ nguyên định dạng
+*.md

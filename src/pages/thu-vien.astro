@@ -1,0 +1,17 @@
+---
+import EmptyState from '~/components/EmptyState.astro';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Thư viện ảnh"
+  description="Ảnh các ngày lễ hằng năm: Giỗ Tổ, Thanh Minh, họp họ, khuyến học."
+>
+  <h1 class="mb-2 text-3xl font-bold">Thư viện ảnh</h1>
+  <p class="text-wood">Ảnh các ngày lễ hằng năm của dòng họ, xếp theo năm.</p>
+  <EmptyState
+    title="Chưa có album ảnh"
+    description="Album Giỗ Tổ, Thanh Minh, họp họ, khuyến học… sẽ hiển thị tại đây."
+    adminHint="Ban quản trị: tạo album và tải nhiều ảnh cùng lúc trong trang quản trị."
+  />
+</BaseLayout>

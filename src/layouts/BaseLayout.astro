@@ -1,0 +1,43 @@
+---
+import '~/styles/global.css';
+
+import Footer from '~/components/layout/Footer.astro';
+import Header from '~/components/layout/Header.astro';
+import { loadSiteSettings } from '~/lib/site-settings.server';
+
+interface Props {
+  /** Tiêu đề trang; để trống ở trang chủ */
+  title?: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+const settings = await loadSiteSettings(Astro.request);
+const fullTitle = title ? `${title} · ${settings.clanName}` : settings.clanName;
+const metaDescription =
+  description ?? (settings.intro || `${settings.clanName} — ${settings.motto}`);
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#8b1e1e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={metaDescription} />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#noi-dung"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-son focus:px-4 focus:py-3 focus:text-paper"
+    >
+      Bỏ qua menu, tới nội dung
+    </a>
+    <Header settings={settings} />
+    <main id="noi-dung" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <slot />
+    </main>
+    <Footer settings={settings} />
+  </body>
+</html>
