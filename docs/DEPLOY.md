@@ -1,7 +1,14 @@
 # Triển khai lên Cloudflare
 
-Hướng dẫn đầy đủ (tạo D1, R2, migration remote, deploy, kết nối GitHub) sẽ được viết ở Milestone
-7. Tài liệu này hiện chỉ có phần **đăng nhập quản trị** để chủ dự án làm tay trước.
+Thứ tự làm lần đầu (mỗi phần một mục bên dưới):
+
+1. [Deploy lần đầu từ máy](#deploy-lần-đầu-từ-máy) — tạo Worker, D1, R2; chạy migration; đặt secret.
+2. [Cấu hình Cloudflare Access](#cấu-hình-cloudflare-access) — đăng nhập trang quản trị, admin đầu tiên.
+3. [Nhập dữ liệu thật](#nhập-dữ-liệu-thật) — qua trang quản trị, không qua repo.
+4. [Kết nối GitHub để tự deploy](#kết-nối-github-để-tự-deploy) — mỗi lần push `main` tự deploy.
+5. [Cập nhật, quay lại bản cũ, sao lưu](#cập-nhật-quay-lại-bản-cũ-sao-lưu).
+
+Mọi thứ nằm trong gói **miễn phí** của Cloudflare (Workers Free, D1, R2, Zero Trust Free).
 
 Website chạy ở địa chỉ **workers.dev** của Cloudflare (chưa có tên miền riêng):
 `https://gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev` — `<tài-khoản>` là subdomain workers.dev
@@ -17,6 +24,69 @@ mục dự án). Đăng nhập một lần:
 ```powershell
 pnpm exec cf auth login
 ```
+
+## Deploy lần đầu từ máy
+
+**Chỉ làm khi chủ dự án đã đồng ý deploy.** Lệnh `cf deploy` tạo tài nguyên thật trên tài khoản.
+
+### Bước A — Kiểm tra trước, không tải gì lên
+
+```powershell
+pnpm install
+pnpm build
+pnpm exec cf deploy --prebuilt --dry-run
+```
+
+`pnpm build` báo kích thước Worker (phải dưới giới hạn 3 MiB gzip của gói Free). Lệnh `--dry-run`
+liệt kê các binding sẽ có: `env.DB (gia-pha-db)` D1, `env.MEDIA (gia-pha-media)` R2,
+`env.ASSETS`. Không tải lên, không tạo gì.
+
+### Bước B — Deploy (tự tạo D1 và R2)
+
+```powershell
+pnpm exec cf deploy --prebuilt
+```
+
+- `--prebuilt`: dùng đúng bản vừa `pnpm build` (thư mục `.cloudflare/output`), không build lại.
+- Lần đầu, `cf` **tự tạo** D1 `gia-pha-db` và R2 `gia-pha-media` theo `cloudflare.config.ts`
+  (không cần tạo tay; `--provision` mặc định bật). Lần sau dùng lại đúng hai tài nguyên đó.
+- Kết quả in ra địa chỉ `https://gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev`.
+
+Lúc này website đã chạy nhưng DB **chưa có bảng** → trang công khai báo lỗi/trống cho tới bước C.
+
+### Bước C — Tạo bảng trên D1 thật (migration remote)
+
+```powershell
+pnpm exec cf d1 list
+pnpm exec cf d1 migrations apply <uuid-của-gia-pha-db>
+```
+
+Lệnh thứ hai áp mọi file `migrations/*.sql` chưa chạy, theo thứ tự số, và ghi lại vào bảng
+`d1_migrations` (chạy lại nhiều lần không sao). Xem migration nào chưa áp:
+`pnpm exec cf d1 migrations list <uuid>`.
+
+### Bước D — Đặt secret `IP_HASH_SECRET`
+
+Dùng để mã hoá IP người gửi form liên hệ (chống spam, không lưu IP thật). Tạo chuỗi ngẫu nhiên:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+Rồi đặt (thay `<giá trị>`; không ghi giá trị này vào file nào trong repo):
+
+```powershell
+pnpm exec cf workers secrets update IP_HASH_SECRET --worker gia-pha-ho-nguyen-dinh --type secret_text --text "<giá trị>"
+```
+
+Hai secret còn lại (`CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`) đặt ở bước 4 của phần Access. Thiếu
+secret, Worker báo lỗi rõ ràng (chỉ ở chức năng cần secret đó), trang công khai vẫn chạy.
+
+### Bước E — Kiểm tra nhanh
+
+- Trang chủ, `/pha-do`, `/su-kien` mở được (DB trống → hiện thông báo "Chưa có …").
+- `/robots.txt` có dòng `Sitemap: https://…workers.dev/sitemap.xml`; `/sitemap.xml` mở được.
+- **Settings → Domains & Routes** của Worker: *workers.dev* **Enabled**, *Preview URLs* **Disabled**.
 
 ## Cấu hình Cloudflare Access
 
@@ -44,8 +114,7 @@ quyền" (403) và lần thử được ghi vào Nhật ký.
 
 ### Bước 0 — Điều kiện
 
-- Worker đã được deploy (có địa chỉ workers.dev chạy được). Việc deploy làm ở Milestone 7, khi chủ
-  dự án đồng ý.
+- Đã làm xong phần [Deploy lần đầu từ máy](#deploy-lần-đầu-từ-máy) (địa chỉ workers.dev chạy được).
 - Bảng `users` trên D1 thật có ít nhất một admin (bước 5) — làm trước hay sau bước 1–4 đều được.
 
 ### Bước 1 — Bật Zero Trust và chọn team domain
@@ -199,3 +268,53 @@ pnpm exec cf workers secrets get CF_ACCESS_AUD --worker gia-pha-ho-nguyen-dinh
 (email phải có trong bảng `users` local, ví dụ tài khoản mẫu `quan-tri@vi-du.test` sau
 `pnpm db:reset`). Biến này và header thử nghiệm `X-Dev-Auth-Email` **bị bỏ qua hoàn toàn** ở bản
 build production (có unit test).
+
+## Nhập dữ liệu thật
+
+Dữ liệu thật của dòng họ **không bao giờ** đi qua repo (repo công khai). Đưa lên bằng trang quản
+trị, sau khi đăng nhập được:
+
+1. **Quản trị → Nhập / xuất**: chọn file `data/private/pha_do_tieu_chi_III.csv` trên máy → **Xem
+   trước** (báo lỗi theo số dòng nếu có) → **Ghi**. Trang tự tạo bản sao lưu trước khi ghi.
+2. **Quản trị → Cài đặt**: điền tên dòng họ, câu đối, địa chỉ nhà thờ, người liên hệ; tải
+   ảnh banner (trình duyệt tự thu nhỏ, tạo thêm bản ~1000px cho điện thoại).
+3. Văn thơ, album ảnh, bài viết, sự kiện: thêm ở các mục tương ứng.
+
+## Kết nối GitHub để tự deploy
+
+Sau khi deploy lần đầu chạy ổn, có thể để Cloudflare **tự build và deploy mỗi lần push nhánh
+`main`** (Workers Builds, miễn phí):
+
+1. **Workers & Pages → gia-pha-ho-nguyen-dinh → Settings → Builds → Connect** → chọn GitHub, cho
+   phép Cloudflare đọc repo `Gia-pha-ho-nguyen-dinh` → nhánh production: `main`.
+2. Cấu hình build:
+
+   | Mục              | Giá trị                                                                   |
+   | ---------------- | ------------------------------------------------------------------------- |
+   | Build command    | `pnpm build`                                                              |
+   | Deploy command   | `pnpm exec cf d1 migrations apply <uuid-của-gia-pha-db> && pnpm exec cf deploy --prebuilt` |
+   | Root directory   | để trống                                                                  |
+
+   Tên Worker trong bảng điều khiển phải trùng `name` trong `cloudflare.config.ts`
+   (`gia-pha-ho-nguyen-dinh`), nếu không build sẽ lỗi. Phiên bản Node lấy từ `.node-version`,
+   pnpm lấy từ `packageManager` trong `package.json`. UUID của D1 chỉ nằm trong cấu hình build
+   trên Cloudflare, không ghi vào repo.
+3. **Tắt build cho nhánh khác** (*Non-production branch builds* / *Preview builds* → tắt): mỗi
+   build nhánh phụ sinh ra một **Preview URL** — một địa chỉ phụ không nằm trong ứng dụng Access.
+   (Worker vẫn trả 401 cho trang quản trị ở đó, nhưng không nên có địa chỉ phụ.)
+4. Push một commit lên `main` → xem tiến trình ở **Deployments → View build history**.
+
+Nếu bước migration trong deploy command báo thiếu quyền (token build không có quyền sửa D1), bỏ
+phần `cf d1 migrations apply … &&` khỏi deploy command và chạy migration bằng tay như bước C
+**trước** khi push code có migration mới.
+
+## Cập nhật, quay lại bản cũ, sao lưu
+
+- **Cập nhật từ máy** (khi chưa kết nối GitHub): `git pull` → `pnpm build` →
+  `pnpm exec cf d1 migrations apply <uuid>` (nếu có file mới trong `migrations/`) →
+  `pnpm exec cf deploy --prebuilt`. Luôn áp migration **trước** khi deploy code dùng bảng mới.
+- **Quay lại bản trước**: **Workers & Pages → gia-pha-ho-nguyen-dinh → Deployments** → chọn phiên
+  bản cũ → **Rollback**. Rollback chỉ đổi code, **không** đổi dữ liệu D1.
+- **Sao lưu dữ liệu**: **Quản trị → Nhập / xuất** (CSV thành viên, JSON toàn bộ DB) — lưu file ở
+  máy, **không** đưa vào repo. D1 còn có *Time Travel* (khôi phục DB về một thời điểm trong 7 ngày
+  gần nhất ở gói Free) trong trang của database trên bảng điều khiển.

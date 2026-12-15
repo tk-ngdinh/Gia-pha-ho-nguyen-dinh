@@ -1,0 +1,146 @@
+// Smoke test + khả năng tiếp cận (axe-core, WCAG 2.1 A/AA) cho MỌI loại trang công khai, trên
+// dữ liệu HƯ CẤU (pnpm db:reset). Đường dẫn chi tiết (bài thơ, album, bài viết, hồ sơ) lấy từ
+// sitemap.xml nên test tự theo dữ liệu mẫu.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, request as pwRequest, test } from '@playwright/test';
+
+import { SEED_ADMIN } from '../scripts/seed/accounts';
+
+const BASE = 'http://localhost:4321';
+
+async function samplePaths() {
+  const ctx = await pwRequest.newContext({ baseURL: BASE });
+  const xml = await (await ctx.get('/sitemap.xml')).text();
+  await ctx.dispose();
+  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
+  const first = (prefix: string) => paths.find((p) => p.startsWith(prefix));
+  return [
+    ...new Set([
+      '/',
+      '/pha-do',
+      '/pha-do?view=dir',
+      '/pha-do?view=list',
+      '/van-tho',
+      '/thu-vien',
+      '/su-kien',
+      '/pha-ky',
+      '/tin-tuc',
+      first('/van-tho/'),
+      first('/thu-vien/'),
+      first('/bai-viet/'),
+      first('/thanh-vien/'),
+    ]),
+  ].filter((p): p is string => Boolean(p));
+}
+
+test('mọi loại trang công khai: 200, có h1 và thẻ OG, không lỗi console, axe không lỗi nặng', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const paths = await samplePaths();
+  expect(paths.length).toBeGreaterThanOrEqual(13);
+  const consoleErrors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(`${page.url()}: ${m.text()}`);
+  });
+  page.on('pageerror', (e) => consoleErrors.push(`${page.url()}: ${e.message}`));
+
+  for (const path of paths) {
+    const res = await page.goto(path);
+    expect(res?.status(), path).toBe(200);
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('h1').first(), path).toBeVisible();
+    for (const prop of ['og:title', 'og:description', 'og:image', 'og:url']) {
+      const content = await page.locator(`meta[property="${prop}"]`).getAttribute('content');
+      expect(content, `${path} ${prop}`).toBeTruthy();
+    }
+    expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toMatch(
+      /^http:\/\/localhost:4321\//,
+    );
+
+    const axe = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(
+      serious.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')}`),
+      path,
+    ).toEqual([]);
+  }
+  expect(consoleErrors).toEqual([]);
+});
+
+test('trang 404: mã 404, noindex, có đường về trang chủ', async ({ page }) => {
+  const res = await page.goto('/duong-dan-khong-ton-tai');
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Không tìm thấy trang');
+  expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex');
+  await expect(page.getByRole('link', { name: 'Về trang chủ' })).toHaveAttribute('href', '/');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(
+    [],
+  );
+});
+
+test('cỡ chữ: A+ / A− đổi cỡ chữ, lưu qua lần tải lại', async ({ page }) => {
+  await page.goto('/');
+  const fontSize = () =>
+    page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const base = await fontSize();
+  // Điện thoại: nút nằm trong ngăn menu
+  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+  const bigger = page.getByRole('dialog').getByRole('button', { name: 'To hơn' });
+  await bigger.click();
+  await bigger.click();
+  expect(await fontSize()).toBeGreaterThan(base + 3);
+  await page.reload();
+  expect(await fontSize()).toBeGreaterThan(base + 3);
+  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+  const smaller = page.getByRole('dialog').getByRole('button', { name: 'Nhỏ hơn' });
+  await smaller.click();
+  await smaller.click();
+  // Đã về mức tối thiểu (17px): nút giảm báo vô hiệu
+  await expect(smaller).toHaveAttribute('aria-disabled', 'true');
+  expect(await fontSize()).toBe(base); // không nhỏ hơn mức tối thiểu 17px
+  expect(base).toBe(17);
+});
+
+test('sitemap + robots: không có trang quản trị; hồ sơ người còn sống không vào sitemap, có noindex', async ({
+  page,
+}) => {
+  const admin = await pwRequest.newContext({
+    baseURL: BASE,
+    extraHTTPHeaders: {
+      'X-Dev-Auth-Email': SEED_ADMIN.email,
+      Origin: BASE,
+      Accept: 'application/json',
+    },
+  });
+  const res = await admin.post('/api/quan-tri/thanh-vien/luu', {
+    form: {
+      ho_ten: 'Nguyễn Mẫu Còn Sống',
+      gioi_tinh: 'female',
+      doi: '9',
+      con_song: 'con-song',
+      trong_ho: '1',
+    },
+  });
+  expect(res.status()).toBe(200);
+  const id = String((await res.json()).redirect).match(/[0-9a-f-]{36}/)![0];
+
+  const anon = await pwRequest.newContext({ baseURL: BASE });
+  const xml = await (await anon.get('/sitemap.xml')).text();
+  expect(xml).toContain('<loc>http://localhost:4321/pha-do</loc>');
+  expect(xml).not.toContain(id);
+  expect(xml).not.toContain('/quan-tri');
+  const robots = await (await anon.get('/robots.txt')).text();
+  expect(robots).toContain('Disallow: /quan-tri');
+  expect(robots).toContain('Sitemap: http://localhost:4321/sitemap.xml');
+
+  await page.goto(`/thanh-vien/${id}`);
+  expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex');
+
+  expect((await admin.post('/api/quan-tri/thanh-vien/xoa', { form: { id } })).status()).toBe(200);
+  await admin.dispose();
+  await anon.dispose();
+});

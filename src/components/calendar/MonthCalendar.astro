@@ -59,7 +59,8 @@ const lunarFull = (c: MonthCell) =>
             <td
               class:list={[
                 'h-16 border border-gold/30 p-0.5 align-top sm:h-24 sm:p-1',
-                c.inMonth ? 'bg-white' : 'bg-paper-dark/50 text-wood/70',
+                // Ngày ngoài tháng: nền đậm hơn để phân biệt, chữ vẫn đủ tương phản (WCAG AA)
+                c.inMonth ? 'bg-white' : 'bg-paper-dark text-wood',
                 { 'ring-2 ring-son ring-inset': c.isToday },
               ]}
               aria-current={c.isToday ? 'date' : undefined}

@@ -52,20 +52,28 @@ async function encode(
 export interface Resized {
   main: Blob;
   thumb: Blob;
+  /** Bản cỡ vừa (chỉ khi gọi với `mediumEdge`), vd. banner cho điện thoại */
+  medium: Blob | null;
   width: number;
   height: number;
   ext: string;
 }
 
-export async function resizeImage(file: File, maxEdge = IMAGE_MAX_EDGE): Promise<Resized> {
+export async function resizeImage(
+  file: File,
+  maxEdge = IMAGE_MAX_EDGE,
+  mediumEdge?: number,
+): Promise<Resized> {
   // imageOrientation: xoay đúng theo EXIF của ảnh chụp điện thoại
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
     const main = await encode(bitmap, maxEdge);
     const thumb = await encode(bitmap, THUMB_MAX_EDGE);
+    const medium = mediumEdge ? await encode(bitmap, mediumEdge) : null;
     return {
       main: main.blob,
       thumb: thumb.blob,
+      medium: medium?.blob ?? null,
       width: main.width,
       height: main.height,
       ext: main.blob.type === 'image/webp' ? 'webp' : 'jpg',

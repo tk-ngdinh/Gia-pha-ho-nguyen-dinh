@@ -6,7 +6,7 @@
 //
 // - Chỉ ghi vào D1/R2 local (.cloudflare/state). Không có chế độ remote.
 // - Thay toàn bộ thành viên + hôn nhân; văn thơ đang gắn với tác giả cũ sẽ mất liên kết tác giả.
-// - Nếu có data/private/bia_nha_tho_ho.webp: nạp vào R2 local làm ảnh banner.
+// - Nếu có data/private/bia_nha_tho_ho.webp: nạp vào R2 local làm ảnh banner (kèm bản ~1000px).
 // - Chỉ in số lượng, mã và tên cột — KHÔNG in họ tên hay nội dung riêng tư.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -14,6 +14,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 
 import { formatCsvIssue, validatePersonCsv } from '../src/lib/person-csv';
 import { SITE_SETTING_KEYS } from '../src/lib/site-settings';
+import { resizeWithBrowser } from './lib/browser-resize';
 import { openLocalDb, ROOT } from './lib/local-d1';
 import { replacePersons, upsertSettings } from './lib/write-db';
 
@@ -80,7 +81,20 @@ try {
     const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
     const key = `site/banner-${hash}.webp`;
     await media.put(key, bytes, { httpMetadata: { contentType: 'image/webp' } });
-    await upsertSettings(db, [{ key: SITE_SETTING_KEYS.bannerKey, value: key }]);
+    // Bản ~1000px cho điện thoại (giống khi admin tải banner lên); lỗi trình duyệt thì bỏ qua
+    let smallKey = '';
+    try {
+      const small = await resizeWithBrowser(bytes, 'image/webp', 1000);
+      smallKey = `site/banner-${hash}-vua.webp`;
+      await media.put(smallKey, small, { httpMetadata: { contentType: 'image/webp' } });
+      console.log(`Bản banner cho điện thoại: ${Math.round(small.length / 1024)} KiB.`);
+    } catch (error) {
+      console.warn('Không tạo được bản banner nhỏ (cần Edge/Chrome):', (error as Error).message);
+    }
+    await upsertSettings(db, [
+      { key: SITE_SETTING_KEYS.bannerKey, value: key },
+      { key: SITE_SETTING_KEYS.bannerSmallKey, value: smallKey },
+    ]);
     console.log(`Đã nạp ảnh banner vào R2 LOCAL (${Math.round(bytes.length / 1024)} KiB).`);
   } else {
     console.log(`Không có ${BANNER_FILE} → giữ nguyên banner hiện tại.`);

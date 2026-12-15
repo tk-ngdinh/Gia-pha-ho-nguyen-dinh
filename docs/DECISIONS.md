@@ -2,6 +2,89 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Milestone 7 — Hoàn thiện: SEO/OG, 404, cỡ chữ, Lighthouse, axe, hướng dẫn deploy (15/12/2026)
+
+### SEO và chia sẻ mạng xã hội
+
+- Mọi trang: `<link rel="canonical">`, Open Graph (`og:title/description/url/image/type`,
+  `og:locale vi_VN`), Twitter `summary_large_image`. URL tuyệt đối lấy từ origin của **chính
+  request** (`Astro.url.origin`) → không cần cấu hình `site`; khi gắn tên miền riêng tự đúng.
+- Ảnh OG: 6 ảnh tĩnh 1200×630 trong `public/og/` (trang chủ, phả đồ, văn thơ, thư viện, sự kiện,
+  tin tức), vẽ bằng `pnpm og:images` (Edge headless, phông nhúng). **Không** vẽ ảnh OG động theo
+  từng người/bài: tốn CPU Worker và dễ lộ dữ liệu; bài viết dùng ảnh bìa, album dùng ảnh bìa album
+  nếu có, còn lại dùng ảnh tĩnh của chuyên mục.
+- Mô tả (description): cắt ở ranh giới từ, ≤ 160 ký tự, bỏ ký hiệu Markdown (`src/lib/seo.ts`).
+- `sitemap.xml` động từ D1: trang tĩnh + văn thơ/bài viết đã xuất bản, album, hồ sơ người **đã
+  mất**. Hồ sơ người **còn sống** không vào sitemap và có `noindex` (quyền riêng tư; trang vẫn
+  xem được bằng đường dẫn). Danh sách cache 1 giờ ở edge, xoá ngay sau mọi thao tác ghi ở trang
+  quản trị (`src/pages/api/quan-tri/[...path].ts`).
+- `robots.txt`: chặn `/quan-tri` và `/api/`, trỏ tới sitemap.
+- Trang 404: mã 404, `noindex`, không có canonical; ba lối đi tiếp (trang chủ, phả đồ, lịch giỗ).
+
+### Cỡ chữ
+
+- Nút **A− / A+** ở đầu trang (máy tính) và trong ngăn menu (điện thoại); 4 mức: 17px (mặc định),
+  ~20, ~22, ~25,5px, đổi `font-size` của `<html>` nên mọi kích thước theo `rem` co giãn theo.
+- Lưu ở `localStorage` (`co-chu`); một đoạn script nhỏ trong `<head>` áp mức đã lưu **trước** khi
+  vẽ trang (không nhảy chữ). Nút ở giới hạn có `aria-disabled`; mỗi lần đổi đọc thông báo qua vùng
+  `aria-live`.
+
+### Khả năng tiếp cận (axe-core) — đã sửa
+
+- `e2e/smoke.spec.ts` chạy axe (WCAG 2.0/2.1 A + AA) trên **mọi loại** trang công khai và trang
+  404; lỗi mức *serious*/*critical* làm test thất bại.
+- Thẻ người trong phả đồ: bỏ `aria-label` riêng, để tên đọc bằng trình đọc màn hình chính là chữ
+  hiển thị (WCAG 2.5.3 *Label in Name*, cho người dùng điều khiển bằng giọng nói); phần "(vợ/chồng)"
+  thêm bằng chữ ẩn `sr-only`. Nút mở nhánh: nhãn bắt đầu bằng đúng chữ hiển thị (`+3: mở nhánh…`).
+- Lịch tháng: ô ngày ngoài tháng dùng nền đậm hơn thay vì làm mờ chữ (độ tương phản < 4,5:1).
+
+### Lighthouse mobile (mục tiêu Performance & Accessibility ≥ 90)
+
+Đo bằng `pnpm lighthouse` (Lighthouse 13, mặc định mobile: máy chậm, 4G chậm, CPU chậm 4×) trên
+`astro build --mode perf` + `astro preview` (workerd). Hai bộ dữ liệu:
+
+| Trang                     | Dữ liệu mẫu: Perf / A11y | Dữ liệu thật (420 người, banner thật): Perf / A11y |
+| ------------------------- | ------------------------ | --------------------------------------------------- |
+| Trang chủ                 | 100 / 100                | 92 / 100                                            |
+| Phả đồ (cây / thư mục / danh sách) | 100 / 97        | 96 / 97–100                                         |
+| Văn thơ, bài thơ          | 100 / 100                | —                                                   |
+| Thư viện, album           | 96–99 / 100              | —                                                   |
+| Sự kiện                   | 100 / 100                | 97–98 / 100                                         |
+| Tin tức, bài viết, hồ sơ  | 100 / 100                | —                                                   |
+
+Best Practices và SEO: 100 ở mọi trang. Đã sửa để đạt:
+
+- **Phả đồ, CLS 0,385 → 0**: khung "Đang tải phả đồ…" giữ chỗ đúng bằng chiều cao phả đồ (thanh
+  tìm + công cụ + khung cây `70dvh`), chân trang không còn bị đẩy xuống khi cây hiện ra.
+- **Trang chủ với banner thật, 75 → 92**:
+  - Banner có thêm bản ~1000px (`site_settings.banner_small_key`, `srcset`): điện thoại tải
+    ~143 KiB thay vì ~466 KiB. Trang quản trị tạo bản này khi tải banner;
+    `pnpm db:import-private` tạo bằng Edge headless (`scripts/lib/browser-resize.ts`, cùng cách
+    nén với trình duyệt).
+  - Phông chữ Hán đậm của câu đối (~10 phần × ~45 KiB cho 14 chữ) chuyển sang tải **sau** sự kiện
+    `load` (`<noscript>` vẫn tải ngay): không còn tranh băng thông với ảnh banner. Trước khi tải
+    xong, chữ Hán hiện bằng phông có sẵn của máy rồi đổi sang Noto Serif TC.
+- A11y 97 ở phả đồ dạng cây: Lighthouse báo `target-size` cho nút tròn **+N / −** (32px) nằm sát
+  thẻ người. Nút vẫn đạt tối thiểu 24px của WCAG 2.2 AA; giữ nguyên để không làm rối cây.
+- Script làm nóng máy chủ trước khi chấm (lần tải đầu của workerd làm lệch điểm trang đầu tiên).
+- Điểm đo local chỉ là ước lượng (không có độ trễ mạng thật, không nén Brotli như Cloudflare).
+
+### Trang công khai khi DB trống
+
+Đã thử: D1 local chỉ migrate, không seed. Mọi trang công khai trả 200 với thông báo "Chưa có …";
+hồ sơ/bài không tồn tại trả 404; sitemap chỉ còn 7 trang tĩnh. Vì vậy deploy lần đầu rồi mới nhập
+dữ liệu là an toàn.
+
+### Deploy (chưa thực hiện — chờ chủ dự án đồng ý)
+
+- Deploy bằng `pnpm build` + `pnpm exec cf deploy --prebuilt`; lần đầu `cf` tự tạo D1
+  `gia-pha-db` và R2 `gia-pha-media` theo `cloudflare.config.ts` (đã thử `--dry-run`, không tải
+  lên). Migration remote: `cf d1 migrations apply <uuid>` (cùng bảng `d1_migrations` như Wrangler).
+- Kết nối GitHub bằng Workers Builds: build `pnpm build`, deploy
+  `cf d1 migrations apply … && cf deploy --prebuilt`; **tắt** build nhánh phụ vì mỗi build nhánh
+  tạo một Preview URL không nằm trong ứng dụng Access. Chi tiết: `docs/DEPLOY.md`.
+- Dữ liệu thật đưa lên qua trang quản trị (Nhập CSV, Cài đặt), không qua repo hay script remote.
+
 ## Milestone 6 — Trang quản trị, đăng nhập bằng Cloudflare Access (15/12/2026)
 
 ### Đăng nhập: Cloudflare Access thay mật khẩu (chủ dự án chốt)

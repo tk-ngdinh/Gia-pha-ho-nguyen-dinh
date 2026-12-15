@@ -8,6 +8,11 @@ interface Props {
 }
 const { settings } = Astro.props;
 const bannerSrc = settings.bannerKey ? mediaUrl(settings.bannerKey) : null;
+// Có bản ~1000px thì điện thoại tải bản nhỏ (nhanh hơn nhiều trên 4G), màn hình lớn tải bản 2000px
+const bannerSrcset =
+  bannerSrc && settings.bannerSmallKey
+    ? `${mediaUrl(settings.bannerSmallKey)} 1000w, ${bannerSrc} 2000w`
+    : undefined;
 ---
 
 <!--
@@ -22,6 +27,8 @@ const bannerSrc = settings.bannerKey ? mediaUrl(settings.bannerKey) : null;
   {bannerSrc && (
     <img
       src={bannerSrc}
+      srcset={bannerSrcset}
+      sizes={bannerSrcset ? '(min-width: 1152px) 1120px, 100vw' : undefined}
       alt=""
       width="2000"
       height="1500"

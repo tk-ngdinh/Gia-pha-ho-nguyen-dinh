@@ -1,7 +1,7 @@
 ---
 // Câu đối: chữ Hán (phông Noto Serif TC tự host, chia phần theo unicode-range,
-// chỉ tải trên trang có dùng component này) + phiên âm.
-import '@fontsource/noto-serif-tc/700.css';
+// chỉ tải trên trang có dùng component này, SAU sự kiện load) + phiên âm.
+import hanBoldHref from '~/styles/han-font-bold.css?url';
 
 interface Props {
   first: { han: string; viet: string };
@@ -37,4 +37,25 @@ const lines = [
       ))}
     </div>
   </figure>
+)}
+
+{lines.some((l) => l.han) && (
+  <>
+    <script is:inline define:vars={{ href: hanBoldHref }}>
+      // Tải phông chữ Hán sau khi trang (và ảnh banner) đã tải xong
+      const addHanFont = () => {
+        if (document.querySelector('link[data-han-bold]')) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.dataset.hanBold = '';
+        document.head.append(link);
+      };
+      if (document.readyState === 'complete') addHanFont();
+      else addEventListener('load', addHanFont, { once: true });
+    </script>
+    <noscript>
+      <link rel="stylesheet" href={hanBoldHref} />
+    </noscript>
+  </>
 )}

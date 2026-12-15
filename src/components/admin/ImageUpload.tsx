@@ -9,9 +9,11 @@ interface Props {
   fields?: Record<string, string>;
   label: string;
   maxEdge?: number;
+  /** Gửi thêm bản cỡ vừa (trường `anh_vua`), vd. 1000 cho banner trên điện thoại */
+  mediumEdge?: number;
 }
 
-export default function ImageUpload({ endpoint, fields = {}, label, maxEdge }: Props) {
+export default function ImageUpload({ endpoint, fields = {}, label, maxEdge, mediumEdge }: Props) {
   const uid = useId();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -23,10 +25,11 @@ export default function ImageUpload({ endpoint, fields = {}, label, maxEdge }: P
     setBusy(true);
     setMessage('Đang nén và tải ảnh lên…');
     try {
-      const r = await resizeImage(file, maxEdge);
+      const r = await resizeImage(file, maxEdge, mediumEdge);
       const data = new FormData();
       for (const [k, v] of Object.entries(fields)) data.set(k, v);
       data.set('anh', r.main, `anh.${r.ext}`);
+      if (r.medium) data.set('anh_vua', r.medium, `anh-vua.${r.ext}`);
       const res = await postForm(endpoint, data);
       if (res.ok && res.redirect) window.location.assign(res.redirect);
       else setMessage(res.message ?? 'Chưa tải lên được.');

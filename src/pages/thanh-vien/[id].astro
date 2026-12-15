@@ -73,7 +73,12 @@ const lifeYears = formatLifeYears({
 const biographyHtml = renderMarkdown(p.biography);
 ---
 
-<BaseLayout title={p.fullName} description={`${p.fullName} — đời thứ ${p.generation}.`}>
+<BaseLayout
+  title={p.fullName}
+  description={`${p.fullName} — đời thứ ${p.generation}.`}
+  ogType="profile"
+  noindex={p.isLiving === true}
+>
   <nav aria-label="Đường dẫn" class="mb-4 text-wood">
     <a href="/pha-do" class="underline underline-offset-4">
       Phả đồ

@@ -8,7 +8,7 @@ Website lưu giữ phả đồ, văn thơ truyền đời và thư viện ảnh 
 - Prompt khởi động agent: [`PROMPT_BAT_DAU.md`](PROMPT_BAT_DAU.md)
 
 Stack: Astro 7 (SSR) trên Cloudflare Workers · React · Tailwind CSS 4 · TypeScript · D1 + Drizzle ·
-R2 · Better Auth.
+R2 · Cloudflare Access (đăng nhập quản trị).
 
 ## Yêu cầu môi trường
 
@@ -83,10 +83,47 @@ Script dừng nếu không có file hoặc file còn lỗi; chỉ in số lượ
 | `pnpm perf:admin`   | Đo CPU request quản trị (JWT Access) trong workerd (`docs/DECISIONS.md`) |
 | `pnpm create-admin` | Thêm email + vai trò vào bảng `users` (local / `--remote`)     |
 | `pnpm bundle-size`  | Báo kích thước bundle Worker so với giới hạn gói Free (3 MiB)  |
+| `pnpm lighthouse`   | Chấm Lighthouse mobile các trang chính (cần `pnpm preview` ở cổng 4393, xem dưới) |
+| `pnpm og:images`    | Vẽ lại ảnh chia sẻ mạng xã hội (`public/og/*.png`, 1200×630)   |
 
 Đổi schema: sửa `src/db/schema.ts` → `pnpm db:generate` → `pnpm db:migrate`.
 
+### Kiểm tra trước khi phát hành
+
+```powershell
+pnpm typecheck; pnpm lint; pnpm test
+pnpm db:reset; pnpm test:e2e     # smoke test mọi trang công khai + axe (WCAG 2.1 AA)
+pnpm build
+```
+
+Lighthouse (mobile, gần giống production): build ở chế độ `perf` (bật cache như production nhưng
+vẫn dùng D1/R2 local), chạy thử rồi chấm ở cửa sổ PowerShell thứ hai:
+
+```powershell
+pnpm exec astro build --mode perf
+pnpm preview --port 4393
+```
+
+```powershell
+pnpm lighthouse
+```
+
+Dùng Edge có sẵn trên Windows (hoặc đặt `CHROME_PATH`). Báo cáo chi tiết ở `.cache/lighthouse/`.
+
 ## Deploy
 
-Chưa deploy. Hướng dẫn deploy từng bước lên Cloudflare Workers sẽ có ở Milestone 7. Phần cấu hình
-đăng nhập (Cloudflare Access) đã có trong [`docs/DEPLOY.md`](docs/DEPLOY.md).
+Website chạy trên **Cloudflare Workers** (gói miễn phí), địa chỉ
+`https://gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev`. Hướng dẫn từng bước — deploy lần đầu (tự
+tạo D1, R2), migration trên D1 thật, secret, đăng nhập bằng Cloudflare Access, admin đầu tiên,
+nhập dữ liệu thật, kết nối GitHub để tự deploy, quay lại bản cũ, sao lưu — ở
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+Tóm tắt (chạy trong thư mục dự án, sau `pnpm exec cf auth login`):
+
+```powershell
+pnpm build
+pnpm exec cf deploy --prebuilt --dry-run   # kiểm tra, không tải lên
+pnpm exec cf deploy --prebuilt             # deploy thật (tạo D1 + R2 lần đầu)
+pnpm exec cf d1 list
+pnpm exec cf d1 migrations apply <uuid-của-gia-pha-db>
+```

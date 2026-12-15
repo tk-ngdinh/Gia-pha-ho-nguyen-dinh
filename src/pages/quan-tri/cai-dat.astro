@@ -47,6 +47,11 @@ const settings = await loadSiteSettings(Astro.request);
         class="h-auto w-full max-w-xl rounded-lg"
       />
     )}
-    <ImageUpload client:load endpoint="/api/quan-tri/cai-dat/banner" label="Tải banner mới" />
+    <ImageUpload
+      client:load
+      endpoint="/api/quan-tri/cai-dat/banner"
+      label="Tải banner mới"
+      mediumEdge={1000}
+    />
   </section>
 </AdminLayout>

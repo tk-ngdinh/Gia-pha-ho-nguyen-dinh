@@ -1,0 +1,6 @@
+/*
+  Phông chữ Hán đậm cho câu đối (Couplet.astro). Tải SAU khi trang đã hiện (không chặn hiển
+  thị): ~10 phần unicode-range × ~45 KiB cho 14 chữ sẽ tranh băng thông với ảnh banner trên 4G.
+  Trước khi tải xong, chữ Hán hiện bằng phông có sẵn của máy rồi đổi sang Noto Serif TC.
+*/
+@import '@fontsource/noto-serif-tc/700.css';

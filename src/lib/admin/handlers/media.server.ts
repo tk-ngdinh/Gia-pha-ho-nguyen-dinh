@@ -1,7 +1,7 @@
 // Album, ảnh trong album, ảnh chân dung, ảnh banner. Ảnh đã được nén ở trình duyệt
 // (cạnh dài ≤ 2000px, thumbnail 480px); server chỉ kiểm tra định dạng (MIME + magic bytes),
 // dung lượng (≤ 10 MB), đọc kích thước thật từ tệp, rồi lưu R2 với key mới (cache lâu dài được).
-import { and, asc, eq, max, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, max, sql } from 'drizzle-orm';
 
 import { ALBUM_OCCASIONS, albums, persons, photos, siteSettings } from '~/db/schema';
 import { changedFields } from '~/lib/audit.server';
@@ -287,26 +287,49 @@ const removePortrait: AdminHandler = async (ctx) => {
 
 // ---------- Ảnh banner ----------
 const uploadBanner: AdminHandler = async (ctx) => {
-  const img = await readImageField(await ctx.form(), 'anh');
+  const form = await ctx.form();
+  const img = await readImageField(form, 'anh');
   if (!img.ok) return fail(ctx.request, 400, img.message);
-  const key = `site/banner-${crypto.randomUUID()}.${img.ext}`;
+  // Bản cỡ vừa cho điện thoại (tuỳ chọn): kiểm tra như ảnh chính
+  const hasSmall = form.get('anh_vua') instanceof File;
+  const small = hasSmall ? await readImageField(form, 'anh_vua') : null;
+  if (small && !small.ok) return fail(ctx.request, 400, small.message);
+  const id = crypto.randomUUID();
+  const key = `site/banner-${id}.${img.ext}`;
+  const smallKey = small?.ok ? `site/banner-${id}-vua.${small.ext}` : '';
   await putImage(ctx, key, img.bytes, img.contentType);
-  const [old] = await ctx.db
+  if (small?.ok) await putImage(ctx, smallKey, small.bytes, small.contentType);
+  const old = await ctx.db
     .select()
     .from(siteSettings)
-    .where(eq(siteSettings.key, SITE_SETTING_KEYS.bannerKey));
-  await ctx.db
-    .insert(siteSettings)
-    .values({ key: SITE_SETTING_KEYS.bannerKey, value: key })
-    .onConflictDoUpdate({ target: siteSettings.key, set: { value: key, updatedAt: new Date() } });
+    .where(
+      inArray(siteSettings.key, [SITE_SETTING_KEYS.bannerKey, SITE_SETTING_KEYS.bannerSmallKey]),
+    );
+  const oldKey = old.find((o) => o.key === SITE_SETTING_KEYS.bannerKey)?.value ?? null;
+  const oldSmall = old.find((o) => o.key === SITE_SETTING_KEYS.bannerSmallKey)?.value ?? null;
+  await ctx.db.batch([
+    ctx.db
+      .insert(siteSettings)
+      .values({ key: SITE_SETTING_KEYS.bannerKey, value: key })
+      .onConflictDoUpdate({ target: siteSettings.key, set: { value: key, updatedAt: new Date() } }),
+    ctx.db
+      .insert(siteSettings)
+      .values({ key: SITE_SETTING_KEYS.bannerSmallKey, value: smallKey })
+      .onConflictDoUpdate({
+        target: siteSettings.key,
+        set: { value: smallKey, updatedAt: new Date() },
+      }),
+  ]);
   // Ảnh banner cũ do admin tải lên thì xoá; ảnh mẫu/ảnh nạp từ script giữ nguyên
-  if (old?.value?.startsWith('site/banner-') && old.value !== key)
-    await deleteKeys(ctx, [old.value]);
+  const stale = [oldKey, oldSmall].filter(
+    (k): k is string => !!k && k.startsWith('site/banner-') && k !== key && k !== smallKey,
+  );
+  if (stale.length) await deleteKeys(ctx, stale);
   await ctx.audit({
     entity: 'site_settings',
     entityId: SITE_SETTING_KEYS.bannerKey,
     action: 'upload',
-    diff: { bannerKey: [old?.value ?? null, key] },
+    diff: { bannerKey: [oldKey, key], bannerSmallKey: [oldSmall, smallKey || null] },
   });
   await ctx.refreshPublicCache();
   return done(ctx.request, '/quan-tri/cai-dat?tb=da-tai-len');

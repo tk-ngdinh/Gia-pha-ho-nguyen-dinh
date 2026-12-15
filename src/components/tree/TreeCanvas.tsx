@@ -58,7 +58,7 @@ const Card = memo(function Card({
       type="button"
       data-person={p.id}
       onClick={() => onSelect(p.id)}
-      aria-label={`${p.name}${card.isSpouse ? ' (vợ/chồng)' : ''}, đời ${p.generation}${years ? `, ${years}` : ''}${extra}`}
+      // Tên đọc bằng trình đọc màn hình = đúng chữ hiển thị (WCAG 2.5.3), thêm dấu phẩy ẩn để ngắt
       className={`absolute flex items-center gap-2 rounded-xl border-2 px-2 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-son ${tone} ${selected ? 'ring-4 ring-gold' : ''} ${highlighted ? 'ring-4 ring-son' : ''}`}
       style={{ left: card.x, top: card.y, width: CARD_W, height: CARD_H }}
     >
@@ -66,9 +66,16 @@ const Card = memo(function Card({
       <span className="min-w-0 leading-tight">
         <span className="line-clamp-2 font-serif text-[0.92rem] font-semibold text-ink">
           {p.name}
+          {card.isSpouse && <span className="sr-only"> (vợ/chồng)</span>}
         </span>
-        {years && <span className="block text-[0.8rem] text-wood">{years}</span>}
+        {years && (
+          <span className="block text-[0.8rem] text-wood">
+            <span className="sr-only">, </span>
+            {years}
+          </span>
+        )}
         <span className="block text-[0.75rem] text-wood">
+          <span className="sr-only">, </span>
           Đời {p.generation}
           {extra}
         </span>
@@ -235,10 +242,11 @@ export default function TreeCanvas({
                 type="button"
                 onClick={() => onToggle(t.id)}
                 aria-expanded={t.expanded}
+                // Nhãn bắt đầu bằng đúng chữ hiển thị (+N) để người dùng giọng nói gọi được (WCAG 2.5.3)
                 aria-label={
                   t.expanded
                     ? `Thu gọn nhánh con của ${name}`
-                    : `Mở nhánh con của ${name} (${t.hidden} người)`
+                    : `+${t.hidden}: mở nhánh con của ${name} (${t.hidden} người)`
                 }
                 className="absolute flex h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-son bg-white px-1.5 text-sm font-bold text-son shadow hover:bg-son hover:text-white focus-visible:outline-3 focus-visible:outline-son"
                 style={{ left: t.x, top: t.y }}

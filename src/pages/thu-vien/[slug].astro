@@ -14,6 +14,8 @@ if (!data) {
   return Astro.rewrite('/404');
 }
 const { album, photos } = data;
+// Ảnh xem trước khi chia sẻ link: ảnh bìa (hoặc ảnh đầu tiên) của album
+const coverPhoto = photos.find((ph) => ph.id === album.coverPhotoId) ?? photos[0];
 const solar = formatPartialSolar(album.dateSolar);
 const lunar = formatStoredLunar(album.dateLunar, false);
 ---
@@ -21,6 +23,7 @@ const lunar = formatStoredLunar(album.dateLunar, false);
 <BaseLayout
   title={album.title}
   description={album.description ?? `${OCCASION_LABELS[album.occasion]} năm ${album.year}`}
+  image={coverPhoto ? mediaUrl(coverPhoto.key) : null}
 >
   <nav aria-label="Đường dẫn" class="mb-4 text-wood">
     <a href="/thu-vien" class="underline underline-offset-4">

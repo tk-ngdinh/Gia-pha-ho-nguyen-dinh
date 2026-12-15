@@ -163,7 +163,7 @@ Ba chế độ xem, chuyển bằng tab:
 
 ## 6. Trang quản trị `/quan-tri`
 
-- Đăng nhập `/dang-nhap`. Mọi route `/quan-tri/*` và API ghi dữ liệu kiểm tra session + role ở server (middleware Astro).
+- Đăng nhập qua **Cloudflare Access** (mã PIN qua email, xem mục 2 và docs/DEPLOY.md). Mọi route `/quan-tri/*` và API ghi dữ liệu kiểm tra JWT của Access + email/role trong bảng `users` ở server (middleware Astro).
 - **Tài khoản đầu tiên**: `pnpm create-admin -- <email>` (thêm email + role `admin` vào bảng `users`; `--role editor`, `--name`) — chạy được với D1 local và `--remote --database-id <uuid>`. Email cũng phải nằm trong policy của ứng dụng Cloudflare Access (docs/DEPLOY.md).
 - **Thành viên**: bảng có tìm kiếm/lọc theo đời; form thêm/sửa với ô chọn cha, mẹ, vợ/chồng dạng tìm kiếm (combobox); nhập ngày theo dương **hoặc** âm, hệ thống tự quy đổi và hiển thị ngày còn lại để xác nhận; tải ảnh chân dung. Chặn vòng lặp (một người không thể là tổ tiên của chính mình) và cảnh báo khi đời của con ≠ đời cha + 1.
 - **Nhập từ CSV**: tải file CSV theo mẫu (có nút tải mẫu), xem trước, báo lỗi theo dòng, rồi mới ghi. Cột mẫu: `ma, ho_ten, ten_huy, ten_tu, gioi_tinh, doi, chi_phai, ma_cha, ma_me, ma_vo_chong, thu_tu_vo_chong, thu_tu_con, nam_sinh, ngay_sinh, ngay_mat, ngay_mat_am, gio_am_thang, gio_am_ngay, con_song, noi_an_tang, tieu_su`. `ma` là mã tạm trong file để nối quan hệ; nhiều vợ/chồng ngăn cách bằng `;`.
