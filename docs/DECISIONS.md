@@ -2,6 +2,73 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Milestone 5 — Văn thơ, Thư viện ảnh, Sự kiện, Bài viết, Trang chủ (15/12/2026)
+
+### Markdown (`src/lib/markdown.ts`)
+
+- **markdown-it** (thuần JS, chạy trên Workers), `html: false`: mọi thẻ HTML thô bị thoát thành chữ.
+  `validateLink` riêng: chỉ nhận `http(s)`, `mailto`, `tel`, đường dẫn trong site và đường dẫn
+  tương đối; chặn `javascript:`, `vbscript:`, `data:`, `file:` kể cả viết hoa/chèn tab, xuống dòng.
+  Link ra ngoài: `rel="noopener nofollow"` + `target="_blank"`. Bảng bọc khung cuộn ngang.
+- Test XSS phân tích từng thẻ thật trong HTML đầu ra (chỉ thẻ/thuộc tính trong danh sách cho phép,
+  không `on*`, không scheme nguy hiểm) thay vì chỉ tìm chuỗi.
+- Dùng cho tiểu sử (hồ sơ), thân bài viết, hoàn cảnh sáng tác. Mô tả/excerpt vẫn là văn bản thuần.
+
+### Lịch giỗ & .ics
+
+- `src/lib/calendar.ts` sinh mọi lần giỗ/sự kiện trong một khoảng ngày (giỗ theo tháng thường,
+  ngày 30 → 29 khi tháng thiếu). Lịch tháng: tuần bắt đầu thứ Hai, mỗi ô có ngày dương + âm.
+- `/su-kien.ics`: **sinh sẵn từng sự kiện cả ngày cho 3 năm tới** (âm lịch không lặp được bằng
+  RRULE). `UID = gio-<id người>-<năm âm>@gia-pha-nguyen-dinh` (sự kiện: `su-kien-<id>-<năm>`):
+  hậu tố cố định, **không theo tên miền**, để đổi tên miền cũng không nhân đôi. Lưu ý: nhập lại
+  toàn bộ phả hệ từ CSV (xoá rồi tạo lại) sẽ đổi id người → lịch đã đăng ký sẽ thay toàn bộ sự
+  kiện một lần (không nhân đôi vì các UID cũ biến mất khỏi file).
+- Nhắc: `TRIGGER:-PT15H` = **9 giờ sáng hôm trước** (sự kiện cả ngày bắt đầu 0 giờ; `-P1D` sẽ
+  nhắc lúc nửa đêm hôm trước).
+- Nút "Đăng ký lịch" dùng `webcal://`; Android (Google Calendar không mở webcal) có hướng dẫn
+  từng bước + nút sao chép đường dẫn + link Google Calendar web `?cid=`; tự mở hướng dẫn khi
+  trình duyệt là Android. `REFRESH-INTERVAL`/`X-PUBLISHED-TTL` = 1 ngày, `Cache-Control` 1 giờ.
+- Chưa có ngày giỗ nào (dữ liệu thật hiện tại): trang Lịch giỗ và khối ở trang chủ hiện lời mời
+  gửi ngày giỗ qua mục Liên hệ (`/#lien-he`); có sự kiện mà chưa có giỗ thì hiện một dòng nhắc.
+
+### Trang chủ, cache
+
+- Số liệu (đời = số đời khác nhau, thành viên = mọi người trong phả hệ kể cả dâu/rể như trang
+  Phả đồ, bài thơ đã xuất bản, album, ảnh) + các khối nội dung đọc qua `loadHomeData()`, **cache
+  5 phút** hai lớp: bộ nhớ isolate → Cache API của Cloudflare → D1. `invalidate()` để M6 xoá cache
+  sau khi sửa. **Tắt cache khi `astro dev`** (Cache API local lưu xuống đĩa nên sau `pnpm db:seed`
+  sẽ thấy số cũ tới 5 phút). Ngày giỗ sắp tới tính lại mỗi lượt từ dữ liệu cache (đếm ngược đúng ngày).
+- Ô tìm ở trang chủ là form GET tới `/pha-do?q=…`; phả đồ mở sẵn danh sách kết quả.
+- Form liên hệ là form HTML thường (không cần JS) → `POST /api/lien-he` → 303 về `/#lien-he`
+  kèm trạng thái. Chống spam: ô bẫy (bot điền thì báo "đã gửi" nhưng không lưu) + tối đa 3 tin /
+  10 phút theo **mã băm SHA-256 của IP với muối đổi theo ngày** (không lưu IP thô, không nối được
+  qua các ngày). Bản đồ: iframe Google Maps theo toạ độ trong Cài đặt, `loading="lazy"`.
+
+### Văn thơ
+
+- Danh sách nhóm theo đời của tác giả (tác giả ngoài phả hệ/khuyết danh ở cuối), lọc `?the-loai=`.
+- Chi tiết: desktop (≥ 1024px) các bản hiện thành cột (1–3 tuỳ bản có); mobile là tab ARIA
+  (mũi tên, Home/End). Không có JS: các bản hiện liền nhau.
+- **Phông Hán chỉ nạp khi trang có chữ Hán**: `src/styles/han-font.css` import bằng `?url` →
+  Vite xuất thành file CSS riêng (đã kiểm tra bản build: 108 khối `@font-face` chia theo
+  unicode-range, 104 file woff2 đều có), trang chèn `<link>` vào `<head>` (slot `head` mới của
+  BaseLayout) chỉ khi `containsHan()`. Câu đối ở hero trang chủ vẫn dùng bản 700 như M2.
+
+### Thư viện ảnh
+
+- Thumbnail có `width`/`height` theo tỉ lệ ảnh gốc + `aspect-[3/2] object-cover` (không xô lệch);
+  4 ảnh đầu tải ngay, còn lại `loading="lazy"`.
+- PhotoSwipe 5 (tự host, nạp module khi mở): nhãn tiếng Việt, nút đóng 68px nền đỏ son, mũi tên
+  64×96px, chú thích chữ 18px trên nền tối (`aria-live`). CSS PhotoSwipe chỉ có ở trang album.
+  Test Playwright vuốt bằng sự kiện cảm ứng thật (DevTools Protocol) cả hai chiều.
+
+### Bài viết
+
+- `/tin-tuc` (tab Tin tức · Phả ký · Công đức qua `?muc=`), `/pha-ky`, `/bai-viet/[slug]`; bài nổi
+  bật ở trang 1, 10 bài/trang (`?trang=`). Bản nháp và bài chưa có ngày đăng không công khai (404).
+- Kích thước Worker sau M5: ~392 KiB gzip (12,8% giới hạn gói Free; markdown-it chiếm phần lớn
+  phần tăng thêm).
+
 ## Milestone 4 — Phả đồ + hồ sơ thành viên (15/12/2026)
 
 ### Vẽ cây

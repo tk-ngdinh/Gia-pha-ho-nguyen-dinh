@@ -1,0 +1,48 @@
+---
+// Khi chưa có ngày giỗ nào: mời con cháu gửi ngày giỗ qua mục Liên hệ (thay vì để khối trống).
+interface Props {
+  /** full: khung lớn (không có mục nào); note: một dòng nhắc (đã có sự kiện, chưa có giỗ) */
+  variant?: 'full' | 'note';
+  headingLevel?: 2 | 3;
+}
+const { variant = 'full', headingLevel = 2 } = Astro.props;
+const Heading = `h${headingLevel}` as 'h2' | 'h3';
+---
+
+{variant === 'full' ? (
+  <section
+    class="mx-auto max-w-2xl rounded-2xl border-2 border-dashed border-gold/60 bg-paper-dark/60 px-6 py-8 text-center"
+    data-testid="memorial-invite"
+  >
+    <svg viewBox="0 0 64 64" class="mx-auto mb-3 size-14" aria-hidden="true" focusable="false">
+      <path d="M32 6c-4 7-8 10-8 16a8 8 0 0 0 16 0c0-6-4-9-8-16Z" fill="var(--color-son)" />
+      <rect
+        x="26"
+        y="30"
+        width="12"
+        height="22"
+        rx="2"
+        fill="var(--color-gold-light)"
+        stroke="var(--color-gold)"
+        stroke-width="2"
+      />
+      <path d="M14 58h36" stroke="var(--color-wood)" stroke-width="3" stroke-linecap="round" />
+    </svg>
+    <Heading class="mb-2 text-2xl">Chưa có ngày giỗ nào được ghi lại</Heading>
+    <p class="mb-5 text-lg text-wood">
+      Ban tộc biểu đang sưu tầm ngày giỗ của các cụ. Nếu gia đình anh chị còn giữ ngày giỗ (ngày mất
+      âm lịch) của ông bà, cha mẹ, xin gửi cho Ban tộc biểu để cả họ cùng tưởng nhớ.
+    </p>
+    <a href="/#lien-he" class="btn-primary">
+      Gửi ngày giỗ qua mục Liên hệ
+    </a>
+  </section>
+) : (
+  <p class="rounded-xl bg-paper-dark/70 px-4 py-3 text-wood" data-testid="memorial-invite">
+    Chưa có ngày giỗ nào được ghi lại. Gia đình nào còn giữ ngày giỗ của các cụ, xin{' '}
+    <a href="/#lien-he" class="font-semibold underline">
+      gửi cho Ban tộc biểu qua mục Liên hệ
+    </a>
+    .
+  </p>
+)}

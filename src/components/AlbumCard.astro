@@ -1,0 +1,65 @@
+---
+import type { AlbumListItem } from '~/lib/content.server';
+import { OCCASION_LABELS, thumbSize } from '~/lib/labels';
+import { mediaUrl } from '~/lib/media';
+import { formatPartialSolar, formatStoredLunar } from '~/lib/person-profile';
+
+interface Props {
+  album: AlbumListItem;
+  headingLevel?: 2 | 3;
+  /** Ảnh ở đầu trang: tải ngay, không lazy */
+  eager?: boolean;
+}
+const { album, headingLevel = 3, eager = false } = Astro.props;
+const Heading = `h${headingLevel}` as 'h2' | 'h3';
+const size = thumbSize(album.cover?.width ?? null, album.cover?.height ?? null);
+const solar = formatPartialSolar(album.dateSolar);
+const lunar = formatStoredLunar(album.dateLunar, false);
+---
+
+<article class="card group flex flex-col overflow-hidden">
+  {album.cover ? (
+    <img
+      src={mediaUrl(album.cover.key)}
+      alt=""
+      width={size.width}
+      height={size.height}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      class="aspect-[3/2] w-full bg-paper-dark object-cover"
+    />
+  ) : (
+    <div
+      class="flex aspect-[3/2] items-center justify-center bg-paper-dark text-wood"
+      aria-hidden="true"
+    >
+      Chưa có ảnh
+    </div>
+  )}
+  <div class="flex flex-1 flex-col gap-1 p-4">
+    <p class="text-sm font-semibold text-wood">
+      {OCCASION_LABELS[album.occasion]} · {album.photoCount} ảnh
+    </p>
+    <Heading class="text-xl font-bold">
+      <a
+        href={`/thu-vien/${album.slug}`}
+        class="no-underline after:absolute after:inset-0 group-hover:underline"
+      >
+        {album.title}
+      </a>
+    </Heading>
+    {(solar || lunar) && (
+      <p class="text-wood">
+        {solar}
+        {lunar && ` (âm lịch: ${lunar})`}
+      </p>
+    )}
+    {album.location && <p class="text-wood">{album.location}</p>}
+  </div>
+</article>
+
+<style>
+  article {
+    position: relative;
+  }
+</style>

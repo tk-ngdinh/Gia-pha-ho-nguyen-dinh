@@ -1,0 +1,146 @@
+---
+// Liên hệ (SPEC 5.1 mục 9): Ban tộc biểu, gọi/Zalo, form liên hệ (không cần JS), bản đồ.
+import {
+  CONTACT_LIMITS,
+  CONTACT_MESSAGES,
+  type ContactStatus,
+  HONEYPOT_FIELD,
+} from '~/lib/contact';
+import { phoneDigits, type SiteSettings } from '~/lib/site-settings';
+
+interface Props {
+  settings: SiteSettings;
+  status: ContactStatus | null;
+}
+const { settings, status } = Astro.props;
+const tel = settings.contactPhone ? phoneDigits(settings.contactPhone) : '';
+const zalo = settings.zaloPhone ? phoneDigits(settings.zaloPhone) : '';
+const lat = Number(settings.mapLat);
+const lng = Number(settings.mapLng);
+const hasMap =
+  settings.mapLat !== '' &&
+  settings.mapLng !== '' &&
+  Number.isFinite(lat) &&
+  Number.isFinite(lng) &&
+  Math.abs(lat) <= 90 &&
+  Math.abs(lng) <= 180;
+const mapSrc = hasMap ? `https://www.google.com/maps?q=${lat},${lng}&hl=vi&z=16&output=embed` : '';
+const field =
+  'min-h-12 w-full rounded-lg border-2 border-wood/30 bg-white px-3 py-2 text-lg focus:border-son';
+---
+
+<section id="lien-he" aria-labelledby="lien-he-title" class="scroll-mt-4">
+  <h2 id="lien-he-title" class="mb-4 text-3xl font-bold">
+    Liên hệ Ban tộc biểu
+  </h2>
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="flex flex-col gap-4">
+      <div class="card p-5">
+        {settings.contactName && <p class="text-lg font-semibold">{settings.contactName}</p>}
+        {settings.templeAddress && <p class="text-wood">Nhà thờ họ: {settings.templeAddress}</p>}
+        {(tel || zalo) && (
+          <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+            {tel && (
+              <a href={`tel:${tel}`} class="btn-primary">
+                Gọi {settings.contactPhone}
+              </a>
+            )}
+            {zalo && (
+              <a
+                href={`https://zalo.me/${zalo}`}
+                class="btn-outline"
+                rel="noopener"
+                target="_blank"
+              >
+                Nhắn Zalo
+              </a>
+            )}
+          </div>
+        )}
+        {!settings.contactName && !settings.templeAddress && !tel && !zalo && (
+          <p class="text-wood">
+            Xin gửi tin nhắn qua form bên cạnh, Ban tộc biểu sẽ đọc và trả lời.
+          </p>
+        )}
+      </div>
+      {hasMap && (
+        <iframe
+          src={mapSrc}
+          title="Bản đồ đường tới nhà thờ họ"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          class="h-72 w-full rounded-2xl border border-gold/40"
+        />
+      )}
+    </div>
+
+    <form
+      method="post"
+      action="/api/lien-he"
+      class="card flex flex-col gap-4 p-5"
+      data-testid="contact-form"
+    >
+      <p class="text-wood">
+        Gửi góp ý, bổ sung phả hệ hoặc <strong>ngày giỗ của các cụ</strong> (ghi rõ họ tên cụ, ngày
+        mất âm lịch, đời/chi nếu biết).
+      </p>
+      {status && (
+        <p
+          role={status === 'da-gui' ? 'status' : 'alert'}
+          class:list={[
+            'rounded-lg px-4 py-3 font-semibold',
+            status === 'da-gui' ? 'bg-green-50 text-green-900' : 'bg-red-50 text-son-dark',
+          ]}
+        >
+          {CONTACT_MESSAGES[status]}
+        </p>
+      )}
+      <div class="flex flex-col gap-1">
+        <label for="lh-name" class="font-semibold">
+          Họ tên <span class="text-son">*</span>
+        </label>
+        <input
+          id="lh-name"
+          name="name"
+          required
+          maxlength={CONTACT_LIMITS.name}
+          autocomplete="name"
+          class={field}
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="lh-contact" class="font-semibold">
+          Số điện thoại hoặc email (để Ban tộc biểu trả lời)
+        </label>
+        <input
+          id="lh-contact"
+          name="contact"
+          maxlength={CONTACT_LIMITS.contact}
+          autocomplete="tel"
+          class={field}
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="lh-message" class="font-semibold">
+          Nội dung <span class="text-son">*</span>
+        </label>
+        <textarea
+          id="lh-message"
+          name="message"
+          required
+          rows="5"
+          maxlength={CONTACT_LIMITS.message}
+          class={field}
+        ></textarea>
+      </div>
+      <!-- Ô bẫy chống spam: ẩn với người dùng và trình đọc màn hình -->
+      <div class="absolute -left-[9999px]" aria-hidden="true">
+        <label for="lh-website">Không điền ô này</label>
+        <input id="lh-website" name={HONEYPOT_FIELD} tabindex="-1" autocomplete="off" />
+      </div>
+      <button type="submit" class="btn-primary self-start">
+        Gửi tin nhắn
+      </button>
+    </form>
+  </div>
+</section>

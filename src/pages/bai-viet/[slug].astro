@@ -1,0 +1,51 @@
+---
+// Chi tiết bài viết (SPEC 5.7). Nội dung markdown render an toàn (src/lib/markdown.ts).
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { loadPost } from '~/lib/content.server';
+import { CATEGORY_LABELS, formatPostDate } from '~/lib/labels';
+import { renderMarkdown } from '~/lib/markdown';
+import { mediaUrl } from '~/lib/media';
+
+const post = await loadPost(Astro.params.slug ?? '');
+if (!post) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+const listHref =
+  post.category === 'pha-ky'
+    ? '/pha-ky'
+    : post.category === 'tin-tuc'
+      ? '/tin-tuc'
+      : `/tin-tuc?muc=${post.category}`;
+const html = renderMarkdown(post.body);
+---
+
+<BaseLayout title={post.title} description={post.excerpt ?? undefined}>
+  <nav aria-label="Đường dẫn" class="mb-4 text-wood">
+    <a href={listHref} class="underline underline-offset-4">
+      {CATEGORY_LABELS[post.category]}
+    </a>
+    <span aria-hidden="true"> › </span>
+    <span>{post.title}</span>
+  </nav>
+
+  <article class="mx-auto flex max-w-3xl flex-col gap-5">
+    <header>
+      <h1 class="text-3xl font-bold sm:text-4xl">{post.title}</h1>
+      <p class="mt-2 text-wood">
+        <time datetime={post.publishedAt?.toISOString()}>{formatPostDate(post.publishedAt)}</time>
+      </p>
+    </header>
+    {post.coverKey && (
+      <img
+        src={mediaUrl(post.coverKey)}
+        alt=""
+        width="1200"
+        height="800"
+        class="aspect-[3/2] w-full rounded-2xl object-cover"
+      />
+    )}
+    {post.excerpt && <p class="font-serif text-xl text-wood">{post.excerpt}</p>}
+    <div class="md max-w-none" set:html={html} />
+  </article>
+</BaseLayout>

@@ -1,0 +1,6 @@
+/*
+  Phông chữ Hán – Nôm cho nội dung văn thơ. KHÔNG import vào global.css: trang chỉ chèn
+  <link> tới file này khi nội dung thật sự có chữ Hán (xem src/components/HanFont.astro).
+  Gói @fontsource chia phông theo unicode-range → trình duyệt chỉ tải phần ký tự cần dùng.
+*/
+@import '@fontsource/noto-serif-tc/400.css';

@@ -60,6 +60,12 @@ export default function FamilyTreeApp({ json }: { json: string }) {
     return m;
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // ?q= từ ô tìm ở trang chủ: chỉ dùng lúc mở trang (URL được viết lại không còn q)
+  const [initialQuery] = useState(() =>
+    typeof location === 'undefined'
+      ? ''
+      : (new URLSearchParams(location.search).get('q') ?? '').slice(0, 100),
+  );
   const [command, setCommand] = useState<CanvasCommand>(() => ({
     kind: state.focus ? 'focus' : 'fit',
     id: state.focus,
@@ -197,7 +203,7 @@ export default function FamilyTreeApp({ json }: { json: string }) {
   const checkbox = 'size-5 accent-son';
   return (
     <div className="flex flex-col gap-4">
-      <SearchBox entries={entries} onPick={focusPerson} />
+      <SearchBox entries={entries} onPick={focusPerson} initialQuery={initialQuery} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div

@@ -1,17 +1,78 @@
 ---
+// Thư viện ảnh (SPEC 5.5): album nhóm theo năm (mới nhất trước), lọc theo dịp lễ.
+import AlbumCard from '~/components/AlbumCard.astro';
 import EmptyState from '~/components/EmptyState.astro';
+import { ALBUM_OCCASIONS, type AlbumOccasion } from '~/db/schema';
 import BaseLayout from '~/layouts/BaseLayout.astro';
+import { type AlbumListItem, loadAlbumList } from '~/lib/content.server';
+import { OCCASION_LABELS } from '~/lib/labels';
+
+let albums: AlbumListItem[] = [];
+try {
+  albums = await loadAlbumList();
+} catch (error) {
+  console.warn('[thu-vien] Không đọc được dữ liệu:', error);
+}
+
+const present = ALBUM_OCCASIONS.filter((o) => albums.some((a) => a.occasion === o));
+const param = Astro.url.searchParams.get('dip');
+const occasion = present.includes(param as AlbumOccasion) ? (param as AlbumOccasion) : null;
+const shown = occasion ? albums.filter((a) => a.occasion === occasion) : albums;
+const years = [...new Set(shown.map((a) => a.year))].sort((a, b) => b - a);
 ---
 
-<BaseLayout
-  title="Thư viện ảnh"
-  description="Ảnh các ngày lễ hằng năm: Giỗ Tổ, Thanh Minh, họp họ, khuyến học."
->
+<BaseLayout title="Thư viện ảnh" description="Ảnh giỗ Tổ, tảo mộ, họp họ, khuyến học qua các năm.">
   <h1 class="mb-2 text-3xl font-bold">Thư viện ảnh</h1>
-  <p class="text-wood">Ảnh các ngày lễ hằng năm của dòng họ, xếp theo năm.</p>
-  <EmptyState
-    title="Chưa có album ảnh"
-    description="Album Giỗ Tổ, Thanh Minh, họp họ, khuyến học… sẽ hiển thị tại đây."
-    adminHint="Ban quản trị: tạo album và tải nhiều ảnh cùng lúc trong trang quản trị."
-  />
+  <p class="mb-6 text-wood">Ảnh các dịp giỗ Tổ, Thanh Minh, họp họ, khuyến học qua từng năm.</p>
+
+  {albums.length === 0 ? (
+    <EmptyState
+      title="Chưa có album ảnh"
+      description="Album sẽ được nhóm theo năm, lọc theo dịp lễ: Giỗ Tổ, Thanh Minh, Họp họ, Khuyến học."
+      adminHint="Ban quản trị: tạo album và tải ảnh trong trang quản trị."
+    />
+  ) : (
+    <>
+      {present.length > 1 && (
+        <nav aria-label="Lọc theo dịp lễ" class="mb-6">
+          <ul class="flex flex-wrap gap-2">
+            {[null, ...present].map((o) => (
+              <li>
+                <a
+                  href={o ? `/thu-vien?dip=${o}` : '/thu-vien'}
+                  aria-current={o === occasion ? 'page' : undefined}
+                  class:list={[
+                    'inline-flex min-h-11 items-center rounded-full border-2 px-4 font-semibold no-underline',
+                    o === occasion
+                      ? 'border-son bg-son text-paper'
+                      : 'border-son/40 bg-white text-son hover:border-son',
+                  ]}
+                >
+                  {o ? OCCASION_LABELS[o] : 'Tất cả'}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <div class="flex flex-col gap-10">
+        {years.map((year, yi) => (
+          <section aria-labelledby={`nam-${year}`}>
+            <h2 id={`nam-${year}`} class="mb-4 text-2xl font-bold">
+              Năm {year}
+            </h2>
+            <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {shown
+                .filter((a) => a.year === year)
+                .map((a, i) => (
+                  <li>
+                    <AlbumCard album={a} eager={yi === 0 && i < 2} />
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </>
+  )}
 </BaseLayout>

@@ -3,6 +3,7 @@
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { formatLifeYears, type TreePerson } from '~/lib/family-tree';
 import { todayInVietnam } from '~/lib/lunar';
+import { renderMarkdown } from '~/lib/markdown';
 import { mediaUrl } from '~/lib/media';
 import {
   LIVING_STATUS_LABELS,
@@ -69,10 +70,7 @@ const lifeYears = formatLifeYears({
   birthYear: p.birthDateSolar?.slice(0, 4) ?? null,
   deathYear: p.isLiving === true ? null : (p.deathDateSolar?.slice(0, 4) ?? null),
 });
-const paragraphs = (p.biography ?? '')
-  .split(/\n\s*\n/)
-  .map((s) => s.trim())
-  .filter(Boolean);
+const biographyHtml = renderMarkdown(p.biography);
 ---
 
 <BaseLayout title={p.fullName} description={`${p.fullName} — đời thứ ${p.generation}.`}>
@@ -150,16 +148,12 @@ const paragraphs = (p.biography ?? '')
       </dl>
     </section>
 
-    {paragraphs.length > 0 && (
+    {biographyHtml && (
       <section aria-labelledby="tieu-su">
         <h2 id="tieu-su" class="mb-3 text-2xl font-bold">
           Tiểu sử
         </h2>
-        <div class="flex max-w-prose flex-col gap-3 text-lg">
-          {paragraphs.map((t) => (
-            <p class="whitespace-pre-line">{t}</p>
-          ))}
-        </div>
+        <div class="md" set:html={biographyHtml} />
       </section>
     )}
 

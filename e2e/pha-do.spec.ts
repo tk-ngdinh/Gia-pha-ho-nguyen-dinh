@@ -18,7 +18,19 @@ test('ghi chú nội bộ không xuất hiện trên bất kỳ trang công khai
     expect(res.ok()).toBe(true);
     expect(await res.text()).not.toContain(INTERNAL_NOTE);
   }
-  for (const path of ['/', '/van-tho', '/thu-vien', '/su-kien', '/tin-tuc', '/pha-ky']) {
+  for (const path of [
+    '/',
+    '/van-tho',
+    '/van-tho/gia-huan-ca-mau',
+    '/van-tho/to-duc-luu-phuong',
+    '/thu-vien',
+    '/thu-vien/gio-to-2025',
+    '/su-kien',
+    '/su-kien.ics',
+    '/tin-tuc',
+    '/pha-ky',
+    '/bai-viet/nguon-goc-dong-ho-mau',
+  ]) {
     expect(await (await request.get(path)).text()).not.toContain(INTERNAL_NOTE);
   }
 });

@@ -1,0 +1,119 @@
+---
+// Lịch tháng: mỗi ô có ngày dương (lớn) + ngày âm (nhỏ) + các giỗ/sự kiện trong ngày.
+import type { MonthCell } from '~/lib/calendar';
+import { LUNAR_MONTH_NAMES } from '~/lib/lunar';
+
+interface Props {
+  year: number;
+  month: number;
+  weeks: MonthCell[][];
+  prevHref: string;
+  nextHref: string;
+  todayHref: string;
+}
+const { year, month, weeks, prevHref, nextHref, todayHref } = Astro.props;
+const HEAD = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const HEAD_FULL = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
+const lunarText = (c: MonthCell) =>
+  c.lunar.day === 1 ? `1/${c.lunar.month}${c.lunar.isLeap ? 'N' : ''}` : String(c.lunar.day);
+const lunarFull = (c: MonthCell) =>
+  `ngày ${c.lunar.day} tháng ${LUNAR_MONTH_NAMES[c.lunar.month - 1]}${c.lunar.isLeap ? ' nhuận' : ''} âm lịch`;
+---
+
+<section aria-labelledby="lich-thang" class="card p-3 sm:p-5" data-testid="month-calendar">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h2 id="lich-thang" class="text-2xl font-bold">
+      Tháng {month}/{year}
+    </h2>
+    <nav class="flex gap-2" aria-label="Chuyển tháng">
+      <a href={prevHref} class="btn-outline px-3" aria-label="Tháng trước">
+        ‹ Trước
+      </a>
+      <a href={todayHref} class="btn-outline px-3">
+        Tháng này
+      </a>
+      <a href={nextHref} class="btn-outline px-3" aria-label="Tháng sau">
+        Sau ›
+      </a>
+    </nav>
+  </div>
+  <table class="w-full table-fixed border-collapse text-center">
+    <caption class="sr-only">
+      Lịch tháng{month}năm{year}, kèm ngày âm lịch và ngày giỗ, sự kiện
+    </caption>
+    <thead>
+      <tr>
+        {HEAD.map((h, i) => (
+          <th scope="col" class="py-1 text-sm font-semibold text-wood">
+            <abbr title={HEAD_FULL[i]} class="no-underline">
+              {h}
+            </abbr>
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {weeks.map((week) => (
+        <tr>
+          {week.map((c, i) => (
+            <td
+              class:list={[
+                'h-16 border border-gold/30 p-0.5 align-top sm:h-24 sm:p-1',
+                c.inMonth ? 'bg-white' : 'bg-paper-dark/50 text-wood/70',
+                { 'ring-2 ring-son ring-inset': c.isToday },
+              ]}
+              aria-current={c.isToday ? 'date' : undefined}
+            >
+              <span class="sr-only">
+                {HEAD_FULL[i]} {c.solar.day}/{c.solar.month}, {lunarFull(c)}
+                {c.isToday && ', hôm nay'}
+              </span>
+              <span class="flex items-baseline justify-between px-0.5" aria-hidden="true">
+                <span class:list={['text-base font-semibold sm:text-lg', { 'text-son': i === 6 }]}>
+                  {c.solar.day}
+                </span>
+                <span
+                  class:list={['text-xs', c.lunar.day === 1 ? 'font-bold text-son' : 'text-wood']}
+                >
+                  {lunarText(c)}
+                </span>
+              </span>
+              {c.entries.length > 0 && (
+                <ul class="mt-0.5 flex flex-col gap-0.5 text-left">
+                  {c.entries.map((e) => (
+                    <li
+                      class:list={[
+                        'truncate rounded px-1 text-[0.7rem] leading-5 sm:text-xs',
+                        e.kind === 'memorial'
+                          ? 'bg-son text-paper'
+                          : 'bg-gold-light text-wood-dark',
+                      ]}
+                      title={e.title}
+                    >
+                      {e.personId ? (
+                        <a href={`/thanh-vien/${e.personId}`} class="text-inherit no-underline">
+                          {e.title}
+                        </a>
+                      ) : (
+                        e.title
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-wood">
+    <span>
+      <span class="inline-block size-3 rounded bg-son align-middle"></span> Ngày giỗ
+    </span>
+    <span>
+      <span class="inline-block size-3 rounded bg-gold-light align-middle"></span> Sự kiện
+    </span>
+    <span>Số nhỏ bên phải: ngày âm lịch (1/M là mùng 1 tháng M)</span>
+  </p>
+</section>

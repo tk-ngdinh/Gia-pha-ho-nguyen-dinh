@@ -1,0 +1,100 @@
+---
+// Thêm lịch giỗ vào điện thoại: tải file .ics, đăng ký (webcal://, tự cập nhật), hướng dẫn Android.
+interface Props {
+  /** Gốc site, ví dụ https://giapha.example */
+  origin: string;
+}
+const { origin } = Astro.props;
+const httpsUrl = `${origin}/su-kien.ics`;
+const webcalUrl = httpsUrl.replace(/^https?:/, 'webcal:');
+const googleUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl)}`;
+---
+
+<section aria-labelledby="them-lich" class="card p-5" data-testid="subscribe-calendar">
+  <h2 id="them-lich" class="mb-2 text-2xl font-bold">
+    Thêm lịch giỗ vào điện thoại
+  </h2>
+  <p class="mb-4 text-wood">
+    Mỗi ngày giỗ, sự kiện trong 3 năm tới thành một sự kiện cả ngày, có nhắc lúc 9 giờ sáng hôm
+    trước. <strong>Đăng ký lịch</strong> thì điện thoại tự cập nhật khi Ban tộc biểu thêm ngày giỗ
+    mới.
+  </p>
+  <div class="flex flex-col gap-3 sm:flex-row">
+    <a href={webcalUrl} class="btn-primary">
+      Đăng ký lịch
+    </a>
+    <a href="/su-kien.ics" download="lich-gio.ics" class="btn-outline">
+      Tải file lịch (.ics)
+    </a>
+  </div>
+
+  <details class="mt-5 rounded-xl border border-gold/40 bg-paper p-4" data-android-help>
+    <summary class="min-h-11 cursor-pointer py-2 text-lg font-semibold text-son">
+      Điện thoại Android (Google Calendar)
+    </summary>
+    <div class="mt-2 flex flex-col gap-3">
+      <p>
+        Ứng dụng Google Calendar trên Android không mở được nút "Đăng ký lịch". Làm một lần như sau
+        (sau đó lịch tự hiện trên điện thoại):
+      </p>
+      <ol class="ml-6 list-decimal space-y-2">
+        <li>
+          Bấm <strong>Sao chép đường dẫn</strong> bên dưới.
+        </li>
+        <li>
+          Mở trình duyệt (Chrome), vào
+          <a
+            href={googleUrl}
+            rel="noopener nofollow"
+            target="_blank"
+            class="font-semibold underline"
+          >
+            Google Calendar bản web
+          </a>
+          và đăng nhập đúng tài khoản Google đang dùng trên điện thoại. Nếu trang hỏi "Thêm lịch
+          này?", bấm <strong>Thêm</strong> là xong.
+        </li>
+        <li>
+          Nếu không thấy câu hỏi: trên máy tính, vào Google Calendar → <strong>Lịch khác</strong>{' '}
+          (dấu +) → <strong>Từ URL</strong> → dán đường dẫn → <strong>Thêm lịch</strong>.
+        </li>
+        <li>
+          Trên điện thoại: mở Google Calendar → ☰ → <strong>Cài đặt</strong> → chọn lịch mới → bật
+          <strong>Đồng bộ hoá</strong>.
+        </li>
+      </ol>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input
+          type="text"
+          readonly
+          value={httpsUrl}
+          aria-label="Đường dẫn lịch giỗ"
+          class="min-h-12 flex-1 rounded-lg border border-wood/40 bg-white px-3 text-base"
+          data-ics-url
+        />
+        <button type="button" class="btn-outline" data-copy-ics>
+          Sao chép đường dẫn
+        </button>
+      </div>
+      <p class="text-sm text-wood" role="status" aria-live="polite" data-copy-status></p>
+    </div>
+  </details>
+</section>
+
+<script>
+  // Trên Android: mở sẵn hướng dẫn. Nút sao chép: Clipboard API, dự phòng chọn chữ.
+  const help = document.querySelector<HTMLDetailsElement>('[data-android-help]');
+  if (help && /Android/i.test(navigator.userAgent)) help.open = true;
+  const input = document.querySelector<HTMLInputElement>('[data-ics-url]');
+  const status = document.querySelector<HTMLElement>('[data-copy-status]');
+  document.querySelector('[data-copy-ics]')?.addEventListener('click', async () => {
+    if (!input || !status) return;
+    try {
+      await navigator.clipboard.writeText(input.value);
+      status.textContent = 'Đã sao chép đường dẫn.';
+    } catch {
+      input.select();
+      status.textContent = 'Hãy giữ ngón tay lên ô đường dẫn và chọn "Sao chép".';
+    }
+  });
+</script>

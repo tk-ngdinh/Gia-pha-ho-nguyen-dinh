@@ -1,0 +1,7 @@
+---
+// Chèn CSS phông chữ Hán vào <head> — chỉ dùng khi trang có chữ Hán (SPEC 5.4).
+// Import `?url`: Vite xuất CSS thành file riêng, không gộp vào CSS chung của trang/route.
+import hanFontHref from '~/styles/han-font.css?url';
+---
+
+<link rel="stylesheet" href={hanFontHref} data-han-font />

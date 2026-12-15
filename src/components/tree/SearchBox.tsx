@@ -9,11 +9,13 @@ import { Avatar } from './PersonCard';
 interface Props {
   entries: SearchEntry[];
   onPick: (id: string) => void;
+  /** Từ khoá có sẵn (ô tìm ở trang chủ gửi sang qua `?q=`): mở sẵn danh sách kết quả */
+  initialQuery?: string;
 }
 
-export default function SearchBox({ entries, onPick }: Props) {
-  const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
+export default function SearchBox({ entries, onPick, initialQuery = '' }: Props) {
+  const [query, setQuery] = useState(initialQuery);
+  const [open, setOpen] = useState(initialQuery.trim().length > 0);
   const [active, setActive] = useState(0);
   const listId = useId();
   const results = useMemo(() => searchPersons(entries, query, 12), [entries, query]);
@@ -40,6 +42,8 @@ export default function SearchBox({ entries, onPick }: Props) {
         aria-autocomplete="list"
         aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
         autoComplete="off"
+        // Chỉ tự đặt con trỏ khi người dùng vừa gửi từ khoá từ trang chủ
+        autoFocus={initialQuery.trim().length > 0}
         placeholder="Tìm nhanh theo tên (gõ không dấu cũng được)…"
         value={query}
         onChange={(e) => {

@@ -65,6 +65,67 @@
 @utility btn-outline {
   @apply btn border-2 border-son bg-paper text-son hover:bg-paper-dark;
 }
+/* Nội dung markdown đã render (src/lib/markdown.ts) */
+@layer components {
+  .md {
+    @apply max-w-prose text-lg;
+  }
+  .md > * + * {
+    @apply mt-4;
+  }
+  .md h2 {
+    @apply mt-8 text-2xl font-bold;
+  }
+  .md h3 {
+    @apply mt-6 text-xl font-bold;
+  }
+  .md a {
+    @apply underline;
+  }
+  .md ul {
+    @apply list-disc pl-6;
+  }
+  .md ol {
+    @apply list-decimal pl-6;
+  }
+  .md li + li {
+    @apply mt-1;
+  }
+  .md blockquote {
+    @apply border-l-4 border-gold bg-paper-dark/60 py-2 pr-3 pl-4 font-serif text-wood italic;
+  }
+  .md img {
+    @apply h-auto max-w-full rounded-lg;
+  }
+  .md hr {
+    @apply border-gold/50;
+  }
+  .md code {
+    @apply rounded bg-paper-dark px-1;
+  }
+  /* Bảng (công đức): cuộn ngang trên điện thoại */
+  .md .md-table {
+    @apply max-w-full overflow-x-auto rounded-lg border border-gold/50 bg-white;
+  }
+  .md table {
+    @apply w-full border-collapse text-base;
+  }
+  .md th {
+    @apply bg-paper-dark px-3 py-2 text-left font-semibold whitespace-nowrap text-wood-dark;
+  }
+  .md td {
+    @apply border-t border-gold/30 px-3 py-2 align-top;
+  }
+  .md tbody tr:nth-child(even) {
+    @apply bg-paper/60;
+  }
+}
+
+/* Thẻ nội dung (album, bài viết, văn thơ) */
+@utility card {
+  @apply rounded-2xl border border-gold/40 bg-white/70 shadow-sm;
+}
+
 /* Nút phóng to/thu nhỏ trên phả đồ */
 @utility tree-ctl {
   @apply flex size-12 items-center justify-center rounded-full border-2 border-son bg-white text-2xl font-bold text-son shadow hover:bg-son hover:text-white;

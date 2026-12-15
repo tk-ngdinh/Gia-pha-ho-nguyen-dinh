@@ -26,6 +26,7 @@ const metaDescription =
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{fullTitle}</title>
     <meta name="description" content={metaDescription} />
+    <slot name="head" />
   </head>
   <body class="flex min-h-dvh flex-col">
     <a

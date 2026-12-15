@@ -1,0 +1,69 @@
+// Render markdown cho tiểu sử, bài viết, hoàn cảnh sáng tác (chạy được trên Workers: thuần JS).
+// An toàn:
+//  - `html: false`: mọi thẻ HTML thô trong markdown bị thoát thành chữ (<script>, <img onerror>…).
+//  - Link/ảnh chỉ nhận http(s), mailto, tel, đường dẫn trong site (/…, #…); chặn javascript:,
+//    vbscript:, data:, file: và các scheme lạ khác (kể cả khi viết hoa/chèn ký tự điều khiển).
+//  - Link ra ngoài site: rel="noopener nofollow" + mở tab mới.
+//  - Bảng bọc trong khung cuộn ngang (bảng công đức trên điện thoại).
+import MarkdownIt from 'markdown-it';
+
+const SAFE_URL = /^(?:https?:|mailto:|tel:|\/|#|\.\.?\/)/i;
+
+/** URL được phép trong link/ảnh. Không có scheme (vd. "trang-khac") cũng coi là tương đối. */
+export function isSafeUrl(raw: string): boolean {
+  // Bỏ ký tự điều khiển/khoảng trắng mà trình duyệt bỏ qua khi phân tích scheme ("java\tscript:")
+  // eslint-disable-next-line no-control-regex
+  const url = raw.replace(/[\u0000- \u007f-\u009f]/g, '');
+  if (url === '') return false;
+  if (SAFE_URL.test(url)) return true;
+  // Không có ':' trước '/', '?' hoặc '#' → đường dẫn tương đối, không có scheme
+  return !/^[^/?#]*:/.test(url);
+}
+
+const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false });
+md.validateLink = isSafeUrl;
+
+const isExternal = (href: string) => /^(?:https?:)?\/\//i.test(href);
+
+md.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
+  const token = tokens[idx]!;
+  const href = String(token.attrGet('href') ?? '');
+  if (isExternal(href)) {
+    token.attrSet('rel', 'noopener nofollow');
+    token.attrSet('target', '_blank');
+  }
+  return self.renderToken(tokens, idx, options);
+};
+
+md.renderer.rules.image = (tokens, idx, options, _env, self) => {
+  const token = tokens[idx]!;
+  token.attrSet('loading', 'lazy');
+  token.attrSet('decoding', 'async');
+  return self.renderToken(tokens, idx, options);
+};
+
+md.renderer.rules.table_open = () =>
+  '<div class="md-table" tabindex="0" role="region" aria-label="Bảng"><table>\n';
+md.renderer.rules.table_close = () => '</table></div>\n';
+
+/** Markdown → HTML an toàn để chèn bằng `set:html`. */
+export function renderMarkdown(source: string | null | undefined): string {
+  if (!source?.trim()) return '';
+  return md.render(source);
+}
+
+/** Văn bản thuần (bỏ cú pháp markdown) để làm đoạn trích/mô tả meta. */
+export function markdownToPlainText(source: string | null | undefined, maxLength = 200): string {
+  if (!source?.trim()) return '';
+  const text = md
+    .render(source)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text;
+}

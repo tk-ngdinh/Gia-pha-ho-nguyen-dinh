@@ -1,14 +1,10 @@
 ---
-import EmptyState from '~/components/EmptyState.astro';
+import PostListing from '~/components/PostListing.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="Phả ký" description="Lịch sử dòng họ qua các đời.">
   <h1 class="mb-2 text-3xl font-bold">Phả ký</h1>
-  <p class="text-wood">Lịch sử dòng họ, nguồn gốc và các mốc quan trọng qua nhiều thế hệ.</p>
-  <EmptyState
-    title="Chưa có bài phả ký"
-    description="Các bài viết về lịch sử dòng họ sẽ hiển thị tại đây."
-    adminHint="Ban quản trị: viết bài mới, chọn chuyên mục “Phả ký”."
-  />
+  <p class="mb-6 text-wood">Lịch sử dòng họ, nguồn gốc và các mốc quan trọng qua nhiều thế hệ.</p>
+  <PostListing category="pha-ky" basePath="/pha-ky" />
 </BaseLayout>

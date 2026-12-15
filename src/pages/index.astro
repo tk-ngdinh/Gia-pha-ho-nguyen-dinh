@@ -1,19 +1,236 @@
 ---
+// Trang chủ (SPEC 5.1). Số liệu + các khối nội dung đọc từ cache 5 phút (loadHomeData).
+import AlbumCard from '~/components/AlbumCard.astro';
+import MemorialInvite from '~/components/calendar/MemorialInvite.astro';
+import UpcomingList from '~/components/calendar/UpcomingList.astro';
 import EmptyState from '~/components/EmptyState.astro';
+import ContactSection from '~/components/home/ContactSection.astro';
 import Hero from '~/components/home/Hero.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
+import { addYears, occurrencesBetween } from '~/lib/calendar';
+import { isContactStatus } from '~/lib/contact';
+import { type HomeData, loadHomeData } from '~/lib/content.server';
+import { formatPostDate } from '~/lib/labels';
+import { todayInVietnam } from '~/lib/lunar';
 import { loadSiteSettings } from '~/lib/site-settings.server';
 
 const settings = await loadSiteSettings(Astro.request);
+let home: HomeData | null = null;
+try {
+  home = await loadHomeData();
+} catch (error) {
+  console.warn('[trang-chu] Không đọc được dữ liệu:', error);
+}
+
+const today = todayInVietnam();
+const upcoming = home
+  ? occurrencesBetween(
+      home.calendar.memorials,
+      home.calendar.events,
+      today,
+      addYears(today, 1),
+    ).slice(0, 4)
+  : [];
+const hasMemorials = (home?.calendar.memorials.length ?? 0) > 0;
+const statusParam = Astro.url.searchParams.get('lien-he');
+const contactStatus = isContactStatus(statusParam) ? statusParam : null;
+const stats = home
+  ? [
+      { value: home.stats.generations, label: 'đời' },
+      { value: home.stats.members, label: 'thành viên' },
+      { value: home.stats.poems, label: 'bài văn thơ' },
+      { value: home.stats.albums, label: 'album' },
+      { value: home.stats.photos, label: 'ảnh' },
+    ]
+  : [];
+const hasContent =
+  !!home &&
+  (home.stats.members > 0 || home.stats.poems > 0 || home.stats.albums > 0 || home.news.length > 0);
+const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
 ---
 
 <BaseLayout>
   <Hero settings={settings} />
 
-  <!-- Các khối số liệu, văn thơ, lịch giỗ, album, tin tức: Milestone 5 -->
-  <EmptyState
-    title="Gia phả đang được xây dựng"
-    description="Phả đồ, văn thơ truyền đời, thư viện ảnh và lịch giỗ sẽ hiển thị tại đây khi ban quản trị cập nhật dữ liệu."
-    adminHint="Ban quản trị: đăng nhập trang quản trị để thêm thành viên, bài viết và album ảnh."
-  />
+  <div class="mt-10 flex flex-col gap-14">
+    {hasContent && (
+      <section aria-label="Số liệu dòng họ" data-testid="home-stats">
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {stats.map((s, i) => (
+            <div
+              class:list={[
+                'card flex flex-col items-center px-3 py-4 text-center',
+                { 'col-span-2 sm:col-span-1': i === 0 },
+              ]}
+            >
+              <dt class="order-2 text-wood">{s.label}</dt>
+              <dd class="order-1 font-serif text-4xl font-bold text-son">
+                {s.value.toLocaleString('vi-VN')}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    )}
+
+    {!hasContent && (
+      <EmptyState
+        title="Gia phả đang được xây dựng"
+        description="Phả đồ, văn thơ truyền đời, thư viện ảnh và lịch giỗ sẽ hiển thị tại đây khi ban quản trị cập nhật dữ liệu."
+        adminHint="Ban quản trị: đăng nhập trang quản trị để thêm thành viên, bài viết và album ảnh."
+      />
+    )}
+
+    {home?.intro && (
+      <section aria-labelledby="gioi-thieu" class="card p-6 sm:p-8">
+        <h2 id="gioi-thieu" class="mb-3 text-3xl font-bold">
+          Giới thiệu dòng họ
+        </h2>
+        <p class="mb-1 font-serif text-xl">{home.intro.title}</p>
+        {home.intro.excerpt && <p class="mb-5 max-w-prose text-lg">{home.intro.excerpt}</p>}
+        <a href={`/bai-viet/${home.intro.slug}`} class="btn-outline">
+          Xem thêm
+        </a>
+      </section>
+    )}
+
+    {(home?.stats.members ?? 0) > 0 && (
+      <section aria-labelledby="tra-cuu" class="rounded-2xl bg-wood-dark p-6 text-paper sm:p-8">
+        <h2 id="tra-cuu" class="mb-2 text-3xl font-bold text-gold-light">
+          Tra cứu phả đồ
+        </h2>
+        <p class="mb-4 text-lg">
+          {home!.stats.members.toLocaleString('vi-VN')} thành viên qua {home!.stats.generations}{' '}
+          đời. Gõ tên (không dấu cũng được) để tìm ông bà, cô chú, anh chị em.
+        </p>
+        <form action="/pha-do" method="get" role="search" class="flex flex-col gap-3 sm:flex-row">
+          <label for="home-q" class="sr-only">
+            Họ tên cần tìm
+          </label>
+          <input
+            id="home-q"
+            name="q"
+            type="search"
+            placeholder="Ví dụ: nguyen dinh an"
+            maxlength="100"
+            class="min-h-12 flex-1 rounded-lg border-2 border-gold-light bg-white px-4 text-lg text-ink"
+          />
+          <button type="submit" class="btn-primary ring-2 ring-gold-light/60">
+            Tìm trên phả đồ
+          </button>
+        </form>
+        <a
+          href="/pha-do"
+          class="mt-4 inline-flex min-h-11 items-center font-semibold text-gold-light underline"
+        >
+          Mở toàn bộ phả đồ
+        </a>
+      </section>
+    )}
+
+    {(home?.poems.length ?? 0) > 0 && (
+      <section aria-labelledby="van-tho-noi-bat">
+        <div class={sectionTitle}>
+          <h2 id="van-tho-noi-bat" class="text-3xl font-bold">
+            Văn thơ truyền đời
+          </h2>
+          <a href="/van-tho" class="font-semibold underline">
+            Tất cả văn thơ
+          </a>
+        </div>
+        <ul class="grid gap-4 md:grid-cols-3">
+          {home!.poems.map((p) => (
+            <li class="card relative flex flex-col gap-2 p-5">
+              <p class="text-sm font-semibold tracking-wide text-wood uppercase">{p.genre}</p>
+              <h3 class="text-xl font-bold">
+                <a
+                  href={`/van-tho/${p.slug}`}
+                  class="no-underline after:absolute after:inset-0 hover:underline"
+                >
+                  {p.title}
+                </a>
+              </h3>
+              {p.excerpt && (
+                <blockquote class="font-serif whitespace-pre-line text-ink/90 italic">
+                  {p.excerpt}
+                </blockquote>
+              )}
+              {p.authorName && (
+                <p class="mt-auto text-wood">
+                  — {p.authorName}
+                  {p.authorGeneration && `, đời thứ ${p.authorGeneration}`}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section aria-labelledby="lich-gio-sap-toi" data-testid="home-calendar">
+      <div class={sectionTitle}>
+        <h2 id="lich-gio-sap-toi" class="text-3xl font-bold">
+          Lịch giỗ &amp; sự kiện sắp tới
+        </h2>
+        <a href="/su-kien" class="font-semibold underline">
+          Xem lịch đầy đủ
+        </a>
+      </div>
+      {upcoming.length > 0 ? (
+        <div class="flex flex-col gap-4">
+          <UpcomingList entries={upcoming} today={today} compact />
+          {!hasMemorials && <MemorialInvite variant="note" />}
+        </div>
+      ) : (
+        <MemorialInvite headingLevel={3} />
+      )}
+    </section>
+
+    {home?.latestAlbum && (
+      <section aria-labelledby="album-moi">
+        <div class={sectionTitle}>
+          <h2 id="album-moi" class="text-3xl font-bold">
+            Album mới nhất
+          </h2>
+          <a href="/thu-vien" class="font-semibold underline">
+            Thư viện ảnh
+          </a>
+        </div>
+        <div class="max-w-xl">
+          <AlbumCard album={home.latestAlbum} />
+        </div>
+      </section>
+    )}
+
+    {(home?.news.length ?? 0) > 0 && (
+      <section aria-labelledby="tin-moi">
+        <div class={sectionTitle}>
+          <h2 id="tin-moi" class="text-3xl font-bold">
+            Tin tức mới nhất
+          </h2>
+          <a href="/tin-tuc" class="font-semibold underline">
+            Tất cả tin tức
+          </a>
+        </div>
+        <ul class="grid gap-4 md:grid-cols-3">
+          {home!.news.map((n) => (
+            <li class="card relative p-5">
+              <p class="text-sm text-wood">{formatPostDate(n.publishedAt)}</p>
+              <h3 class="text-xl font-bold">
+                <a
+                  href={`/bai-viet/${n.slug}`}
+                  class="no-underline after:absolute after:inset-0 hover:underline"
+                >
+                  {n.title}
+                </a>
+              </h3>
+              {n.excerpt && <p class="mt-1">{n.excerpt}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <ContactSection settings={settings} status={contactStatus} />
+  </div>
 </BaseLayout>

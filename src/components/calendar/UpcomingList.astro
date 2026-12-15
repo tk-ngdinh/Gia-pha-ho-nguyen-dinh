@@ -1,0 +1,61 @@
+---
+// Danh sách giỗ/sự kiện sắp tới: ngày âm + ngày dương + số ngày còn lại (SPEC 5.1 mục 6, 5.6).
+import { type CalendarEntry, countdownLabel, daysBetween, lunarLabel } from '~/lib/calendar';
+import { formatSolarDate, type SolarDate } from '~/lib/lunar';
+
+interface Props {
+  entries: CalendarEntry[];
+  today: SolarDate;
+  /** Gọn (trang chủ): không hiện mô tả */
+  compact?: boolean;
+}
+const { entries, today, compact = false } = Astro.props;
+const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
+---
+
+<ol class="flex flex-col gap-3" data-testid="upcoming-list">
+  {entries.map((e) => {
+    const days = daysBetween(today, e.solar);
+    return (
+      <li class="card flex items-center gap-4 p-4">
+        <div
+          class="flex w-20 shrink-0 flex-col items-center rounded-xl bg-son px-2 py-2 text-center text-paper"
+          aria-hidden="true"
+        >
+          <span class="text-3xl leading-none font-bold">{e.lunar.day}</span>
+          <span class="text-sm">tháng {e.lunar.month}</span>
+          <span class="text-xs opacity-90">âm lịch</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="font-serif text-lg font-bold text-ink">
+            {e.personId ? (
+              <a
+                href={`/thanh-vien/${e.personId}`}
+                class="text-ink underline-offset-4 hover:underline"
+              >
+                {e.title}
+              </a>
+            ) : (
+              e.title
+            )}
+          </p>
+          <p class="text-wood">
+            {lunarLabel(e)} (âm lịch) · {WEEKDAYS[((e.jd % 7) + 7) % 7]}, {formatSolarDate(e.solar)}
+            {e.adjusted && ' · tháng thiếu, giỗ ngày 29'}
+          </p>
+          {!compact && (e.location || e.generation) && (
+            <p class="text-sm text-wood">{e.generation ? `Đời thứ ${e.generation}` : e.location}</p>
+          )}
+        </div>
+        <p
+          class:list={[
+            'shrink-0 rounded-full px-3 py-1 text-sm font-semibold',
+            days <= 7 ? 'bg-son text-paper' : 'bg-paper-dark text-wood-dark',
+          ]}
+        >
+          {countdownLabel(days)}
+        </p>
+      </li>
+    );
+  })}
+</ol>

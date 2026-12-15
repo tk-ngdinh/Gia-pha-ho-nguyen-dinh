@@ -1,0 +1,179 @@
+---
+// Trang album (SPEC 5.5): mô tả, lưới thumbnail lazy-load, bấm mở PhotoSwipe kèm chú thích.
+import 'photoswipe/style.css';
+
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { loadAlbum } from '~/lib/content.server';
+import { OCCASION_LABELS, thumbSize } from '~/lib/labels';
+import { mediaUrl } from '~/lib/media';
+import { formatPartialSolar, formatStoredLunar } from '~/lib/person-profile';
+
+const data = await loadAlbum(Astro.params.slug ?? '');
+if (!data) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+const { album, photos } = data;
+const solar = formatPartialSolar(album.dateSolar);
+const lunar = formatStoredLunar(album.dateLunar, false);
+---
+
+<BaseLayout
+  title={album.title}
+  description={album.description ?? `${OCCASION_LABELS[album.occasion]} năm ${album.year}`}
+>
+  <nav aria-label="Đường dẫn" class="mb-4 text-wood">
+    <a href="/thu-vien" class="underline underline-offset-4">
+      Thư viện ảnh
+    </a>
+    <span aria-hidden="true"> › </span>
+    <span>{album.title}</span>
+  </nav>
+
+  <header class="mb-6">
+    <p class="text-sm font-semibold tracking-wide text-wood uppercase">
+      {OCCASION_LABELS[album.occasion]} · {photos.length} ảnh
+    </p>
+    <h1 class="mt-1 text-3xl font-bold sm:text-4xl">{album.title}</h1>
+    {(solar || lunar || album.location) && (
+      <p class="mt-2 text-lg text-wood">
+        {[solar, lunar && `âm lịch: ${lunar}`, album.location].filter(Boolean).join(' · ')}
+      </p>
+    )}
+    {album.description && <p class="mt-3 max-w-prose text-lg">{album.description}</p>}
+  </header>
+
+  {photos.length === 0 ? (
+    <p class="text-wood">Album này chưa có ảnh.</p>
+  ) : (
+    <ul id="gallery" class="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
+      {photos.map((p, i) => {
+        const t = thumbSize(p.width, p.height);
+        return (
+          <li>
+            <figure>
+              <a
+                href={mediaUrl(p.key)}
+                data-pswp-width={p.width ?? 1600}
+                data-pswp-height={p.height ?? 1067}
+                data-caption={p.caption ?? ''}
+                class="block overflow-hidden rounded-lg"
+                aria-label={`Xem ảnh lớn ${i + 1}/${photos.length}${p.caption ? `: ${p.caption}` : ''}`}
+              >
+                <img
+                  src={mediaUrl(p.thumbKey ?? p.key)}
+                  alt={p.caption ?? `Ảnh ${i + 1}`}
+                  width={t.width}
+                  height={t.height}
+                  loading={i < 4 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  class="aspect-[3/2] w-full bg-paper-dark object-cover transition-transform hover:scale-105"
+                />
+              </a>
+              {p.caption && (
+                <figcaption class="mt-1 text-sm text-wood" aria-hidden="true">
+                  {p.caption}
+                </figcaption>
+              )}
+            </figure>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</BaseLayout>
+
+<style is:global>
+  /* PhotoSwipe: nút to, dễ bấm cho người lớn tuổi (≥ 56px), chú thích dễ đọc */
+  .pswp {
+    --pswp-bg: #140b07;
+    --pswp-icon-color: #fff;
+    --pswp-icon-color-secondary: #3f281c;
+    --pswp-icon-stroke-color: #3f281c;
+    --pswp-icon-stroke-width: 2px;
+  }
+  .pswp__button--close {
+    width: 4rem;
+    height: 4rem;
+    margin: 0.5rem 0.5rem 0 0;
+    border-radius: 9999px;
+    background: rgb(139 30 30 / 0.92);
+    opacity: 1;
+  }
+  .pswp__button--close .pswp__icn {
+    top: 50%;
+    left: 50%;
+    width: 2.5rem;
+    height: 2.5rem;
+    transform: translate(-50%, -50%);
+  }
+  .pswp__button--arrow {
+    width: 4rem;
+    height: 6rem;
+  }
+  .pswp__button--arrow .pswp__icn {
+    width: 3rem;
+    height: 3rem;
+    margin-top: -1.5rem;
+  }
+  .pswp__counter {
+    font-size: 1.125rem;
+    opacity: 1;
+    margin-top: 1.25rem;
+  }
+  .pswp__custom-caption {
+    position: absolute;
+    left: 50%;
+    bottom: 1rem;
+    max-width: min(40rem, calc(100% - 2rem));
+    transform: translateX(-50%);
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    background: rgb(0 0 0 / 0.65);
+    color: #fff;
+    font-size: 1.125rem;
+    text-align: center;
+  }
+  .pswp__custom-caption:empty {
+    display: none;
+  }
+</style>
+
+<script>
+  import PhotoSwipeLightbox from 'photoswipe/lightbox';
+
+  const gallery = document.getElementById('gallery');
+  if (gallery) {
+    const lightbox = new PhotoSwipeLightbox({
+      gallery,
+      children: 'a[data-pswp-width]',
+      pswpModule: () => import('photoswipe'),
+      closeTitle: 'Đóng',
+      zoomTitle: 'Phóng to / thu nhỏ',
+      arrowPrevTitle: 'Ảnh trước',
+      arrowNextTitle: 'Ảnh sau',
+      errorMsg: 'Không tải được ảnh này.',
+      indexIndicatorSep: ' / ',
+      bgOpacity: 0.95,
+      // Không có ảnh trung gian để phóng: chỉ dùng thu phóng thật (chụm 2 ngón / bấm đúp)
+      showHideAnimationType: 'fade',
+    });
+    lightbox.on('uiRegister', () => {
+      lightbox.pswp?.ui?.registerElement({
+        name: 'custom-caption',
+        order: 9,
+        isButton: false,
+        appendTo: 'root',
+        html: '',
+        onInit: (el, pswp) => {
+          el.setAttribute('aria-live', 'polite');
+          pswp.on('change', () => {
+            const a = pswp.currSlide?.data.element;
+            el.textContent = a?.getAttribute('data-caption') ?? '';
+          });
+        },
+      });
+    });
+    lightbox.init();
+  }
+</script>

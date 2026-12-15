@@ -1,14 +1,17 @@
 ---
-import EmptyState from '~/components/EmptyState.astro';
+import PostListing from '~/components/PostListing.astro';
+import type { PostCategory } from '~/db/schema';
 import BaseLayout from '~/layouts/BaseLayout.astro';
+import { CATEGORY_LABELS } from '~/lib/labels';
+
+// ?muc=cong-duc | pha-ky | tin-tuc (mặc định)
+const muc = Astro.url.searchParams.get('muc');
+const category: PostCategory = muc === 'cong-duc' || muc === 'pha-ky' ? muc : 'tin-tuc';
+const title = category === 'tin-tuc' ? 'Tin tức' : CATEGORY_LABELS[category];
 ---
 
-<BaseLayout title="Tin tức" description="Tin tức, phả ký và công đức của dòng họ.">
+<BaseLayout title={title} description="Tin tức, phả ký và công đức của dòng họ.">
   <h1 class="mb-2 text-3xl font-bold">Tin tức &amp; Công đức</h1>
-  <p class="text-wood">Tin hoạt động của dòng họ và danh sách công đức.</p>
-  <EmptyState
-    title="Chưa có bài viết"
-    description="Tin tức, phả ký và công đức sẽ hiển thị tại đây, chia theo chuyên mục."
-    adminHint="Ban quản trị: viết bài mới trong trang quản trị."
-  />
+  <p class="mb-6 text-wood">Tin hoạt động của dòng họ và danh sách công đức.</p>
+  <PostListing category={category} basePath="/tin-tuc" />
 </BaseLayout>
