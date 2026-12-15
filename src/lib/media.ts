@@ -4,6 +4,12 @@
 export const MEDIA_PREFIX = '/media/';
 export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
+/** Gắn vào MỌI phản hồi của /media (kể cả 304, 404). */
+export const MEDIA_SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+} as const;
+
 const KEY_PATTERN = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*$/i;
 
 /** Key hợp lệ: chữ/số/`._-`, phân cách bằng `/`, không có `..`, không quá 300 ký tự. */

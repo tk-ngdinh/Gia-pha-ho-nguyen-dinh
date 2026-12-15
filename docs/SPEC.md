@@ -175,6 +175,8 @@ Ba chế độ xem, chuyển bằng tab:
 - **Xuất dữ liệu**: nút xuất toàn bộ thành viên ra CSV và toàn bộ DB ra JSON (sao lưu).
 - **Văn thơ, Bài viết, Sự kiện**: CRUD, soạn markdown có xem trước, trạng thái nháp/xuất bản.
 - **Album & ảnh**: tạo album, tải nhiều ảnh cùng lúc. **Nén và resize ở trình duyệt trước khi tải** (cạnh dài tối đa 2000px, WebP/JPEG chất lượng ~0.82; thumbnail 480px) để tiết kiệm dung lượng R2. Kéo thả sắp xếp, sửa chú thích, chọn ảnh bìa.
+- **Kiểm tra ảnh tải lên** (mọi chỗ nhận ảnh: album, chân dung, banner): server chỉ nhận **JPEG, PNG, WebP**, kiểm tra **cả** MIME khai báo **lẫn magic bytes** của nội dung (`FF D8 FF`; `89 50 4E 47 0D 0A 1A 0A`; `RIFF....WEBP`), hai bên phải khớp nhau. **Không nhận SVG** (và mọi định dạng khác). Content-Type lưu vào R2 lấy theo magic bytes, không theo khai báo của trình duyệt. Ảnh SVG placeholder của seed hư cấu chỉ có ở local.
+- **Route `/media/<key>`**: mọi phản hồi (200, 304, 404) đều có `X-Content-Type-Options: nosniff` và CSP chặt `default-src 'none'; style-src 'unsafe-inline'; sandbox`.
 - **Tin nhắn liên hệ**: danh sách, đánh dấu đã đọc.
 - **Cài đặt chung**: các key trong `site_settings`.
 - **Tài khoản** (chỉ admin): tạo/khoá tài khoản, đặt lại mật khẩu, đổi role.
