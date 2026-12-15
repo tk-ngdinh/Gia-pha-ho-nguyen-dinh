@@ -56,3 +56,22 @@ Chủ dự án chốt: không mở sẵn 3 đời nữa, vào trang là thấy *
 
 - [x] Chỉ giữ **2 ô: số đời, số thành viên**; bỏ ô bài văn thơ, album, ảnh.
 - [x] Hai ô cùng kích thước, nằm giữa, cân đối với bề ngang trang (không giãn hết chiều rộng); trên điện thoại hai ô nằm cạnh nhau hoặc xếp dọc đều nhau. Kiểm tra bằng ảnh chụp ở ~390px và ~1280px.
+
+## 7. Phả đồ — thẻ người gọn hơn, đường nối rõ hơn (src/components/tree/, src/lib/tree-layout.ts)
+
+- [x] Đổi bố cục thẻ: **ảnh đại diện (avatar) ở trên, tên ở dưới** (căn giữa), dòng "Đời N" dưới tên. Thẻ hẹp lại để cây bớt dài theo chiều ngang (mỗi khối gia đình có 2–4 thẻ nằm ngang nên tiết kiệm được nhiều).
+  - Tên dài cho xuống tối đa 2 dòng, không cắt chữ giữa từ; tên quá dài thì rút gọn có dấu "…" và hiện đủ khi rê chuột/đọc màn hình (aria-label giữ tên đầy đủ).
+  - Cập nhật kích thước thẻ trong `tree-layout.ts` để d3 tính khoảng cách đúng, không chồng thẻ (test 500 người vẫn qua).
+  - Vùng bấm của thẻ vẫn ≥ 44×44px; chữ vẫn đạt tương phản WCAG AA.
+- [x] **Đường nối rõ hơn**: đường cha–con dày hơn (khoảng 2px) và đậm màu hơn (nâu gỗ #5B3A29 hoặc tương đương, tương phản ≥ 3:1 với nền); vạch vợ–chồng màu vàng đồng cũng dày hơn một chút. Giữ đúng quy tắc nối con theo mẹ đã có (DECISIONS M4).
+- Kiểm tra: chụp phả đồ dữ liệu thật ở ~390px và ~1280px trước/sau để so; Lighthouse /pha-do vẫn >= 90, CLS 0; `pnpm perf:tree` không chậm hơn đáng kể.
+
+## 8. Tài khoản — xoá hẳn người đã khoá (src/pages/quan-tri/tai-khoan.astro, src/lib/admin/handlers/accounts.server.ts)
+
+- [x] Thêm nút **Xoá** cho tài khoản, **chỉ hiện ở tài khoản đang "Đã khoá"** (phải khoá trước rồi mới xoá được, tránh bấm nhầm). Chỉ admin dùng được (route mới `tai-khoan/xoa`, role `admin`, có CSRF như các route khác).
+- [x] Hỏi xác nhận trước khi xoá (hộp xác nhận trong trang, không dùng `alert/confirm` của trình duyệt), ghi rõ email sẽ bị xoá và không hoàn tác được.
+- [x] Server: từ chối xoá chính mình và từ chối xoá quản trị viên đang hoạt động cuối cùng (dùng lại `hasOtherActiveAdmin`); từ chối nếu tài khoản chưa bị khoá.
+- [x] Xoá dòng khỏi bảng `users`. Khoá ngoại đã `ON DELETE SET NULL` (audit_log, posts, …) và audit_log còn `actor_email`, nên nhật ký và bài viết cũ vẫn giữ nguyên; kiểm tra lại mọi bảng tham chiếu `users.id` (kể cả bảng công đức mới) đều set null, không xoá dây chuyền dữ liệu.
+- [x] Ghi audit_log hành động `delete` (entity `user`, kèm email bị xoá).
+- [x] Trong khung "Thêm người quản trị" thêm một dòng nhắc: "Email cũng phải được thêm vào policy Access trên Cloudflare (Zero Trust → Access controls → Policies → Quan tri vien) thì mới nhận được mã PIN"; khi xoá/khoá thì nhắc gỡ email khỏi policy đó.
+- [x] Test: unit cho handler (không xoá được chính mình, admin cuối, tài khoản chưa khoá; xoá được tài khoản đã khoá), e2e cho nút Xoá; cập nhật docs/DEPLOY.md mục "Thu hồi quyền" và DECISIONS.

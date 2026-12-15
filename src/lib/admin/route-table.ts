@@ -54,6 +54,7 @@ export const ADMIN_ROUTES = {
   'tai-khoan/khoa': { method: 'POST', role: 'admin', label: 'Khoá tài khoản' },
   'tai-khoan/mo-khoa': { method: 'POST', role: 'admin', label: 'Mở khoá tài khoản' },
   'tai-khoan/doi-vai-tro': { method: 'POST', role: 'admin', label: 'Đổi vai trò' },
+  'tai-khoan/xoa': { method: 'POST', role: 'admin', label: 'Xoá tài khoản đã khoá' },
 } as const satisfies Record<string, AdminRouteSpec>;
 
 export type AdminRouteKey = keyof typeof ADMIN_ROUTES;

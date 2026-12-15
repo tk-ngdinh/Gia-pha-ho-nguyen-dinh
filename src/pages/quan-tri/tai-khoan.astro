@@ -3,6 +3,7 @@
 // Đăng nhập do Cloudflare Access lo (mã PIN qua email). Trang này quyết định email nào được vào
 // trang quản trị và với vai trò gì. Email cũng phải nằm trong chính sách (policy) của ứng dụng
 // Access thì mới nhận được mã PIN — xem docs/DEPLOY.md.
+// Xoá hẳn (góp ý mục 8): chỉ tài khoản đã khoá; hỏi lại bằng hộp <dialog> trong trang.
 import { asc, desc, isNotNull, max } from 'drizzle-orm';
 
 import { getDb } from '~/db/client';
@@ -56,9 +57,11 @@ const label = (u: { name: string | null; email: string }) => u.name || u.email;
         </select>
       </label>
       <p class="adm-hint sm:col-span-2">
-        Không có mật khẩu. Người được thêm đăng nhập bằng mã PIN gửi tới đúng email này. Email cũng
-        phải có trong danh sách cho phép của Cloudflare Access (xem hướng dẫn triển khai), nếu không
-        họ sẽ không nhận được mã.
+        Không có mật khẩu. Người được thêm đăng nhập bằng mã PIN gửi tới đúng email này.
+      </p>
+      <p class="adm-hint font-semibold sm:col-span-2" data-testid="nhac-policy">
+        Email cũng phải được thêm vào policy Access trên Cloudflare (Zero Trust → Access controls →
+        Policies → Quan tri vien) thì mới nhận được mã PIN.
       </p>
       <button type="submit" class="btn-primary w-fit">
         Thêm
@@ -74,7 +77,7 @@ const label = (u: { name: string | null; email: string }) => u.name || u.email;
           <th scope="col">Vai trò</th>
           <th scope="col">Trạng thái</th>
           <th scope="col">Thao tác gần nhất</th>
-          <th scope="col">Khoá / mở</th>
+          <th scope="col">Khoá / mở / xoá</th>
         </tr>
       </thead>
       <tbody>
@@ -131,18 +134,30 @@ const label = (u: { name: string | null; email: string }) => u.name || u.email;
               <td>
                 {!self &&
                   (u.banned ? (
-                    <form method="post" action="/api/quan-tri/tai-khoan/mo-khoa" data-ajax>
-                      <input type="hidden" name="user_id" value={u.id} />
-                      <button type="submit" class="btn-small">
-                        Mở khoá
+                    <div class="flex flex-wrap gap-2">
+                      <form method="post" action="/api/quan-tri/tai-khoan/mo-khoa" data-ajax>
+                        <input type="hidden" name="user_id" value={u.id} />
+                        <button type="submit" class="btn-small">
+                          Mở khoá
+                        </button>
+                      </form>
+                      <button
+                        type="button"
+                        class="btn-small border-red-800 text-red-800"
+                        data-xoa-tai-khoan={u.id}
+                        data-email={u.email}
+                        aria-haspopup="dialog"
+                      >
+                        Xoá
+                        <span class="sr-only"> {u.email}</span>
                       </button>
-                    </form>
+                    </div>
                   ) : (
                     <form
                       method="post"
                       action="/api/quan-tri/tai-khoan/khoa"
                       data-ajax
-                      data-confirm={`Khoá ${label(u)}? Người này không vào được trang quản trị nữa (có hiệu lực ngay).`}
+                      data-confirm={`Khoá ${label(u)}? Người này không vào được trang quản trị nữa (có hiệu lực ngay). Nhớ gỡ email khỏi policy "Quan tri vien" trong Cloudflare Access.`}
                     >
                       <input type="hidden" name="user_id" value={u.id} />
                       <button type="submit" class="btn-small border-red-800 text-red-800">
@@ -157,4 +172,64 @@ const label = (u: { name: string | null; email: string }) => u.name || u.email;
       </tbody>
     </table>
   </div>
+  <p class="adm-hint mt-3">
+    Muốn xoá hẳn một người: bấm <strong>Khoá</strong> trước, sau đó nút <strong>Xoá</strong> mới
+    hiện. Xoá không làm mất nhật ký hay bài viết cũ của người đó.
+  </p>
+
+  <dialog
+    id="xoa-tai-khoan"
+    aria-labelledby="xoa-tai-khoan-tieu-de"
+    class="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border-2 border-red-800 bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/50"
+  >
+    <form
+      method="post"
+      action="/api/quan-tri/tai-khoan/xoa"
+      data-ajax
+      class="flex flex-col gap-4 p-6"
+    >
+      <h2 id="xoa-tai-khoan-tieu-de" class="font-serif text-2xl font-bold text-red-900">
+        Xoá hẳn tài khoản?
+      </h2>
+      <p class="text-lg">
+        Xoá <strong data-email class="break-all"></strong> khỏi danh sách người quản trị.{' '}
+        <strong>Không hoàn tác được.</strong> Nhật ký và bài viết cũ của người này vẫn giữ nguyên.
+      </p>
+      <p class="adm-hint">
+        Nhớ gỡ email này khỏi policy "Quan tri vien" trong Cloudflare Access (Zero Trust → Access
+        controls → Policies).
+      </p>
+      <input type="hidden" name="user_id" />
+      <div class="flex flex-wrap gap-3">
+        <button type="submit" class="btn bg-red-800 text-white hover:bg-red-900">
+          Xoá hẳn
+        </button>
+        <button type="button" class="btn-outline" data-dong>
+          Huỷ
+        </button>
+      </div>
+    </form>
+  </dialog>
 </AdminLayout>
+
+<script>
+  // Hộp xác nhận trong trang (không dùng confirm() của trình duyệt). Esc / "Huỷ" để đóng.
+  const dialog = document.getElementById('xoa-tai-khoan') as HTMLDialogElement | null;
+  if (dialog) {
+    const emailEl = dialog.querySelector<HTMLElement>('[data-email]')!;
+    const idInput = dialog.querySelector<HTMLInputElement>('input[name=user_id]')!;
+    let opener: HTMLElement | null = null;
+    document.addEventListener('click', (event) => {
+      const btn = (event.target as Element).closest<HTMLElement>('[data-xoa-tai-khoan]');
+      if (!btn) return;
+      opener = btn;
+      idInput.value = btn.dataset.xoaTaiKhoan ?? '';
+      emailEl.textContent = btn.dataset.email ?? '';
+      dialog.querySelector('[data-form-message]')?.remove();
+      dialog.showModal();
+      dialog.querySelector<HTMLButtonElement>('[data-dong]')?.focus();
+    });
+    dialog.querySelector('[data-dong]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => opener?.focus());
+  }
+</script>

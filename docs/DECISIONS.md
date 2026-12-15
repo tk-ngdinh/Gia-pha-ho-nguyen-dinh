@@ -2,6 +2,54 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Sau M7 — góp ý mục 7, 8 (15/12/2026)
+
+### Phả đồ — thẻ dọc, đường nối rõ hơn (mục 7)
+
+- Thẻ **128 × 136px** (trước 184 × 96): ảnh đại diện 44px ở trên, tên căn giữa (tối đa 2 dòng,
+  ngắt giữa các từ, dài quá thì "…"; DOM vẫn giữ tên đầy đủ cho trình đọc màn hình, rê chuột thấy
+  qua `title`), dòng năm sinh–mất (nếu có), "Đời N". Kích thước nằm ở `tree-layout.ts`
+  (`CARD_W`, `CARD_H`, `CARD_PAD_TOP`, `AVATAR_SIZE`) và thẻ trong `TreeCanvas` đọc lại đúng các
+  hằng đó. Chiều cao tính cho trường hợp xấu nhất (tên 2 dòng + năm sinh–mất: chữ kết thúc ở 129px).
+- Nội dung thẻ xếp từ trên xuống (không căn giữa theo chiều dọc) để ảnh đại diện mọi thẻ cùng một
+  độ cao → **vạch vợ/chồng nối ngang tâm ảnh** (`SPOUSE_LINK_Y = 30`); đường con của vợ/chồng thứ k
+  vẫn xuất phát từ khe trước thẻ người đó (quy tắc M4 giữ nguyên, chỉ đổi độ cao điểm xuất phát).
+- Đường cha–con: nâu gỗ `#5b3a29` (tương phản ~10:1 với nền giấy), 2px (trước `#8c6d5a`, 1,6px).
+  Vạch vợ–chồng: vàng đồng `#b8860b`, 3,5px (trước 3px).
+- Khoảng cách anh em / họ hàng / giữa các đời giữ nguyên (24 / 40 / 72px).
+- Kết quả với dữ liệu thật (418 thẻ): cây rộng **28.216px** (trước 38.457px, −27%), cao 1.480px
+  (trước 1.200px).
+- `pnpm perf:tree` (bản `--mode perf`, CPU chậm 4x): hiện cây trung vị 575 ms (trước 566 ms), kéo
+  p95 21 ms (bằng trước), zoom p95 7 ms, 0 tác vụ dài — không chậm hơn đáng kể.
+- Lighthouse mobile `/pha-do` (2 lần): Hiệu năng 96 / 96, **CLS 0**, Thực hành 100, SEO 100. Tiếp
+  cận **97** (trước 100): `target-size` báo một thẻ người nằm dưới nút phóng to/thu nhỏ nổi ở góc
+  khung cây đúng ở khung nhìn ban đầu Lighthouse chấm (thẻ cao hơn nên một hàng rơi vào chỗ nút).
+  Chỉ là trùng vị trí, kéo cây là hết; giữ nút nổi như hiện nay (cùng loại với lỗi đã chấp nhận ở
+  mục "Hiệu năng" M7). Nếu muốn 100 thì phải đưa hai nút ra ngoài khung cây.
+- Test 500 người không chồng thẻ vẫn qua; thêm kiểm tra vạch vợ/chồng nằm ngang tâm ảnh.
+
+### Tài khoản — xoá hẳn người đã khoá (mục 8)
+
+- Nút **Xoá** chỉ hiện ở tài khoản "Đã khoá"; route `tai-khoan/xoa` (POST, chỉ admin, CSRF chung
+  của middleware). Server từ chối: chưa khoá, tự xoá mình, quản trị viên đang hoạt động cuối cùng
+  (`hasOtherActiveAdmin`), không có tài khoản (404).
+- Hỏi lại bằng `<dialog>` trong trang (không dùng `confirm()` của trình duyệt): ghi email, "Không
+  hoàn tác được", nhắc gỡ email khỏi policy Access; Esc / "Huỷ" đóng và trả con trỏ về nút Xoá. Nút
+  cần JavaScript (trang quản trị vốn đã cần) — không có bản dự phòng gửi thẳng không hỏi lại.
+- Mọi bảng tham chiếu `users.id` (`audit_log`, `posts`, `donation_batches`) đều `ON DELETE SET
+  NULL` — đã kiểm tra bằng unit test chạy handler thật trên D1 (Miniflare): bài viết, đợt công đức,
+  nhật ký cũ còn nguyên, nhật ký vẫn giữ `actor_email`. Ghi audit `delete` (entity `user`, kèm
+  email, tên, vai trò).
+- Lời nhắc policy "Quan tri vien" (Zero Trust → Access controls → Policies) ở khung "Thêm người
+  quản trị", trong hộp xác nhận xoá, câu hỏi khi khoá và thông báo sau khi khoá / xoá. DEPLOY.md
+  bước 3.6 đổi tên policy gợi ý thành `Quan tri vien` cho khớp; mục "Thu hồi quyền" thêm cách xoá.
+
+### Kiểm tra
+
+- `pnpm typecheck`, `pnpm lint`, `pnpm test` (253), `pnpm db:reset` + `pnpm test:e2e` (30, có
+  axe), `pnpm build` đều đạt.
+- Ảnh chụp phả đồ dữ liệu thật trước/sau ở 390px và 1280px (để ngoài repo vì có họ tên thật).
+
 ## Sau M7 — góp ý mục 4, 5, 6 (15/12/2026)
 
 Chủ dự án đã chốt: file Excel công đức đủ 6 cột (`STT, Họ và tên, Chi/Địa chỉ, Số tiền (đồng),

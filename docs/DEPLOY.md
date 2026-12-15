@@ -196,7 +196,7 @@ Cloudflare cho phép ứng dụng Access loại Self-hosted dùng hostname worke
 5. **Identity providers**: chỉ chọn **One-time PIN**. Có thể bật *Instant Auth* (bỏ qua trang chọn
    cách đăng nhập khi chỉ có một cách).
 6. **Policies → Add a policy**:
-   - Policy name: `Người quản trị`
+   - Policy name: `Quan tri vien` (trang Tài khoản và các lời nhắc trong web gọi đúng tên này)
    - Action: **Allow**
    - Include → Selector **Emails** → nhập từng email người quản trị (đúng email họ dùng để nhận
      mã). Không dùng *Everyone* hay *Emails ending in* `@gmail.com` (ai có Gmail cũng nhận được mã;
@@ -292,8 +292,16 @@ pnpm exec cf workers secrets get CF_ACCESS_AUD --worker gia-pha-ho-nguyen-dinh
 
 - **Ngay lập tức**: trang **Tài khoản → Khoá** (mỗi request đều tra bảng `users`, nên có hiệu lực
   từ request kế tiếp).
-- Rồi xoá email khỏi policy (bước 3.6) để người đó không nhận mã PIN nữa; muốn huỷ cả phiên Access
-  đang mở: **Zero Trust → My Team → Users → (người dùng) → Revoke session**.
+- Rồi xoá email khỏi policy (bước 3.6; **Zero Trust → Access controls → Policies → Quan tri vien**)
+  để người đó không nhận mã PIN nữa; muốn huỷ cả phiên Access đang mở: **Zero Trust → My Team →
+  Users → (người dùng) → Revoke session**.
+- **Xoá hẳn** (không cần giữ người đó trong danh sách nữa): khoá trước, rồi bấm **Xoá** ở cùng dòng
+  (nút chỉ hiện với tài khoản đã khoá; trang hỏi lại trong một hộp xác nhận). Không xoá được chính
+  mình hay quản trị viên đang hoạt động cuối cùng. Nhật ký thay đổi, bài viết và đợt công đức do
+  người đó tạo **vẫn giữ nguyên** (chỉ bỏ liên kết tới tài khoản; nhật ký còn ghi email). Xoá trong
+  trang web **không** gỡ email khỏi policy Access — vẫn phải gỡ bằng tay như trên.
+- Muốn người đó quay lại sau khi đã xoá: thêm lại email ở **Tài khoản → Thêm người quản trị** (và
+  thêm lại vào policy).
 
 ### Sau này khi có tên miền riêng
 

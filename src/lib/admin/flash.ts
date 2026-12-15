@@ -7,7 +7,10 @@ export const FLASH_OK = {
   'da-xoa': 'Đã xoá.',
   'da-nhap': 'Đã nhập dữ liệu.',
   'da-tai-len': 'Đã tải ảnh lên.',
-  'da-khoa': 'Đã khoá: người này không vào được trang quản trị nữa (có hiệu lực ngay).',
+  'da-khoa':
+    'Đã khoá: người này không vào được trang quản trị nữa (có hiệu lực ngay). Nhớ gỡ email khỏi policy "Quan tri vien" trong Cloudflare Access.',
+  'da-xoa-tai-khoan':
+    'Đã xoá tài khoản. Nhớ gỡ email khỏi policy "Quan tri vien" trong Cloudflare Access (Zero Trust → Access controls → Policies).',
   'da-mo-khoa': 'Đã mở khoá tài khoản.',
   'da-doi-vai-tro': 'Đã đổi vai trò.',
 } as const;

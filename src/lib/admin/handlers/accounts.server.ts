@@ -101,9 +101,38 @@ const changeRole: AdminHandler = async (ctx) => {
   return done(ctx.request, `${BACK}?tb=da-doi-vai-tro`);
 };
 
+/**
+ * Xoá hẳn một tài khoản (góp ý mục 8). Chỉ tài khoản ĐÃ KHOÁ (khoá trước rồi mới xoá, tránh bấm
+ * nhầm), không tự xoá mình, không xoá quản trị viên đang hoạt động cuối cùng. Khoá ngoại tới
+ * `users.id` (audit_log, posts, donation_batches) đều ON DELETE SET NULL; audit_log còn giữ
+ * `actor_email` nên nhật ký và bài viết cũ không mất.
+ */
+const remove: AdminHandler = async (ctx) => {
+  const target = await targetUser(ctx);
+  if (!target) return fail(ctx.request, 404, 'Không tìm thấy tài khoản.');
+  if (target.id === ctx.user.id) {
+    return fail(ctx.request, 400, 'Không thể tự xoá tài khoản của mình.');
+  }
+  if (!target.banned) {
+    return fail(ctx.request, 400, 'Chỉ xoá được tài khoản đã khoá. Hãy khoá tài khoản trước.');
+  }
+  if (target.role === 'admin' && !(await hasOtherActiveAdmin(ctx, target.id))) {
+    return fail(ctx.request, 400, 'Không thể xoá quản trị viên cuối cùng.');
+  }
+  await ctx.db.delete(users).where(eq(users.id, target.id));
+  await ctx.audit({
+    entity: 'user',
+    entityId: target.id,
+    action: 'delete',
+    diff: { email: target.email, name: target.name, role: target.role },
+  });
+  return done(ctx.request, `${BACK}?tb=da-xoa-tai-khoan`);
+};
+
 export const accountHandlers = {
   'tai-khoan/tao': create,
   'tai-khoan/khoa': ban,
   'tai-khoan/mo-khoa': unban,
   'tai-khoan/doi-vai-tro': changeRole,
+  'tai-khoan/xoa': remove,
 } satisfies Record<string, AdminHandler>;

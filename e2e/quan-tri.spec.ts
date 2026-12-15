@@ -203,6 +203,85 @@ test('tài khoản: thêm email, đổi vai trò, khoá (403 ngay), mở khoá; 
   await user.dispose();
 });
 
+test('tài khoản: xoá hẳn chỉ khi đã khoá, hỏi lại bằng hộp trong trang; nhắc policy Access', async ({
+  browser,
+}) => {
+  const admin = await as(SEED_ADMIN.email);
+  const editor = await as(SEED_EDITOR.email);
+  const email = `xoa-${RUN}@vi-du.test`;
+  expect(
+    (
+      await admin.post('/api/quan-tri/tai-khoan/tao', { form: { email, vai_tro: 'editor' } })
+    ).status(),
+  ).toBe(200);
+  const list = await (await admin.get('/quan-tri/tai-khoan')).text();
+  const userId = list.match(
+    new RegExp(`${email.replace(/[.]/g, '\\.')}[\\s\\S]*?name="user_id" value="([0-9a-f-]{36})"`),
+  )?.[1];
+  expect(userId).toBeTruthy();
+  const del = (ctx: APIRequestContext) =>
+    ctx.post('/api/quan-tri/tai-khoan/xoa', { form: { user_id: userId! } });
+  // Chưa khoá → server từ chối; biên tập viên không có quyền
+  expect((await del(admin)).status()).toBe(400);
+  expect((await del(editor)).status()).toBe(403);
+
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    extraHTTPHeaders: { 'X-Dev-Auth-Email': SEED_ADMIN.email },
+  });
+  const page = await context.newPage();
+  // Không được dùng alert/confirm của trình duyệt
+  page.on('dialog', (d) => {
+    throw new Error(`Không được dùng hộp ${d.type()} của trình duyệt`);
+  });
+  await page.goto('/quan-tri/tai-khoan');
+  await expect(page.getByTestId('nhac-policy')).toContainText(
+    'Zero Trust → Access controls → Policies → Quan tri vien',
+  );
+  const row = page.getByRole('row').filter({ hasText: email });
+  await expect(row.getByRole('button', { name: /^Xoá/ })).toHaveCount(0); // chưa khoá: không có nút
+
+  expect(
+    (await admin.post('/api/quan-tri/tai-khoan/khoa', { form: { user_id: userId! } })).status(),
+  ).toBe(200);
+  await page.reload();
+  const delBtn = row.getByRole('button', { name: `Xoá ${email}` });
+  await expect(delBtn).toBeVisible();
+
+  // Huỷ: không xoá gì
+  await delBtn.click();
+  const dialog = page.getByRole('dialog', { name: 'Xoá hẳn tài khoản?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(email);
+  await expect(dialog).toContainText('Không hoàn tác được');
+  await expect(dialog).toContainText('Quan tri vien');
+  await dialog.getByRole('button', { name: 'Huỷ' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(delBtn).toBeFocused();
+  await expect(row).toHaveCount(1);
+
+  // Xoá hẳn
+  await delBtn.click();
+  await dialog.getByRole('button', { name: 'Xoá hẳn' }).click();
+  await expect(page).toHaveURL(/tb=da-xoa-tai-khoan/);
+  await expect(
+    page
+      .getByRole('status')
+      .or(page.getByText(/Đã xoá tài khoản/))
+      .first(),
+  ).toContainText('Nhớ gỡ email');
+  await expect(page.getByRole('row').filter({ hasText: email })).toHaveCount(0);
+
+  // Không xoá lần nữa được; nhật ký ghi lại
+  expect((await del(admin)).status()).toBe(404);
+  const log = await (await admin.get('/quan-tri/nhat-ky?muc=user')).text();
+  expect(log).toContain(`${SEED_ADMIN.email}: xoá tài khoản`);
+
+  await context.close();
+  await admin.dispose();
+  await editor.dispose();
+});
+
 test('ghi chú nội bộ không bao giờ công khai; liên lạc theo show_contact', async () => {
   const admin = await as(SEED_ADMIN.email);
   const note = `E2E-NOTE-${RUN}`;
