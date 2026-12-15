@@ -1,0 +1,206 @@
+# Prompt cho Agent Coding — Website Gia phả Dòng họ
+
+> Dán toàn bộ nội dung file này cho agent coding (Claude Code, Copilot Agent, Cursor…) ở thư mục gốc của dự án. Agent nên lưu file này vào `docs/SPEC.md` và đọc lại khi bắt đầu mỗi milestone.
+
+---
+
+## 0. Vai trò & cách làm việc
+
+Bạn là kỹ sư full-stack, xây website gia phả cho một dòng họ Việt Nam khoảng 100 người. Chủ dự án là lập trình viên, dùng **Windows**, sẽ review code của bạn.
+
+Thư mục dự án: `D:\GiaPhaGiongHo`. Repo: https://github.com/tk-ngdinh/Gia-pha-ho-nguyen-dinh (công khai, nhánh `main`) → **không bao giờ commit dữ liệu cá nhân thật, file `.dev.vars`, file DB local hay ảnh của dòng họ vào repo**; dữ liệu thật chỉ nằm trong D1/R2.
+
+Môi trường máy chủ dự án (đã kiểm tra 15/12/2026): Windows x64, **Node.js 26.15.0**, npm 11.21.3, **pnpm 12.28.0** (cài global qua npm; Node 26 không còn kèm corepack nên đừng dùng `corepack`), Git 2.55.0, VS Code 1.150. Chưa cài `wrangler` global → thêm `wrangler` làm devDependency và gọi qua `pnpm exec wrangler`. Ghi `"engines": { "node": ">=22" }` và `"packageManager"` tương ứng trong `package.json`. Nếu một thư viện chưa hỗ trợ Node 26, báo lại thay vì tự hạ phiên bản Node.
+
+Quy tắc làm việc:
+- Làm **lần lượt từng milestone** (mục 8). Hết mỗi milestone: chạy `typecheck`, `lint`, `test`, `build`, sửa lỗi, commit với message rõ ràng, rồi tóm tắt cho chủ dự án những gì đã làm và cách kiểm tra.
+- **Không deploy** lên Cloudflare và **không tạo tài nguyên thật** (D1, R2) trên tài khoản Cloudflare khi chưa được chủ dự án đồng ý. Phát triển hoàn toàn bằng môi trường local (`wrangler` local mode).
+- **Không commit bí mật**: dùng `.dev.vars` (đã thêm vào `.gitignore`) và có `.dev.vars.example`.
+- Lệnh và script phải chạy được trên **Windows (PowerShell)**: không dùng `rm -rf`, `cp`, `export VAR=` trong `package.json`; dùng `rimraf`/`cross-env` hoặc script Node nếu cần.
+- Giao diện, nội dung, thông báo lỗi bằng **tiếng Việt có dấu**. Code, tên biến, tên bảng bằng tiếng Anh. Comment ngắn gọn, tiếng Việt hoặc tiếng Anh đều được.
+- Khi gặp quyết định không có trong tài liệu này và ảnh hưởng lớn, hỏi trước. Quyết định nhỏ thì tự chọn và ghi lại trong `docs/DECISIONS.md`.
+
+## 1. Mục tiêu sản phẩm
+
+Website lưu giữ và giới thiệu dòng họ, **công khai toàn bộ** (không có mã bảo mật để xem). Ba nội dung cốt lõi:
+1. **Phả đồ** (cây gia phả) trực quan, tra cứu được.
+2. **Văn thơ truyền đời** — các bài thơ, gia huấn, câu đối qua nhiều thế hệ.
+3. **Thư viện ảnh** các ngày lễ hằng năm (Giỗ Tổ, Thanh Minh, họp họ…).
+
+Kèm theo: Phả ký (lịch sử dòng họ), Lịch giỗ & Sự kiện (âm lịch + dương lịch), Tin tức & Công đức, Liên hệ Ban tộc biểu.
+
+Có **trang quản trị** để chủ dự án tạo tài khoản cho người khác trong họ cập nhật nội dung.
+
+Tham khảo giao diện/tính năng: https://id.giaphadaiviet.vn/demo-honguyen (trang chủ, `/pha-do`, `/album`, `/lich-su-kien`, `/cong-duc`). Học bố cục và tính năng, **không sao chép** mã nguồn, hình ảnh hay văn bản của họ.
+
+Hiện **chưa có dữ liệu thật** → mọi trang phải đẹp cả khi trống (empty state có hướng dẫn) và có dữ liệu mẫu (seed) để phát triển.
+
+## 2. Ràng buộc
+
+- **Chi phí 0đ**: chỉ dùng gói miễn phí của Cloudflare. Chưa có tên miền → chạy trên subdomain miễn phí `*.pages.dev` / `*.workers.dev`; thiết kế để sau gắn tên miền riêng chỉ cần cấu hình.
+- Người xem chủ yếu mở bằng **điện thoại** qua link Zalo, nhiều người lớn tuổi → **mobile-first**, chữ to, nút lớn, độ tương phản cao.
+- Nội dung có thể chứa **chữ Hán – Nôm**.
+
+## 3. Stack (đã chốt)
+
+| Phần | Lựa chọn |
+|---|---|
+| Framework | **Astro** (bản ổn định mới nhất), `output: 'server'`, adapter `@astrojs/cloudflare` |
+| | Phiên bản ổn định trên npm ngày 15/12/2026 để tham chiếu: astro 7.5.x, @astrojs/cloudflare 15.x, @astrojs/react 7.1.x, tailwindcss 4.3.x (dùng `@tailwindcss/vite`, không dùng `@astrojs/tailwind`), wrangler 4.x, better-auth 1.7.x, drizzle-orm 0.45.x. Luôn đọc tài liệu của đúng phiên bản đã cài trước khi cấu hình. |
+| UI tương tác | **React** islands (phả đồ, trang quản trị, lightbox, form) |
+| CSS | **Tailwind CSS** |
+| Ngôn ngữ | **TypeScript** strict |
+| Database | **Cloudflare D1** (SQLite) qua **Drizzle ORM** + drizzle-kit migrations |
+| Lưu ảnh | **Cloudflare R2** (binding), phục vụ ảnh qua route của Worker có cache header dài |
+| Xác thực | **Better Auth** (email + mật khẩu) với Drizzle adapter trên D1. **Không có đăng ký công khai** — chỉ admin tạo tài khoản |
+| Vẽ phả đồ | Thử thư viện `family-chart` trước; nếu không đáp ứng mục 5.2 thì tự viết bằng `d3-hierarchy` + `d3-zoom`. Ghi lý do vào `docs/DECISIONS.md` |
+| Lightbox ảnh | PhotoSwipe |
+| Soạn bài viết | Markdown (textarea + xem trước), render bằng thư viện markdown có sanitize |
+| Test | Vitest (unit), Playwright (smoke test vài trang chính) |
+| Package manager | **pnpm** |
+
+Dùng `wrangler` (devDependency) cho D1/R2 local: `wrangler d1 migrations apply --local`, `astro dev` dùng platform proxy để có binding D1/R2 local.
+
+## 4. Mô hình dữ liệu (Drizzle schema)
+
+Đặt tên bảng/cột tiếng Anh, snake_case trong DB. Mọi bảng có `created_at`, `updated_at`. Khóa chính dùng id chuỗi (nanoid/uuid) trừ khi có lý do khác.
+
+**persons** — thành viên
+- `id`, `full_name` (họ tên thường gọi), `taboo_name` (tên húy), `courtesy_name` (tên tự/hiệu), `gender` (`male`/`female`/`unknown`)
+- `generation` (int, đời thứ mấy, cụ thủy tổ = 1), `branch` (chi/phái, text, nullable)
+- `father_id`, `mother_id` (FK → persons, nullable)
+- `birth_date_solar`, `death_date_solar` (text ISO, cho phép chỉ có năm: lưu `YYYY`, `YYYY-MM` hoặc `YYYY-MM-DD`)
+- `birth_date_lunar`, `death_date_lunar` (text dạng `YYYY-MM-DD` âm lịch, kèm cờ `death_lunar_leap` nếu tháng nhuận)
+- `memorial_lunar_month`, `memorial_lunar_day` (ngày giỗ âm lịch, int, nullable)
+- `is_living` (bool), `burial_place`, `biography` (markdown), `photo_key` (R2 key)
+- `birth_order` (int, thứ tự con trong nhà, để sắp xếp anh chị em)
+- `is_in_family_line` (bool: người trong họ hay dâu/rể từ họ khác)
+- `show_contact` (bool, mặc định `false`), `phone`, `address` — chỉ hiện công khai khi `show_contact = true`
+
+**marriages** — hôn nhân (một người có thể có nhiều vợ/chồng)
+- `id`, `person_a_id`, `person_b_id`, `order` (vợ cả = 1, vợ thứ = 2…), `note`
+- Con cái nối với cha mẹ qua `father_id`/`mother_id`, từ đó suy ra con thuộc vợ nào.
+
+**poems** — văn thơ
+- `id`, `slug`, `title`, `genre` (thơ, câu đối, gia huấn, văn tế, ca dao…), `author_person_id` (FK nullable), `author_name_text` (khi tác giả không có trong phả hệ)
+- `original_text` (nguyên tác, có thể là chữ Hán – Nôm), `transliteration` (phiên âm), `translation` (dịch nghĩa), `context` (hoàn cảnh sáng tác, markdown), `composed_year`, `sort_order`
+
+**albums** & **photos**
+- albums: `id`, `slug`, `title`, `year`, `occasion` (Giỗ Tổ, Thanh Minh, Họp họ, Khuyến học, Khác), `date_solar`, `date_lunar`, `location`, `description`, `cover_photo_id`
+- photos: `id`, `album_id`, `r2_key`, `thumb_r2_key`, `width`, `height`, `caption`, `sort_order`
+
+**events** — sự kiện tự tạo (họp họ, khuyến học…)
+- `id`, `title`, `description`, `calendar` (`lunar`/`solar`), `month`, `day`, `year` (nullable = lặp hằng năm), `location`
+- Ngày giỗ **không** lưu ở đây: sinh tự động từ `persons.memorial_lunar_*`.
+
+**posts** — bài viết
+- `id`, `slug`, `title`, `category` (`pha-ky`, `tin-tuc`, `cong-duc`), `excerpt`, `body` (markdown), `cover_key`, `is_featured`, `published_at`, `status` (`draft`/`published`), `author_user_id`
+
+**contact_messages** — tin nhắn liên hệ (lưu DB, admin đọc trong trang quản trị)
+- `id`, `name`, `contact`, `message`, `is_read`
+
+**site_settings** — key/value: tên dòng họ, câu khẩu hiệu (ví dụ "Uống nước nhớ nguồn"), giới thiệu ngắn, địa chỉ nhà thờ họ, toạ độ bản đồ, số điện thoại/Zalo Ban tộc biểu, ảnh banner.
+
+**Bảng của Better Auth** + cột `role` trên user: `admin` (toàn quyền, quản lý tài khoản), `editor` (sửa nội dung, không quản lý tài khoản).
+
+**audit_log** — ai sửa gì, lúc nào (`user_id`, `entity`, `entity_id`, `action`, `diff` JSON). Gia phả cần truy vết thay đổi.
+
+## 5. Trang công khai
+
+Menu chính (≤ 7 mục): **Trang chủ · Phả đồ · Phả ký · Văn thơ · Thư viện ảnh · Lịch giỗ & Sự kiện · Tin tức**. Trên mobile dùng menu dạng ngăn kéo với nút lớn. Footer: thông tin liên hệ Ban tộc biểu, liên kết nhanh, mục Công đức.
+
+### 5.1 Trang chủ `/`
+1. Hero: tên dòng họ, câu khẩu hiệu, giới thiệu ngắn, ảnh banner, hai nút **Xem Phả đồ** và **Lịch giỗ & Sự kiện**.
+2. Dải số liệu tự tính: số đời, số thành viên, số bài thơ, số album, số ảnh.
+3. Giới thiệu dòng họ (lấy từ bài Phả ký nổi bật, có nút "Xem thêm").
+4. Xem trước phả đồ: ô tìm nhanh theo tên + nút mở phả đồ.
+5. Văn thơ truyền đời: 1–3 bài nổi bật (trích vài câu).
+6. Lịch giỗ & sự kiện sắp tới: 4 mục gần nhất, hiện **ngày âm + ngày dương + số ngày còn lại**.
+7. Album mới nhất.
+8. Tin tức mới nhất.
+9. Liên hệ: thông tin Ban tộc biểu, nút gọi/Zalo (`https://zalo.me/<số>`), form liên hệ, bản đồ (iframe Google Maps nhúng, không cần API key).
+
+### 5.2 Phả đồ `/pha-do`
+Ba chế độ xem, chuyển bằng tab:
+- **Cây**: kéo để di chuyển, cuộn/chụm ngón tay để phóng to; mỗi người là một thẻ (ảnh, họ tên, năm sinh–mất, đời). Vợ/chồng hiển thị cạnh nhau; người nhiều vợ/chồng thì nối con với đúng mẹ/cha. Nút tròn dưới thẻ để thu gọn/mở rộng nhánh con. Bấm vào thẻ mở panel: **Xem chi tiết**, **Xem đời sau** (chỉ hiện nhánh con của người này), **Về gốc**. Tuỳ chọn: số đời hiển thị, ẩn/hiện vợ chồng, hướng cây dọc/ngang. Người đã mất: ảnh đen trắng (CSS `grayscale`), người còn sống: ảnh màu. Không có ảnh thì dùng avatar mặc định theo giới tính.
+- **Thư mục**: danh sách lồng nhau thu gọn được, mỗi dòng có số đời trong vòng tròn.
+- **Danh sách**: lưới thẻ thành viên, lọc theo đời, chi/phái, tìm theo tên (bỏ dấu khi tìm: "nguyen van an" khớp "Nguyễn Văn An").
+- Ô **Tìm nhanh** dùng chung: chọn kết quả sẽ cuộn/zoom tới người đó trên cây.
+- Phải mượt với ~100–300 người trên điện thoại tầm trung.
+- URL giữ trạng thái (`?view=tree&focus=<id>`) để gửi link cho nhau.
+
+### 5.3 Hồ sơ thành viên `/thanh-vien/[id]`
+Ảnh, họ tên, tên húy, tên tự, đời, chi/phái, ngày sinh/mất (dương + âm), ngày giỗ âm lịch và ngày dương tương ứng năm nay, nơi an táng, tiểu sử, cha mẹ, vợ/chồng, con cái (đều là link), các bài thơ do người này sáng tác. Thông tin liên lạc chỉ hiện khi `show_contact = true`.
+
+### 5.4 Văn thơ `/van-tho`, `/van-tho/[slug]`
+- Danh sách nhóm theo đời của tác giả (từ cụ thủy tổ xuống), lọc theo thể loại.
+- Trang chi tiết: tiêu đề, tác giả (link hồ sơ) + "đời thứ N", hoàn cảnh sáng tác. Desktop hiển thị **Nguyên tác | Phiên âm | Dịch nghĩa** thành 3 cột; mobile dùng tab. Giữ nguyên xuống dòng của thơ.
+- Phông: chữ Việt dùng một serif đẹp có đủ dấu (ví dụ Noto Serif); chữ Hán – Nôm dùng phông dự phòng có hỗ trợ CJK Ext (ví dụ Noto Serif TC / Nom Na Tong — tự host, chỉ tải khi trang có nội dung Hán – Nôm).
+
+### 5.5 Thư viện ảnh `/thu-vien`, `/thu-vien/[slug]`
+- Album nhóm theo **năm** (mới nhất trước), lọc theo dịp lễ. Mỗi album: ảnh bìa, tên, ngày âm/dương, địa điểm, số ảnh.
+- Trang album: mô tả, lưới ảnh (thumbnail, lazy-load), mở PhotoSwipe xem ảnh lớn kèm chú thích.
+
+### 5.6 Lịch giỗ & Sự kiện `/su-kien`
+- Gộp: (a) ngày giỗ tự sinh từ `persons` đã mất có ngày giỗ âm lịch, (b) `events`.
+- Hiện 12 tháng tới, mỗi mục: ngày âm, ngày dương tương ứng, đếm ngược, link tới hồ sơ.
+- Có xem dạng lịch tháng (âm + dương trong cùng ô).
+- Cung cấp file **.ics** (`/su-kien.ics`) để con cháu thêm vào lịch điện thoại.
+
+### 5.7 Phả ký `/pha-ky`, Tin tức & Công đức `/tin-tuc`
+- Danh sách bài theo chuyên mục (tab: Tin tức · Phả ký · Công đức), bài nổi bật, phân trang. Trang chi tiết bài `/bai-viet/[slug]`.
+- Bài Công đức thường có bảng danh sách đóng góp → markdown phải render bảng đẹp, cuộn ngang được trên mobile.
+
+### 5.8 Khác
+- Trang 404 thân thiện; sitemap.xml; robots.txt; thẻ Open Graph (ảnh xem trước đẹp khi gửi link qua Zalo/Facebook).
+- Nút **tăng/giảm cỡ chữ** trên header (lưu vào localStorage, bọc try/catch).
+
+## 6. Trang quản trị `/quan-tri`
+
+- Đăng nhập `/dang-nhap`. Mọi route `/quan-tri/*` và API ghi dữ liệu kiểm tra session + role ở server (middleware Astro).
+- **Tài khoản đầu tiên**: script `pnpm create-admin` (hỏi email, mật khẩu qua prompt, tạo user role `admin`) — chạy được với D1 local và remote.
+- **Thành viên**: bảng có tìm kiếm/lọc theo đời; form thêm/sửa với ô chọn cha, mẹ, vợ/chồng dạng tìm kiếm (combobox); nhập ngày theo dương **hoặc** âm, hệ thống tự quy đổi và hiển thị ngày còn lại để xác nhận; tải ảnh chân dung. Chặn vòng lặp (một người không thể là tổ tiên của chính mình) và cảnh báo khi đời của con ≠ đời cha + 1.
+- **Nhập từ CSV**: tải file CSV theo mẫu (có nút tải mẫu), xem trước, báo lỗi theo dòng, rồi mới ghi. Cột mẫu: `ma, ho_ten, ten_huy, ten_tu, gioi_tinh, doi, chi_phai, ma_cha, ma_me, ma_vo_chong, thu_tu_vo_chong, thu_tu_con, nam_sinh, ngay_sinh, ngay_mat, ngay_mat_am, gio_am_thang, gio_am_ngay, con_song, noi_an_tang, tieu_su`. `ma` là mã tạm trong file để nối quan hệ; nhiều vợ/chồng ngăn cách bằng `;`.
+- **Xuất dữ liệu**: nút xuất toàn bộ thành viên ra CSV và toàn bộ DB ra JSON (sao lưu).
+- **Văn thơ, Bài viết, Sự kiện**: CRUD, soạn markdown có xem trước, trạng thái nháp/xuất bản.
+- **Album & ảnh**: tạo album, tải nhiều ảnh cùng lúc. **Nén và resize ở trình duyệt trước khi tải** (cạnh dài tối đa 2000px, WebP/JPEG chất lượng ~0.82; thumbnail 480px) để tiết kiệm dung lượng R2. Kéo thả sắp xếp, sửa chú thích, chọn ảnh bìa.
+- **Tin nhắn liên hệ**: danh sách, đánh dấu đã đọc.
+- **Cài đặt chung**: các key trong `site_settings`.
+- **Tài khoản** (chỉ admin): tạo/khoá tài khoản, đặt lại mật khẩu, đổi role.
+- **Nhật ký thay đổi**: xem `audit_log`.
+- Form liên hệ công khai có chống spam đơn giản (honeypot + giới hạn tần suất theo IP).
+
+## 7. Âm lịch
+
+- Tự cài đặt thuật toán chuyển đổi âm – dương lịch của **Hồ Ngọc Đức** trong `src/lib/lunar.ts` với **múi giờ 7** (lịch Việt Nam; không dùng thư viện lịch Trung Quốc vì có năm lệch ngày).
+- Hàm cần có: `solarToLunar(date)`, `lunarToSolar(y, m, d, isLeap)`, `nextMemorialDate(lunarMonth, lunarDay, fromDate)`, tên Can Chi của năm.
+- Quy tắc ngày giỗ: giỗ tính theo tháng **thường** kể cả khi người mất trong tháng nhuận; nếu năm đó tháng không có ngày 30 thì dùng ngày 29.
+- Unit test bắt buộc, tối thiểu:
+  - Mùng 1 Tết Ất Tỵ → 29/01/2025
+  - Mùng 1 Tết Bính Ngọ → 17/02/2026
+  - Mùng 1 Tết Đinh Mùi → 06/02/2027
+  - Chuyển đổi khứ hồi (dương → âm → dương) đúng cho mọi ngày từ 1900 đến 2100.
+
+## 8. Milestones
+
+1. **Khung dự án**: Astro + React + Tailwind + TS, cấu hình Cloudflare adapter, `wrangler.jsonc` với binding D1 (`DB`) và R2 (`MEDIA`) dùng local, Drizzle schema + migration, ESLint/Prettier, Vitest, layout chung (header/menu mobile/footer), theme màu. Script `pnpm dev`, `pnpm db:migrate`, `pnpm db:seed`.
+2. **Dữ liệu mẫu**: seed ~40 người hư cấu, 6 đời, có trường hợp một người hai vợ, con nuôi, người thiếu năm sinh; 4 bài thơ (1 bài có chữ Hán), 3 album (ảnh placeholder tạo bằng SVG), 5 bài viết, 3 sự kiện.
+3. **Âm lịch** + test.
+4. **Phả đồ** (3 chế độ xem, tìm kiếm, URL state) + hồ sơ thành viên.
+5. **Văn thơ, Thư viện ảnh, Sự kiện (+ .ics), Bài viết, Trang chủ**.
+6. **Xác thực + trang quản trị** (đủ mục 6), audit log, nhập/xuất CSV.
+7. **Hoàn thiện**: SEO/OG, 404, cỡ chữ, kiểm tra Lighthouse mobile (Performance & Accessibility ≥ 90), Playwright smoke test, `README.md` hướng dẫn chạy local và **hướng dẫn deploy từng bước** lên Cloudflare (tạo D1, R2, chạy migration remote, tạo admin, kết nối GitHub để tự deploy). Chỉ deploy khi chủ dự án đồng ý.
+
+## 9. Thiết kế
+
+- Phong cách truyền thống, trang nghiêm nhưng sạch sẽ, hiện đại: nền giấy dó ngà (#FBF7EF), màu chính đỏ son/đỏ đô (#8B1E1E), phụ nâu gỗ (#5B3A29), điểm nhấn vàng đồng (#B8860B). Kiểm tra độ tương phản WCAG AA.
+- Tiêu đề serif (Noto Serif hoặc tương đương có đủ dấu tiếng Việt), thân bài sans dễ đọc. Cỡ chữ thân bài tối thiểu 17px trên mobile; vùng chạm tối thiểu 44×44px.
+- Hoạ tiết trang trí (hoa văn, viền) vẽ bằng SVG tự tạo, dùng tiết chế.
+- Hỗ trợ bàn phím và trình đọc màn hình cho các thành phần tương tác (menu, tab, lightbox, phả đồ có chế độ Thư mục làm phương án thay thế dễ tiếp cận).
+
+## 10. Tiêu chí hoàn thành
+
+- `pnpm install && pnpm db:migrate && pnpm db:seed && pnpm dev` chạy được trên Windows từ một máy sạch, theo README.
+- Mọi trang công khai hoạt động với dữ liệu mẫu và khi DB trống.
+- Editor không vào được trang Tài khoản; người chưa đăng nhập không gọi được API ghi.
+- Test âm lịch và smoke test đều qua; build không có lỗi TypeScript.
