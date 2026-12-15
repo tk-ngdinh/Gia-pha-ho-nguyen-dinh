@@ -13,8 +13,8 @@ import { CARD_H, CARD_W, type CardBox, type TreeLayout } from '~/lib/tree-layout
 import { Avatar } from './PersonCard';
 
 export interface CanvasCommand {
-  /** fit: đưa gốc về đầu khung; focus: zoom tới người; keep: giữ vị trí người `id` sau khi bố cục đổi */
-  kind: 'fit' | 'focus' | 'keep';
+  /** fit: đưa gốc về đầu khung; focus: zoom tới người */
+  kind: 'fit' | 'focus';
   id: string | null;
   nonce: number;
 }
@@ -25,7 +25,6 @@ interface Props {
   selectedId: string | null;
   highlightId: string | null;
   onSelect: (id: string) => void;
-  onToggle: (id: string) => void;
 }
 
 const reducedMotion = () =>
@@ -79,19 +78,11 @@ const Card = memo(function Card({
   );
 });
 
-export default function TreeCanvas({
-  layout,
-  command,
-  selectedId,
-  highlightId,
-  onSelect,
-  onToggle,
-}: Props) {
+export default function TreeCanvas({ layout, command, selectedId, highlightId, onSelect }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef<ZoomBehavior<HTMLDivElement, unknown> | null>(null);
   const transformRef = useRef<ZoomTransform>(zoomIdentity);
-  const prevLayoutRef = useRef<TreeLayout | null>(null);
   const rasterScaleRef = useRef(1);
 
   // useLayoutEffect (không phải useEffect) để zoom có sẵn trước khi căn khung lần đầu bên dưới
@@ -137,24 +128,13 @@ export default function TreeCanvas({
     const sel = select(container);
     const w = container.clientWidth;
     const h = container.clientHeight;
-    const find = (l: TreeLayout | null, id: string | null) =>
+    const find = (id: string | null) =>
       id
-        ? (l?.cards.find((c) => c.person.id === id && !c.isSpouse) ??
-          l?.cards.find((c) => c.person.id === id))
+        ? (layout.cards.find((c) => c.person.id === id && !c.isSpouse) ??
+          layout.cards.find((c) => c.person.id === id))
         : undefined;
-    const prev = prevLayoutRef.current;
-    prevLayoutRef.current = layout;
-
-    if (command.kind === 'keep' && prev) {
-      const before = find(prev, command.id);
-      const after = find(layout, command.id);
-      if (before && after) {
-        sel.call(z.translateBy, before.x - after.x, before.y - after.y);
-        return;
-      }
-    }
     if (command.kind === 'focus') {
-      const target = find(layout, command.id);
+      const target = find(command.id);
       if (target) {
         const rect = container.getBoundingClientRect();
         if (rect.top < 0 || rect.bottom > innerHeight) {
@@ -228,28 +208,6 @@ export default function TreeCanvas({
               onSelect={onSelect}
             />
           ))}
-          {layout.toggles.map((t) => {
-            const name =
-              layout.cards.find((c) => c.person.id === t.id && !c.isSpouse)?.person.name ?? '';
-            return (
-              <button
-                key={`t-${t.id}`}
-                type="button"
-                onClick={() => onToggle(t.id)}
-                aria-expanded={t.expanded}
-                // Nhãn bắt đầu bằng đúng chữ hiển thị (+N) để người dùng giọng nói gọi được (WCAG 2.5.3)
-                aria-label={
-                  t.expanded
-                    ? `Thu gọn nhánh con của ${name}`
-                    : `+${t.hidden}: mở nhánh con của ${name} (${t.hidden} người)`
-                }
-                className="absolute flex h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-son bg-white px-1.5 text-sm font-bold text-son shadow hover:bg-son hover:text-white focus-visible:outline-3 focus-visible:outline-son"
-                style={{ left: t.x, top: t.y }}
-              >
-                {t.expanded ? '−' : `+${t.hidden}`}
-              </button>
-            );
-          })}
         </div>
       </div>
       <div className="absolute right-3 bottom-3 flex flex-col gap-2">

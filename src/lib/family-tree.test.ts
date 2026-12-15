@@ -16,7 +16,7 @@ import {
   type TreePerson,
   toTreePerson,
   type ViewNode,
-  TREE_OPEN_DEPTH,
+  DIRECTORY_OPEN_DEPTH,
 } from './family-tree';
 
 type PersonRow = typeof persons.$inferSelect;
@@ -189,7 +189,7 @@ describe('cây phả đồ', () => {
   });
 
   it('mở mặc định 3 đời: đời thứ 3 thu gọn, đếm hậu duệ ẩn', () => {
-    const tree = view({ depth: TREE_OPEN_DEPTH });
+    const tree = view({ depth: DIRECTORY_OPEN_DEPTH });
     const truong = tree.roots[0]!.children[0]!;
     const minh = truong.children[0]!;
     expect(minh.expanded).toBe(false);

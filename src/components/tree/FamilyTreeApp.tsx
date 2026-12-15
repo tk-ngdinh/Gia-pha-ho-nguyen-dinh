@@ -11,7 +11,7 @@ import {
   buildViewTree,
   describeRelation,
   formatLifeYears,
-  TREE_OPEN_DEPTH,
+  DIRECTORY_OPEN_DEPTH,
   type TreeData,
   type TreePerson,
   type ViewNode,
@@ -74,31 +74,41 @@ export default function FamilyTreeApp({ json }: { json: string }) {
     if (url !== `${location.pathname}${location.search}`) history.replaceState(null, '', url);
   }, [state]);
 
-  const view = useMemo(
-    () => buildViewTree(index, { rootId: state.root, depth: TREE_OPEN_DEPTH, overrides }),
-    [index, state.root, overrides],
+  // Cây: luôn mở toàn bộ các đời, không thu gọn (góp ý chủ dự án mục 3).
+  // Thư mục: mở sẵn DIRECTORY_OPEN_DEPTH đời, mở/đóng từng nhánh bằng `overrides`.
+  // Mỗi chế độ chỉ dựng phần mình cần; mở/đóng nhánh ở Thư mục không dựng lại bố cục cây.
+  const treeView = useMemo(
+    () =>
+      state.view === 'tree'
+        ? buildViewTree(index, { rootId: state.root, depth: Infinity, overrides: NO_OVERRIDES })
+        : null,
+    [index, state.view, state.root],
   );
-  const layout = useMemo(
-    () => (state.view === 'tree' ? layoutTree(view) : null),
-    [view, state.view],
+  const dirView = useMemo(
+    () =>
+      state.view === 'dir'
+        ? buildViewTree(index, { rootId: state.root, depth: DIRECTORY_OPEN_DEPTH, overrides })
+        : null,
+    [index, state.view, state.root, overrides],
   );
+  const layout = useMemo(() => (treeView ? layoutTree(treeView) : null), [treeView]);
+  const visibleCount = (treeView ?? dirView)?.visibleCount;
 
-  const update = (patch: Partial<TreeUrlState>, cmd: CanvasCommand['kind'] = 'fit') => {
+  const update = (patch: Partial<TreeUrlState>) => {
     setState((s) => ({ ...s, ...patch }));
-    issue(cmd, cmd === 'keep' ? (state.root ?? index.roots[0]?.id ?? null) : null);
+    issue('fit');
   };
 
   const toggle = useCallback(
     (id: string) => {
       setOverrides((prev) => {
         const next = new Map(prev);
-        const node = findNode(view.roots, id);
+        const node = dirView ? findNode(dirView.roots, id) : undefined;
         next.set(id, !(node?.expanded ?? false));
         return next;
       });
-      issue('keep', id);
     },
-    [view],
+    [dirView],
   );
 
   const focusPerson = useCallback(
@@ -215,9 +225,11 @@ export default function FamilyTreeApp({ json }: { json: string }) {
         </p>
       )}
 
-      <p className="sr-only" aria-live="polite">
-        Đang hiện {view.visibleCount} người.
-      </p>
+      {visibleCount !== undefined && (
+        <p className="sr-only" aria-live="polite">
+          Đang hiện {visibleCount} người.
+        </p>
+      )}
 
       {state.view === 'tree' && layout && (
         <div className="relative">
@@ -227,18 +239,17 @@ export default function FamilyTreeApp({ json }: { json: string }) {
             selectedId={selectedId}
             highlightId={state.focus}
             onSelect={setSelectedId}
-            onToggle={toggle}
           />
           {selected && panel(selected)}
         </div>
       )}
-      {state.view === 'dir' && (
-        <DirectoryView view={view} highlightId={state.focus} onToggle={toggle} />
-      )}
+      {dirView && <DirectoryView view={dirView} highlightId={state.focus} onToggle={toggle} />}
       {state.view === 'list' && <ListView entries={entries} branches={branches} />}
     </div>
   );
 }
+
+const NO_OVERRIDES: ReadonlyMap<string, boolean> = new Map();
 
 function findNode(nodes: ViewNode[], id: string): ViewNode | undefined {
   const stack = [...nodes];

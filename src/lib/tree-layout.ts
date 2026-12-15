@@ -21,18 +21,9 @@ export interface CardBox {
   node: ViewNode;
 }
 
-export interface ToggleBox {
-  id: string;
-  x: number;
-  y: number;
-  expanded: boolean;
-  hidden: number;
-}
-
 export interface TreeLayout {
   cards: CardBox[];
   links: { key: string; d: string; kind: 'child' | 'spouse' }[];
-  toggles: ToggleBox[];
   width: number;
   height: number;
 }
@@ -82,7 +73,7 @@ export function layoutTree(view: ViewTree): TreeLayout {
     maxB = Math.max(maxB, d.x! + half);
     maxDepth = Math.max(maxDepth, d.depth - depthOffset);
   }
-  if (nodes.length === 0) return { cards: [], links: [], toggles: [], width: 0, height: 0 };
+  if (nodes.length === 0) return { cards: [], links: [], width: 0, height: 0 };
 
   /** Toạ độ góc trên-trái của khối */
   const unitOrigin = (d: (typeof nodes)[number]) => ({
@@ -97,7 +88,6 @@ export function layoutTree(view: ViewTree): TreeLayout {
 
   const cards: CardBox[] = [];
   const links: TreeLayout['links'] = [];
-  const toggles: ToggleBox[] = [];
   const origins = new Map<string, { x: number; y: number }>();
 
   for (const d of nodes) {
@@ -119,17 +109,6 @@ export function layoutTree(view: ViewTree): TreeLayout {
       const key = `s-${node.person.id}-${s.id}`;
       links.push({ key, kind: 'spouse', d: `M${prev.x + CARD_W},${o.y + CARD_H / 2}H${pos.x}` });
     });
-
-    if (node.hasChildren) {
-      // Nút nằm hẳn ngoài thẻ (tâm cách mép 18px) để không che chữ
-      toggles.push({
-        id: node.person.id,
-        x: o.x + CARD_W / 2,
-        y: o.y + CARD_H + 18,
-        expanded: node.expanded,
-        hidden: node.hiddenDescendants,
-      });
-    }
   }
 
   // Đường nối cha/mẹ → con: con của vợ/chồng thứ k xuất phát từ khe trước thẻ người đó;
@@ -151,8 +130,7 @@ export function layoutTree(view: ViewTree): TreeLayout {
   return {
     cards,
     links,
-    toggles,
     width: maxB - minB + PADDING * 2,
-    height: maxDepth * levelSize + CARD_H + PADDING * 2 + 24,
+    height: maxDepth * levelSize + CARD_H + PADDING * 2,
   };
 }

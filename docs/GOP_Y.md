@@ -21,3 +21,13 @@ Chủ dự án đã chốt: bỏ toàn bộ khung "Tuỳ chọn hiển thị", l
 - [x] Xoá code chỉ phục vụ các tuỳ chọn đã bỏ (ví dụ logic ẩn con gái và dòng "và N con gái", chế độ cây ngang) nếu không còn chỗ dùng; sửa/xoá test liên quan (`src/lib/family-tree.test.ts`, `src/lib/tree-layout.test.ts`, `e2e/pha-do.spec.ts`) và `scripts/perf-tree.ts`.
 - [x] Cập nhật docs/DECISIONS.md (mục M4 "Vẽ cây": ghi là đã bỏ các tuỳ chọn theo góp ý chủ dự án).
 - Kiểm tra: phả đồ dữ liệu mẫu và dữ liệu thật vẫn vẽ đúng, chân trang không nhảy (CLS 0), Lighthouse phả đồ Performance và Accessibility >= 90, e2e + axe xanh.
+
+## 3. Phả đồ — mở toàn bộ cây ngay khi vào trang
+
+Chủ dự án chốt: không mở sẵn 3 đời nữa, vào trang là thấy **toàn bộ** các đời (thay cho quy ước "mở sẵn 3 đời" ở mục 2).
+
+- [x] Luôn hiện toàn bộ cây, mọi nhánh đều mở.
+- [x] Bỏ hẳn nút tròn +/− (mở/đóng nhánh, số "+N" người đang ẩn) dưới thẻ ở chế độ Cây. Chế độ Thư mục và Danh sách giữ nguyên (Thư mục là phương án dễ tiếp cận theo SPEC mục 9). Xoá state/logic thu gọn nhánh và test liên quan; link có `focus`/`root` vẫn hoạt động.
+- [x] Khi mở trang, cây vừa khung (fit) hoặc zoom vào phần gốc cho dễ định hướng; người xem kéo/zoom để xem tiếp. Link có `focus` vẫn zoom tới người đó.
+- [x] Đo lại hiệu năng với dữ liệu thật (418 người) bằng `pnpm perf:tree` và Lighthouse mobile trang /pha-do: Performance và Accessibility >= 90, CLS 0, kéo/zoom vẫn mượt. Nếu không đạt thì báo số liệu và đề xuất cách xử lý, chưa tự đổi mặc định.
+- [x] Cập nhật test e2e, docs/DECISIONS.md.

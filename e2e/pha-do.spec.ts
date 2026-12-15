@@ -52,6 +52,12 @@ test('tìm nhanh bỏ dấu → zoom tới người trên cây, URL giữ trạn
   await option.click();
   await expect(page).toHaveURL(/focus=[0-9a-f-]{36}/);
   await expect(page.locator('.tree-canvas .ring-son')).toContainText('Nguyễn Mẫu Lễ');
+
+  // Mở lại link có focus: vẫn zoom tới đúng người, thẻ nằm trong khung nhìn
+  await page.reload();
+  const target = page.locator('.tree-canvas .ring-son');
+  await expect(target).toContainText('Nguyễn Mẫu Lễ');
+  await expect(target).toBeInViewport();
 });
 
 test('thư mục: con chưa rõ mẹ xếp sau, tên "…" giữ nguyên; luôn hiện con gái', async ({ page }) => {
@@ -69,7 +75,7 @@ test('thư mục: con chưa rõ mẹ xếp sau, tên "…" giữ nguyên; luôn 
   await expect(page.getByText(/và \d+ con gái/)).toHaveCount(0);
 });
 
-test('không còn khung "Tuỳ chọn hiển thị"; link cũ có depth/daughters/spouses/dir vẫn mở, tham số bị bỏ', async ({
+test('cây hiện toàn bộ các đời, không nút thu gọn; link cũ có depth/daughters/spouses/dir vẫn mở', async ({
   page,
 }) => {
   await page.goto('/pha-do?depth=all&daughters=0&spouses=0&dir=h');
@@ -79,16 +85,22 @@ test('không còn khung "Tuỳ chọn hiển thị"; link cũ có depth/daughter
   await expect(page.getByLabel('Hiện con gái')).toHaveCount(0);
   // URL được viết lại gọn: không còn tham số cũ
   await expect(page).toHaveURL(/\/pha-do$/);
-  // Mặc định cố định: cây dọc, mở sẵn 3 đời, có vợ/chồng, có nút +/− mở từng nhánh
-  await expect(tree.locator('button[aria-expanded="false"]').first()).toBeVisible();
+  // Cây dọc, hiện TOÀN BỘ các đời ngay khi vào trang (dữ liệu mẫu: 42 người, 6 đời), có
+  // vợ/chồng; không còn nút +/− thu gọn nhánh (chỉ còn hai nút phóng to / thu nhỏ khung)
   const cards = await tree.locator('[data-person]').evaluateAll((els) =>
     els.map((el) => ({
       y: Math.round((el as HTMLElement).offsetTop),
       spouse: el.textContent?.includes('(vợ/chồng)') ?? false,
     })),
   );
-  expect(new Set(cards.map((c) => c.y)).size).toBe(3);
+  expect(cards).toHaveLength(42);
+  expect(new Set(cards.map((c) => c.y)).size).toBe(6);
   expect(cards.some((c) => c.spouse)).toBe(true);
+  await expect(tree.locator('button[aria-expanded]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /nhánh con/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Phóng to' })).toBeVisible();
+  // Vào trang: khung nhìn ở phần gốc (thẻ đời 1 nằm trong khung cây)
+  await expect(tree.locator('[data-person]').first()).toBeInViewport();
 });
 
 test('người chưa rõ còn sống: hồ sơ ghi "Chưa rõ", không hiện "?–?"', async ({ page }) => {

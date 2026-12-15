@@ -199,7 +199,7 @@ export function anchorOf(index: FamilyIndex, id: string): string {
 export interface ViewOptions {
   /** id gốc ("Xem đời sau"); null = toàn bộ */
   rootId: string | null;
-  /** Số đời mở sẵn tính từ gốc đang xem (Infinity = mở hết); trang phả đồ dùng TREE_OPEN_DEPTH */
+  /** Số đời mở sẵn tính từ gốc đang xem (Infinity = mở hết); Thư mục dùng DIRECTORY_OPEN_DEPTH */
   depth: number;
   /** Ghi đè mở/đóng từng người: true = mở, false = đóng */
   overrides: ReadonlyMap<string, boolean>;
@@ -225,10 +225,11 @@ export interface ViewTree {
 }
 
 /**
- * Số đời mở sẵn của phả đồ (cố định; người xem mở/đóng từng nhánh bằng nút +/−). Luôn hiện con
- * gái và vợ/chồng, cây dọc — các tuỳ chọn hiển thị đã bỏ theo góp ý chủ dự án.
+ * Số đời mở sẵn của chế độ **Thư mục** (người xem mở/đóng từng nhánh bằng nút ▸/▾). Chế độ Cây
+ * luôn hiện toàn bộ các đời (`depth: Infinity`), không có nút thu gọn — góp ý chủ dự án mục 3.
+ * Luôn hiện con gái và vợ/chồng, cây dọc (góp ý mục 2).
  */
-export const TREE_OPEN_DEPTH = 3;
+export const DIRECTORY_OPEN_DEPTH = 3;
 
 export function buildViewTree(index: FamilyIndex, options: ViewOptions): ViewTree {
   const descendantCount = new Map<string, number>();

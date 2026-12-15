@@ -4,7 +4,27 @@ Quyết định nhỏ do agent tự chọn, và quyết định lớn đã đư�
 
 ## Sau M7 — góp ý chủ dự án (15/12/2026)
 
-Theo `docs/GOP_Y.md` (2 mục, chủ dự án đã chốt).
+Theo `docs/GOP_Y.md` (3 mục, chủ dự án đã chốt).
+
+### Phả đồ — chế độ Cây hiện toàn bộ ngay khi vào trang (mục 3, thay "mở sẵn 3 đời" của mục 2)
+
+- Chế độ **Cây** luôn dựng toàn bộ các đời (`buildViewTree` với `depth: Infinity`, không ghi đè),
+  **bỏ hẳn nút tròn +/−** dưới thẻ (và số "+N"). Bố cục không còn `toggles`; khung nhìn chỉ còn hai
+  lệnh `fit` / `focus` (bỏ `keep` — giữ vị trí khi mở/đóng nhánh).
+- Chế độ **Thư mục** giữ nguyên: mở sẵn 3 đời (`DIRECTORY_OPEN_DEPTH`, đổi tên từ
+  `TREE_OPEN_DEPTH`), nút ▸/▾ mở/đóng từng nhánh (phương án dễ tiếp cận, SPEC mục 9). Danh sách
+  giữ nguyên. Mỗi chế độ chỉ dựng phần của mình: mở/đóng nhánh ở Thư mục không dựng lại bố cục cây.
+- Vào trang: giữ cách căn cũ — cỡ chữ vừa bề ngang nhưng không nhỏ hơn 0,55, **gốc ở đầu khung**
+  (cây 418 người rộng hơn nhiều so với màn hình nên thực tế là zoom vào phần gốc); người xem kéo/
+  zoom để xem tiếp. Link có `focus` vẫn zoom tới người đó (e2e: tải lại link, thẻ nằm trong khung).
+- Đo với **dữ liệu thật 418 người** (bản build `--mode perf` + `preview`, Edge, CPU chậm 4×,
+  390×844 @2x), mặc định nay là 418 thẻ:
+  - `pnpm perf:tree`: hiện cây 536–591 ms (trung vị 559 ms) đã làm nóng, 1 087 ms lần đầu chưa
+    cache; kéo p95 14 ms / tối đa 21 ms, zoom p95 7 ms / tối đa 14 ms, **0 tác vụ dài**. (Trước:
+    3 đời ≈ 50 thẻ hiện trong ≈ 290 ms; "mở toàn bộ" 420 thẻ ≈ 545 ms — cùng cỡ với bây giờ.)
+  - Lighthouse mobile `/pha-do` (2 lần): Hiệu năng 96 / 95, **Tiếp cận 100** (lỗi `target-size`
+    của nút +/− 32px không còn), Thực hành 100, SEO 100; LCP 2,3 s, TBT 70–80 ms, **CLS 0**.
+  - Đạt ngưỡng (≥ 90, CLS 0) → không cần đổi mặc định.
 
 ### Header
 
@@ -29,6 +49,7 @@ Theo `docs/GOP_Y.md` (2 mục, chủ dự án đã chốt).
 - Xoá khung gồm: số đời mở sẵn, hiện con gái, hiện vợ/chồng, hướng cây. Mặc định cố định: **luôn
   hiện con gái và vợ/chồng, cây dọc, mở sẵn 3 đời** (`TREE_OPEN_DEPTH`); nút tròn +/− dưới thẻ
   vẫn mở/đóng từng nhánh (không mở hết ~418 người ngay từ đầu để cây dễ đọc, mượt trên điện thoại).
+  *Đã thay bằng mục 3 ở trên: Cây hiện toàn bộ, không nút +/−; "mở sẵn 3 đời" chỉ còn ở Thư mục.*
 - URL chỉ còn `view`, `focus`, `root`. Link cũ có `depth`, `daughters`, `spouses`, `dir` vẫn mở
   bình thường: các tham số đó bị bỏ qua và URL được viết lại gọn (unit test + e2e).
 - Xoá code chỉ phục vụ tuỳ chọn đã bỏ: `isHideableDaughter`, `hiddenDaughters` ("và N con gái"),
@@ -360,8 +381,8 @@ tính vào CPU của Worker) nên là cận trên — đều dưới mức 10 ms
 - Dâu/rể (người ngoài họ) chỉ hiện cạnh vợ/chồng, không thành gốc riêng; tìm họ thì cây zoom tới
   khối của người trong họ.
 - *Sau M7: các tuỳ chọn hiển thị (số đời, hiện con gái, hiện vợ/chồng, hướng cây) đã bỏ theo góp
-  ý chủ dự án — luôn hiện đủ, cây dọc, mở sẵn 3 đời; xem mục "Sau M7". Ba gạch đầu dòng dưới đây
-  là thiết kế ban đầu.*
+  ý chủ dự án — luôn hiện đủ, cây dọc; chế độ Cây hiện toàn bộ các đời, không nút +/− (Thư mục
+  vẫn mở sẵn 3 đời); xem mục "Sau M7". Ba gạch đầu dòng dưới đây là thiết kế ban đầu.*
 - **"Hiện con gái"** (mặc định bật, `?daughters=0` khi tắt): khi tắt chỉ ẩn con gái **không có con
   trên phả đồ**; con gái có hậu duệ vẫn hiện để không đứt nhánh. Ô của cha ghi "và N con gái".
 - Mở sẵn 3 đời (`?depth=`, chọn 2–7 hoặc tất cả); nút tròn dưới thẻ mở/đóng từng nhánh, ghi số

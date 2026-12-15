@@ -128,7 +128,7 @@ Menu chính (≤ 7 mục): **Trang chủ · Phả đồ · Phả ký · Văn th�
 
 ### 5.2 Phả đồ `/pha-do`
 Ba chế độ xem, chuyển bằng tab:
-- **Cây**: kéo để di chuyển, cuộn/chụm ngón tay để phóng to; mỗi người là một thẻ (ảnh, họ tên, năm sinh–mất, đời). Vợ/chồng hiển thị cạnh nhau; người nhiều vợ/chồng thì nối con với đúng mẹ/cha. Nút tròn dưới thẻ để thu gọn/mở rộng nhánh con. Bấm vào thẻ mở panel: **Xem chi tiết**, **Xem đời sau** (chỉ hiện nhánh con của người này), **Về gốc**. Không có tuỳ chọn hiển thị (chủ dự án chốt sau M7): luôn hiện con gái và vợ/chồng, cây dọc, mở sẵn 3 đời. Người đã mất: ảnh đen trắng (CSS `grayscale`), người còn sống: ảnh màu. Không có ảnh thì dùng avatar mặc định theo giới tính.
+- **Cây**: kéo để di chuyển, cuộn/chụm ngón tay để phóng to; mỗi người là một thẻ (ảnh, họ tên, năm sinh–mất, đời). Vợ/chồng hiển thị cạnh nhau; người nhiều vợ/chồng thì nối con với đúng mẹ/cha. Cây hiện **toàn bộ các đời** ngay khi vào trang, không có nút thu gọn/mở nhánh (chủ dự án chốt sau M7; Thư mục vẫn thu gọn được). Bấm vào thẻ mở panel: **Xem chi tiết**, **Xem đời sau** (chỉ hiện nhánh con của người này), **Về gốc**. Không có tuỳ chọn hiển thị (chủ dự án chốt sau M7): luôn hiện con gái và vợ/chồng, cây dọc. Người đã mất: ảnh đen trắng (CSS `grayscale`), người còn sống: ảnh màu. Không có ảnh thì dùng avatar mặc định theo giới tính.
 - **Thư mục**: danh sách lồng nhau thu gọn được, mỗi dòng có số đời trong vòng tròn.
 - **Danh sách**: lưới thẻ thành viên, lọc theo đời, chi/phái, tìm theo tên (bỏ dấu khi tìm: "nguyen van an" khớp "Nguyễn Văn An").
 - Ô **Tìm nhanh** dùng chung: chọn kết quả sẽ cuộn/zoom tới người đó trên cây.

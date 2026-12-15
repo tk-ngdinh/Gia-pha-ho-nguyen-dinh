@@ -126,18 +126,6 @@ async function measure(page: Page, label: string, query: string) {
     longTasks: zoomFrames.longTasks,
     longTaskMs: zoomFrames.longTaskMs,
   });
-
-  // Mở/đóng một nhánh (đo thời gian dựng lại bố cục + DOM)
-  const toggle = page.locator('.tree-canvas button[aria-expanded]').first();
-  if (await toggle.count()) {
-    const t = Date.now();
-    // dispatchEvent: nút có thể nằm ngoài khung nhìn của cây
-    await toggle.dispatchEvent('click');
-    await page.evaluate(
-      'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))',
-    );
-    console.log(`  Bấm mở/đóng nhánh → vẽ xong: ${Date.now() - t} ms`);
-  }
 }
 
 const browser = await chromium.launch({ channel: CHANNEL });
@@ -161,8 +149,8 @@ try {
     `\n[Lần đầu, chưa có cache] byte đầu ${cold.ttfb}, HTML xong ${cold.html}, DOMContentLoaded ${cold.dcl}, hiện cây ${cold.tree} ms`,
   );
 
-  // Phả đồ luôn mở sẵn 3 đời (tuỳ chọn số đời / ẩn con gái đã bỏ theo góp ý chủ dự án)
-  await measure(page, '3 đời mở sẵn', '');
+  // Chế độ Cây luôn hiện toàn bộ các đời, không có nút thu gọn (góp ý chủ dự án mục 3)
+  await measure(page, 'Toàn bộ cây (mặc định)', '');
 } catch (error) {
   // Không in chi tiết lỗi của Playwright: nó mô tả phần tử (có thể chứa họ tên thật)
   console.error(`Đo thất bại: ${error instanceof Error ? error.name : 'lỗi không rõ'}`);
