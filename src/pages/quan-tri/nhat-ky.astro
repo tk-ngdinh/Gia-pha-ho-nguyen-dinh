@@ -2,7 +2,7 @@
 import { and, desc, eq, lt, type SQL } from 'drizzle-orm';
 
 import { getDb } from '~/db/client';
-import { auditLog, user } from '~/db/schema';
+import { auditLog } from '~/db/schema';
 import AdminLayout from '~/layouts/AdminLayout.astro';
 import { ACTION_LABELS, describeAudit, ENTITY_LABELS, parseDiff } from '~/lib/admin/audit-view';
 
@@ -15,14 +15,13 @@ if (Number.isFinite(beforeRaw) && beforeRaw > 0)
   where.push(lt(auditLog.createdAt, new Date(beforeRaw)));
 
 const rows = await getDb()
-  .select({ a: auditLog, name: user.name })
+  .select()
   .from(auditLog)
-  .leftJoin(user, eq(user.id, auditLog.userId))
   .where(where.length ? and(...where) : undefined)
   .orderBy(desc(auditLog.createdAt))
   .limit(PAGE + 1);
 const shown = rows.slice(0, PAGE);
-const last = shown.at(-1)?.a.createdAt;
+const last = shown.at(-1)?.createdAt;
 const next =
   rows.length > PAGE && last
     ? `?${new URLSearchParams({ ...(entity ? { muc: entity } : {}), truoc: String(last.getTime()) })}`
@@ -51,14 +50,9 @@ const pretty = (s: string | null) => {
     </button>
   </form>
   <ul class="card divide-y divide-gold/30">
-    {shown.map(({ a, name }) => (
-      <li
-        class:list={[
-          'px-4 py-3',
-          (a.action === 'login_failed' || a.action === 'login_blocked') && 'bg-red-50',
-        ]}
-      >
-        <p>{describeAudit(a, name)}</p>
+    {shown.map((a) => (
+      <li class:list={['px-4 py-3', a.action === 'access_denied' && 'bg-red-50']}>
+        <p>{describeAudit(a)}</p>
         {a.diff && (
           <details class="mt-1">
             <summary class="cursor-pointer text-sm text-son">

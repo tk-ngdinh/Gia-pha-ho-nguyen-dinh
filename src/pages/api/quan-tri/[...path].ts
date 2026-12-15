@@ -28,7 +28,6 @@ export const ALL: APIRoute = async ({ params, request, locals }) => {
   const user = locals.user;
   if (!user || user.banned) return unauthorized();
   if (!hasRole(user, spec.role)) return forbidden();
-  if (user.mustChangePassword) return forbidden('Cần đổi mật khẩu tạm trước khi tiếp tục.');
   if (request.method !== spec.method) {
     return new Response(`Chỉ nhận ${spec.method}.`, {
       status: 405,

@@ -1,5 +1,5 @@
-// Sao lưu toàn bộ DB ra JSON (SPEC mục 6). KHÔNG chứa mật khẩu (chuỗi băm), phiên đăng nhập,
-// mã IP băm. Bản sao lưu tự động trước khi nhập CSV đè lưu ở R2 dưới `private/` — route /media
+// Sao lưu toàn bộ DB ra JSON (SPEC mục 6). KHÔNG chứa mã IP băm (không có mật khẩu nào để lộ:
+// đăng nhập do Cloudflare Access lo). Bản sao lưu tự động trước khi nhập CSV đè lưu ở R2 dưới `private/` — route /media
 // không bao giờ phục vụ tiền tố này; chỉ tải qua /api/quan-tri/sao-luu/tai (cần đăng nhập).
 import { desc } from 'drizzle-orm';
 
@@ -15,7 +15,7 @@ import {
   poems,
   posts,
   siteSettings,
-  user,
+  users,
 } from '~/db/schema';
 
 export const BACKUP_PREFIX = 'private/sao-luu/';
@@ -41,16 +41,7 @@ export async function buildBackup(db: Db, reason: string) {
       })
       .from(contactMessages),
     db.select().from(siteSettings),
-    db
-      .select({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        banned: user.banned,
-        createdAt: user.createdAt,
-      })
-      .from(user),
+    db.select().from(users),
     db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(5000),
   ]);
   return {

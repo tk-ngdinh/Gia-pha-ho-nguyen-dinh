@@ -2,7 +2,6 @@
 // - `form[data-ajax]`: gửi bằng fetch, lỗi hiện ngay trong form (không mất dữ liệu đã nhập),
 //   cảnh báo cần xác nhận thì hiện nút "Vẫn lưu"; thành công thì chuyển tới `redirect`.
 // - `[data-confirm]` trên form/nút: hỏi xác nhận trước khi gửi.
-// - `[data-fill-password]`: nút điền mật khẩu tạm ngẫu nhiên vào ô chỉ định.
 
 interface ApiResult {
   ok: boolean;
@@ -86,11 +85,15 @@ async function submitAjax(form: HTMLFormElement, submitter: HTMLElement | null, 
       'error',
       body.message ??
         (res.status === 401
-          ? 'Phiên đăng nhập đã hết, xin đăng nhập lại.'
+          ? 'Phiên đăng nhập đã hết, xin tải lại trang để đăng nhập lại.'
           : 'Chưa lưu được, xin thử lại.'),
     );
   } catch {
-    show(form, 'error', 'Mất kết nối mạng. Dữ liệu vẫn còn trong ô, xin thử lại.');
+    show(
+      form,
+      'error',
+      'Chưa gửi được: mất mạng hoặc phiên đăng nhập đã hết. Dữ liệu vẫn còn trong ô — mở trang quản trị ở tab mới để đăng nhập lại, rồi bấm lưu lần nữa.',
+    );
   } finally {
     buttons.forEach((b) => (b.disabled = false));
   }
@@ -108,24 +111,4 @@ document.addEventListener('submit', (event) => {
     event.preventDefault();
     void submitAjax(form, submitter ?? null);
   }
-});
-
-document.addEventListener('click', (event) => {
-  const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-fill-password]');
-  if (!btn) return;
-  const input = document.getElementById(btn.dataset.fillPassword ?? '') as HTMLInputElement | null;
-  if (!input) return;
-  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
-  const chars: string[] = [];
-  while (chars.length < 12) {
-    for (const b of crypto.getRandomValues(new Uint8Array(16))) {
-      if (b < 248 && chars.length < 12) chars.push(alphabet[b % alphabet.length]!);
-    }
-  }
-  input.type = 'text';
-  input.value = [chars.slice(0, 4), chars.slice(4, 8), chars.slice(8)]
-    .map((g) => g.join(''))
-    .join('-');
-  input.focus();
-  input.select();
 });

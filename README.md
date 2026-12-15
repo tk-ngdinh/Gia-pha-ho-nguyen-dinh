@@ -36,14 +36,16 @@ ngẫu nhiên (lệnh tạo có trong file). Thiếu `.dev.vars` thì khi chạy
 
 ### Đăng nhập quản trị
 
-- Trang đăng nhập: `/dang-nhap`, trang quản trị: `/quan-tri`.
+- Trang quản trị: `/quan-tri`. Đăng nhập do **Cloudflare Access** lo (mã PIN gửi qua email), ứng
+  dụng không có mật khẩu. Cấu hình khi deploy: `docs/DEPLOY.md` mục "Cấu hình Cloudflare Access".
+- Ở local (`pnpm dev`) không có Access: biến `DEV_AUTH_EMAIL` trong `.dev.vars` giả lập người đã
+  đăng nhập (chỉ hoạt động khi không phải production). Để trống = khách.
 - `pnpm db:seed` tạo hai tài khoản **mẫu** (chỉ ở D1 local): `quan-tri@vi-du.test` (admin) và
-  `bien-tap@vi-du.test` (biên tập viên); mật khẩu ghi trong `scripts/seed/accounts.ts`.
-- Tạo quản trị viên thật: `pnpm create-admin` (hỏi tên, email, mật khẩu gõ ẩn). Thêm `-- --reset`
-  để đặt lại mật khẩu cho email đã có. Lên D1 thật (sau khi deploy):
-  `pnpm create-admin -- --remote --database-id <uuid>`.
-- Không có "quên mật khẩu" (không có dịch vụ email): quản trị viên đặt mật khẩu tạm ở mục Tài
-  khoản, người dùng buộc phải đổi ở lần đăng nhập kế tiếp.
+  `bien-tap@vi-du.test` (biên tập viên).
+- Cho một email quyền vào trang quản trị: `pnpm create-admin -- ten@example.com` (mặc định role
+  admin; thêm `--role editor`, `--name "Tên"`). Lên D1 thật:
+  `pnpm create-admin -- ten@example.com --remote --database-id <uuid>`. Sau khi có một admin, thêm
+  người khác ở mục **Tài khoản**.
 
 ### Dữ liệu mẫu và dữ liệu thật
 
@@ -78,12 +80,13 @@ Script dừng nếu không có file hoặc file còn lỗi; chỉ in số lượ
 | `pnpm db:import-private` | Nạp phả hệ thật từ `data/private/` vào D1 local          |
 | `pnpm test:e2e`     | Smoke test Playwright (cần dữ liệu hư cấu: `pnpm db:reset` trước) |
 | `pnpm perf:tree`    | Đo độ mượt phả đồ, CPU chậm 4x (xem `docs/DECISIONS.md`, M4)    |
-| `pnpm perf:login`   | Đo CPU request đăng nhập trong workerd (xem `docs/DECISIONS.md`, M6) |
-| `pnpm create-admin` | Tạo / đặt lại tài khoản quản trị viên                          |
+| `pnpm perf:admin`   | Đo CPU request quản trị (JWT Access) trong workerd (`docs/DECISIONS.md`) |
+| `pnpm create-admin` | Thêm email + vai trò vào bảng `users` (local / `--remote`)     |
 | `pnpm bundle-size`  | Báo kích thước bundle Worker so với giới hạn gói Free (3 MiB)  |
 
 Đổi schema: sửa `src/db/schema.ts` → `pnpm db:generate` → `pnpm db:migrate`.
 
 ## Deploy
 
-Chưa deploy. Hướng dẫn deploy từng bước lên Cloudflare Workers sẽ có ở Milestone 7.
+Chưa deploy. Hướng dẫn deploy từng bước lên Cloudflare Workers sẽ có ở Milestone 7. Phần cấu hình
+đăng nhập (Cloudflare Access) đã có trong [`docs/DEPLOY.md`](docs/DEPLOY.md).

@@ -1,5 +1,6 @@
-// Nhật ký thay đổi (audit_log): ai làm gì, lúc nào. Ghi cho mọi thêm/sửa/xoá, đăng nhập
-// thành công/thất bại, khoá/mở tài khoản. Không bao giờ ghi mật khẩu hay chuỗi băm.
+// Nhật ký thay đổi (audit_log): ai (email từ Cloudflare Access) làm gì, lúc nào. Ghi mọi
+// thêm/sửa/xoá, nhập/xuất, khoá/mở tài khoản, đổi vai trò, và lần bị từ chối vào trang quản trị
+// (email hợp lệ với Access nhưng chưa được cấp quyền / bị khoá).
 import type { Db } from '~/db/client';
 import { auditLog } from '~/db/schema';
 
@@ -11,18 +12,15 @@ export type AuditAction =
   | 'export'
   | 'upload'
   | 'reorder'
-  | 'login_success'
-  | 'login_failed'
-  | 'login_blocked'
-  | 'logout'
-  | 'password_change'
-  | 'password_reset'
+  | 'access_denied'
   | 'ban'
   | 'unban'
   | 'role_change';
 
 export interface AuditEntry {
   userId: string | null;
+  /** Email người thao tác (giữ lại kể cả khi tài khoản bị xoá) */
+  actorEmail?: string | null;
   entity: string;
   entityId?: string | null;
   action: AuditAction;
@@ -67,6 +65,7 @@ export function changedFields(
 export function auditInsert(db: Db, entry: AuditEntry) {
   return db.insert(auditLog).values({
     userId: entry.userId,
+    actorEmail: entry.actorEmail ?? null,
     entity: entry.entity,
     entityId: entry.entityId ?? null,
     action: entry.action,

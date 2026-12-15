@@ -2,88 +2,97 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
-## Milestone 6 — Đăng nhập + trang quản trị (15/12/2026)
+## Milestone 6 — Trang quản trị, đăng nhập bằng Cloudflare Access (15/12/2026)
 
-### Đo CPU đăng nhập (PBKDF2 100.000 vòng) — VƯỢT mức gói Free, cần chủ dự án quyết định
+### Đăng nhập: Cloudflare Access thay mật khẩu (chủ dự án chốt)
 
-Đo bằng `pnpm perf:login` trên bản `astro build --mode perf` chạy `pnpm preview` (workerd local),
-cộng CPU của tiến trình workerd trước/sau N request (đồng hồ trong Worker đứng yên khi tính toán
-nên không đo từ bên trong được). Hai lượt đo (N=40, N=60):
+Bản M6 đầu tiên (commit a052448) dùng Better Auth + mật khẩu PBKDF2-SHA256 100.000 vòng. Đo bằng
+cách cộng CPU tiến trình workerd: đăng nhập đúng **43–45 ms CPU** mỗi request, riêng PBKDF2 ~36–39
+ms — gấp ~4 lần mức 10 ms/request của gói Workers Free. Chủ dự án chọn bỏ hẳn mật khẩu, giao việc
+đăng nhập cho **Cloudflare Access** (mã PIN qua email). Đã gỡ: Better Auth, bảng phiên/tài khoản/
+xác minh, bảng đếm đăng nhập sai, băm mật khẩu, đặt lại/đổi mật khẩu, trang `/dang-nhap`.
 
-| Request                                               | CPU workerd / request |
-| ----------------------------------------------------- | --------------------- |
-| A. Đăng nhập đúng (PBKDF2 + khoá + tạo phiên + nhật ký) | 43,0 – 45,1 ms        |
-| B. Đăng nhập email sai dạng (không băm)                | 6,0 – 7,0 ms          |
-| A − B ≈ PBKDF2-SHA256 100.000 vòng                     | 35,9 – 39,1 ms        |
-| Tham chiếu: cùng phép băm trong Node, cùng máy         | 11,9 – 12,6 ms        |
+- `/quan-tri/*` và `/api/quan-tri/*` do Access đứng trước (cấu hình tay: `docs/DEPLOY.md`).
+  Middleware **không tin** Access một cách mù quáng: mỗi request kiểm tra JWT trong header
+  `Cf-Access-Jwt-Assertion` (`src/lib/auth/cf-access.ts`, Web Crypto thuần):
+  - chỉ `alg = RS256` (chặn `none`, `HS256`…), có `kid`; chữ ký RSASSA-PKCS1-v1_5 SHA-256 bằng khoá
+    lấy từ `https://<team domain>/cdn-cgi/access/certs`;
+  - `aud` (chuỗi hoặc mảng) chứa `CF_ACCESS_AUD`; `iss` = `https://<team domain>`; `exp`, `nbf`,
+    `iat` với độ lệch đồng hồ 60 giây; phải có claim `email` (token dịch vụ không có email bị từ
+    chối); token > 16 KB bị từ chối.
+  - Cache khoá JWKS trong bộ nhớ isolate 1 giờ; gặp `kid` lạ (Cloudflare xoay khoá) thì tải lại,
+    nhưng tối đa 1 lần / 30 giây để không bị lợi dụng gọi ra ngoài liên tục.
+- Thiếu/sai JWT → **401**, kể cả khi gọi thẳng `*.workers.dev` (không qua Access). Email hợp lệ
+  nhưng không có trong bảng `users` hoặc bị khoá → **403** + ghi nhật ký `access_denied` (người gọi
+  đã qua được Access nên không lo bị spam). Thiếu `CF_ACCESS_TEAM_DOMAIN`/`CF_ACCESS_AUD` ở
+  production → 500 "Chưa cấu hình đăng nhập" (đóng cửa, không mở cửa).
+- Bảng `users`: `email` (duy nhất, chữ thường), `name`, `role` (admin/editor), `banned`. Mỗi request
+  quản trị tra bảng này một lần, nên khoá / đổi vai trò có hiệu lực ngay. Migration
+  `0001_cloudflare_access` chép người dùng cũ (nếu có) sang `users`, chép email người thao tác vào
+  `audit_log.actor_email`, rồi xoá các bảng của Better Auth. Viết tay vì drizzle-kit sinh câu
+  `INSERT` sai cho cột mới; snapshot là trạng thái cuối (`pnpm db:generate` báo không có thay đổi).
+- Hai giá trị cấu hình khai báo `bindings.secret()` (không bí mật nhưng là thông tin riêng của tài
+  khoản — không ghi vào repo công khai).
+- **Dev local**: `DEV_AUTH_EMAIL` (trong `.dev.vars`) giả lập người đã đăng nhập; header
+  `X-Dev-Auth-Email` cho test e2e (giá trị không có "@" = khách). Hai cách này chỉ chạy khi
+  `import.meta.env.DEV` (hằng số lúc build → bị loại khỏi bản production); binding `DEV_AUTH_EMAIL`
+  cũng chỉ được khai báo khi `mode !== 'production'`. Có JWT thì JWT luôn được kiểm tra trước, kể cả
+  ở dev. Unit test: production bỏ qua cả hai. `.dev.vars` dùng team domain đuôi `.test` (không
+  phân giải được) nên JWT giả ở dev bị từ chối mà không gọi ra Internet.
+- `CF_ACCESS_CERTS_URL` (thay URL JWKS) chỉ tồn tại ở bản build không phải production, dùng cho
+  `pnpm perf:admin`.
+- Đăng xuất: link `/cdn-cgi/access/logout` (Access tự xử lý).
+- Ứng dụng không còn phiên riêng; thời hạn phiên do Access quyết định (Session duration). Hết
+  phiên, fetch của form bị Access chuyển sang trang đăng nhập (khác nguồn) nên thất bại; form báo
+  "mất mạng hoặc phiên đã hết", dữ liệu vẫn nằm trong ô để đăng nhập lại ở tab mới rồi lưu tiếp.
 
-Số A gồm cả D1 local (SQLite chạy trong workerd; trên Cloudflare thời gian D1 không tính vào CPU
-của Worker) nên là cận trên; nhưng riêng PBKDF2 (~36–39 ms) đã gấp ~4 lần mức **10 ms CPU mỗi
-request của gói Workers Free**. Đổi mật khẩu / tạo tài khoản / đặt lại mật khẩu cũng băm (đổi
-mật khẩu: kiểm tra mật khẩu cũ + băm mới = 2 lần). **Không tự giảm số vòng lặp** (theo yêu cầu).
-Cần chủ dự án chọn hướng trước khi deploy (M7), ví dụ: gói Workers Paid (CPU mặc định 30 s), hoặc
-thử trên Cloudflare thật xem có bị cắt không, hoặc thuật toán/thông số khác.
+### Đo CPU một request quản trị (sau khi đổi sang Access)
 
-### Xác thực
+`pnpm perf:admin`: bản `astro build --mode perf` chạy bằng `astro preview` (workerd local); script
+tự sinh khoá RSA, mở JWKS giả trên 127.0.0.1, ký JWT như Access cho tài khoản mẫu hư cấu, rồi cộng
+CPU tiến trình workerd trước/sau N request. Hai lượt (N=60, N=100):
 
-- Better Auth 1.7.30, chỉ gọi qua route server riêng (`/api/auth/dang-nhap`, `dang-xuat`,
-  `doi-mat-khau`) bằng `auth.api.*`; KHÔNG mount handler mặc định `/api/auth/*` (đóng sẵn đăng ký,
-  đổi email, v.v.). `disableSignUp`, không tự đăng nhập sau tạo tài khoản.
-- Cookie phiên: HttpOnly, SameSite=Lax, Secure + tiền tố `__Secure-` khi chạy https (production);
-  phiên 30 ngày, gia hạn khi hoạt động (`updateAge` 1 ngày) → hết hạn sau 30 ngày không hoạt động.
-  Tắt `cookieCache` để khoá tài khoản / đổi mật khẩu có hiệu lực ngay ở request kế tiếp.
-- Đổi mật khẩu: `revokeOtherSessions`; admin đặt lại mật khẩu hoặc khoá tài khoản: xoá mọi phiên
-  của người đó. Khoá dùng `banned` của plugin admin (chặn tạo phiên mới).
-- Mật khẩu 10–128 ký tự, khác email, khác mật khẩu cũ. Không có "quên mật khẩu": admin đặt mật
-  khẩu tạm (`must_change_password = 1`); middleware chỉ cho vào trang/API đổi mật khẩu và đăng
-  xuất cho tới khi đổi xong.
-- Bí mật `BETTER_AUTH_SECRET` (≥ 32 ký tự) đọc qua `resolveSecret` như `IP_HASH_SECRET`.
-- Schema Better Auth viết tay; `src/lib/auth/schema.test.ts` chạy CLI `auth generate` (gói `auth`
-  1.7.30 — `@better-auth/cli` đã dừng ở 1.4) với `auth.config.ts` rồi so bảng/cột/kiểu/khoá. Khác
-  biệt cho phép (đã liệt kê trong test): `user.role`, `user.banned` NOT NULL chặt hơn bản sinh ra;
-  tên index khác (chỉ so cột).
+| Request                                                        | CPU workerd / request |
+| -------------------------------------------------------------- | --------------------- |
+| Tham chiếu: trang chủ công khai `/`                            | 5,0 – 5,2 ms          |
+| API quản trị, không có JWT → 401                               | 3,6 ms                |
+| API quản trị, JWT sai chữ ký → 401 (vẫn chạy RSA verify)       | 3,4 – 4,1 ms          |
+| API quản trị, JWT hợp lệ (verify + tra `users` + tìm thành viên) | 4,7 – 6,6 ms        |
+| Trang `/quan-tri`, JWT hợp lệ (verify + tra `users` + 7 truy vấn) | 6,4 – 6,5 ms       |
 
-### Chống dò mật khẩu
-
-- Bảng `login_failures` trong D1 (bộ nhớ của Worker không dùng chung giữa các isolate). Mỗi lần sai
-  ghi 2 dòng: khoá theo email và theo IP, cả hai là HMAC-SHA256 với `IP_HASH_SECRET` (mục đích
-  khác nhau: `dang-nhap-email`, `dang-nhap-ip`) — không lưu email/IP thô.
-- 5 lần sai trong 15 phút → khoá 15 phút tính từ lần sai thứ 5 (theo email HOẶC theo IP). Khi bị
-  khoá không kiểm tra mật khẩu (kể cả đúng). Đăng nhập đúng xoá bộ đếm theo email (không xoá theo
-  IP). Dòng cũ hơn 1 ngày tự xoá khi ghi lần sai mới.
-- Thông báo lỗi giống hệt nhau cho sai email / sai mật khẩu (`Email hoặc mật khẩu không đúng.`).
-  Tài khoản bị khoá chỉ được báo "đã bị khoá" khi mật khẩu đúng (Better Auth kiểm tra sau mật khẩu).
-- Lưu ý: khoá theo IP ở ngưỡng 5 có thể chặn nhầm nhiều người chung một IP (mạng di động, CGNAT)
-  trong 15 phút — chấp nhận vì số người quản trị rất ít.
-- IP lấy từ `CF-Connecting-IP` (Cloudflare tự ghi đè header này ở production; local thì test tự
-  đặt để mô phỏng nhiều IP).
+Kiểm tra chữ ký RSA-2048 chỉ tốn cỡ 1 ms hoặc ít hơn (nằm trong sai số đo); JWKS chỉ tải 1 lần cả
+phiên đo. Số trên gồm cả D1 local (SQLite chạy trong workerd; trên Cloudflare thời gian D1 không
+tính vào CPU của Worker) nên là cận trên — đều dưới mức 10 ms của gói Free (so với 43–45 ms của
+đăng nhập PBKDF2 trước đây).
 
 ### CSRF và phân quyền
 
 - Bật `security.checkOrigin` của Astro VÀ middleware tự kiểm tra mọi POST/PUT/PATCH/DELETE: Origin
   phải trùng origin của site; không có Origin thì chỉ chấp nhận `Sec-Fetch-Site: same-origin`.
-  Request ghi không có cả hai (curl, script) bị từ chối 403.
+  Request ghi không có cả hai (curl, script) bị từ chối 403. (Access dùng cookie
+  `CF_Authorization` SameSite=Lax; kiểm tra Origin vẫn cần.)
 - Phân quyền ở SERVER, hai lớp: middleware theo đường dẫn (đã chuẩn hoá hoa/thường, `//`, mã hoá
   %, dấu `/` cuối) và bộ điều phối `/api/quan-tri/[...path]` theo bảng `ADMIN_ROUTES` (phương
   thức + vai trò cho từng route). Kiểu `Record<AdminRouteKey, AdminHandler>` buộc route nào cũng có
-  handler. Test e2e duyệt cả bảng: chưa đăng nhập → 401 mọi route; biên tập viên gọi API tài khoản
-  → 403.
-- Admin không tự khoá / tự hạ quyền mình và không khoá/hạ quyền admin cuối cùng còn hoạt động.
+  handler. Test e2e duyệt cả bảng: chưa đăng nhập → 401 mọi route; JWT giả → 401; email lạ → 403;
+  biên tập viên gọi API tài khoản → 403.
+- Admin không tự khoá / tự đổi vai trò mình và không khoá/hạ quyền admin cuối cùng còn hoạt động.
 
 ### Thông tin riêng tư
 
-- Ghi chú nội bộ chỉ hiện trong trang quản trị (test e2e trên mọi trang công khai).
-- Theo yêu cầu M6, điện thoại/địa chỉ **chỉ người đã đăng nhập thấy** (thay quy tắc cũ của SPEC
-  5.3 "hiện khi show_contact"). Trang công khai chỉ đọc phiên khi trình duyệt có cookie phiên (khách
-  không tốn truy vấn D1); bản có liên lạc trả `Cache-Control: private, no-store`. `show_contact`
-  giờ chỉ quyết định hiện ngày sinh đầy đủ của người còn sống.
+- Ghi chú nội bộ chỉ hiện trong trang quản trị (test e2e trên mọi trang công khai, kể cả khi người
+  xem đã đăng nhập).
+- `show_contact`: giữ quy tắc của SPEC 5.3 — bật thì điện thoại, địa chỉ (và ngày sinh đầy đủ của
+  người còn sống) hiện công khai; tắt thì không gửi xuống trình duyệt. (Bản M6 đầu từng đổi thành
+  "chỉ người đã đăng nhập thấy"; đã trả lại theo yêu cầu chủ dự án.) Trang công khai không đọc danh
+  tính nên không tốn truy vấn xác thực.
 
 ### Nhật ký (audit_log)
 
 - Ghi mọi thêm/sửa/xoá (kèm các trường đổi `{trường: [cũ, mới]}` hoặc bản chụp khi xoá), nhập/xuất
-  CSV, sao lưu, đăng nhập thành công / sai / bị chặn, đăng xuất, đổi/đặt lại mật khẩu, khoá/mở
-  khoá, đổi vai trò. Bỏ trường mật khẩu/token, cắt chuỗi dài. Đăng nhập sai ghi email đã gõ (để
-  phát hiện dò mật khẩu) — chỉ admin/biên tập viên xem được.
+  CSV, sao lưu, thêm tài khoản, khoá/mở khoá, đổi vai trò, và lần bị từ chối vào trang quản trị.
+  Người thao tác lưu bằng **email** (`actor_email`, Access xác nhận) cạnh `user_id`, nên vẫn đọc
+  được khi tài khoản đã đổi. Bỏ trường mật khẩu/token, cắt chuỗi dài.
 
 ### Nhập CSV, sao lưu
 
@@ -96,7 +105,7 @@ thử trên Cloudflare thật xem có bị cắt không, hoặc thuật toán/th
 - Chèn hàng loạt bằng `INSERT … SELECT json_extract(value, …) FROM json_each(?)`: mỗi câu lệnh một
   tham số JSON (≤ 400 KB) → không vướng giới hạn 100 tham số/câu và ~50 truy vấn/request của gói
   Free. Script `db:seed`/`db:import-private` dùng chung hàm này (`src/db/write.ts`).
-- Bản sao lưu không chứa chuỗi băm mật khẩu, phiên, mã IP băm; nhật ký tối đa 5.000 dòng mới nhất.
+- Bản sao lưu không chứa mã IP băm (không có mật khẩu nào để lộ); nhật ký tối đa 5.000 dòng mới nhất.
 
 ### Ảnh tải lên
 
@@ -115,8 +124,9 @@ thử trên Cloudflare thật xem có bị cắt không, hoặc thuật toán/th
   hydrate sẽ mất thao tác (đã gặp khi thử ô ngày âm/dương).
 - Cảnh báo (đời con ≠ đời cha + 1, ngày giỗ khác ngày mất) trả 409 kèm nút "Vẫn lưu"; vòng lặp tổ
   tiên là lỗi chặn hẳn.
-- `pnpm create-admin` cần terminal thật (nhập mật khẩu ẩn); `--remote` ghi qua `cf d1 query`
-  (chưa chạy với Cloudflare thật).
+- `pnpm create-admin -- <email> [--role editor] [--name …] [--remote --database-id <uuid>]`: thêm
+  hoặc cập nhật (vai trò + mở khoá) một email trong bảng `users`; thiếu email thì hỏi trong
+  terminal. `--remote` ghi qua `cf d1 query --batch` (chưa chạy với Cloudflare thật).
 
 ## Milestone 5 — Văn thơ, Thư viện ảnh, Sự kiện, Bài viết, Trang chủ (15/12/2026)
 

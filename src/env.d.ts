@@ -6,7 +6,11 @@ declare namespace Cloudflare {
     DB: D1Database;
     MEDIA: R2Bucket;
     IP_HASH_SECRET?: string;
-    BETTER_AUTH_SECRET?: string;
+    CF_ACCESS_TEAM_DOMAIN?: string;
+    CF_ACCESS_AUD?: string;
+    /** Chỉ có ở bản không phải production */
+    DEV_AUTH_EMAIL?: string;
+    CF_ACCESS_CERTS_URL?: string;
   }
 }
 
@@ -16,11 +20,9 @@ interface Env extends Cloudflare.Env {}
 
 declare namespace App {
   interface Locals {
-    /** Người đăng nhập (chỉ có ở /quan-tri, /api/quan-tri, /dang-nhap, /api/auth) */
+    /** Người quản trị (chỉ có ở /quan-tri/*, /api/quan-tri/*): xác thực qua Cloudflare Access */
     // File khai báo toàn cục: không dùng `import type` ở đầu file (sẽ biến thành module)
     // eslint-disable-next-line @typescript-eslint/consistent-type-imports
-    user: import('./lib/auth/auth.server').SessionUser | null;
-    // eslint-disable-next-line @typescript-eslint/consistent-type-imports
-    session: import('./lib/auth/auth.server').SessionData['session'] | null;
+    user: import('./db/schema').User | null;
   }
 }

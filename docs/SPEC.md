@@ -53,7 +53,7 @@ Hiện **chưa có dữ liệu thật** → mọi trang phải đẹp cả khi t
 | Ngôn ngữ | **TypeScript** strict |
 | Database | **Cloudflare D1** (SQLite) qua **Drizzle ORM** + drizzle-kit migrations |
 | Lưu ảnh | **Cloudflare R2** (binding), phục vụ ảnh qua route của Worker có cache header dài |
-| Xác thực | **Better Auth** (email + mật khẩu) với Drizzle adapter trên D1. **Không có đăng ký công khai** — chỉ admin tạo tài khoản. Băm mật khẩu bằng **PBKDF2-SHA256 qua Web Crypto, 100.000 vòng** (mức tối đa Workers hỗ trợ), thay scrypt mặc định (vượt giới hạn CPU gói miễn phí). Chuỗi lưu dạng `pbkdf2-sha256$100000$<salt>$<hash>` (base64) để nâng cấp sau. Hàm `hashPassword`/`verifyPassword` đặt chung một module dùng được cả trong Worker và script Node `create-admin`; có unit test hash tạo trên Node verify được bằng code Worker |
+| Xác thực | **Cloudflare Access** (Zero Trust, đăng nhập bằng mã PIN gửi qua email) bảo vệ `/quan-tri/*` và `/api/quan-tri/*`. Không có mật khẩu trong ứng dụng. Middleware kiểm tra JWT `Cf-Access-Jwt-Assertion` (chữ ký RS256 bằng JWKS của team domain, `aud`, `iss`, `exp`); thiếu/sai → 401, kể cả khi gọi thẳng `*.workers.dev`. Email phải có trong bảng `users` (không có hoặc bị khoá → 403). Cấu hình `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`. Dev local giả lập bằng `DEV_AUTH_EMAIL` (chỉ khi không phải production). *(Chủ dự án đổi từ Better Auth + PBKDF2 sang Access ở M6 vì CPU đăng nhập vượt gói Free — xem DECISIONS.md.)* |
 | Vẽ phả đồ | **Ưu tiên tự viết** bằng `d3-hierarchy` + `d3-zoom`. Chỉ thử `family-chart` tối đa nửa ngày ở M4; không đáp ứng nhiều vợ/chồng thì bỏ. Ghi lý do vào `docs/DECISIONS.md` |
 | Lightbox ảnh | PhotoSwipe |
 | Soạn bài viết | Markdown (textarea + xem trước), render bằng thư viện markdown có sanitize |
@@ -107,7 +107,7 @@ Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên
 - Mặc định: khẩu hiệu "Nhân sinh do tổ – Uống nước nhớ nguồn"; câu đối "Mộc xuất thiên chi do hữu bản (木出千枝由有本) / Thủy lưu vạn phái tố tòng nguyên (水流萬派溯從源)".
 - Ảnh banner: ở local, `pnpm db:import-private` nạp `data/private/bia_nha_tho_ho.webp` vào R2 local; ở production admin tải lên R2 (M6). Ảnh có thể chụp ngược sáng → hero phủ gradient tối từ dưới lên để chữ trắng đạt tương phản AA.
 
-**Bảng của Better Auth** + cột `role` trên user: `admin` (toàn quyền, quản lý tài khoản), `editor` (sửa nội dung, không quản lý tài khoản).
+**`users`**: `email` (duy nhất, đúng email Access xác nhận), `name`, `role`: `admin` (toàn quyền, quản lý tài khoản), `editor` (sửa nội dung, không quản lý tài khoản), `banned`. Không lưu mật khẩu, không có phiên.
 
 **audit_log** — ai sửa gì, lúc nào (`user_id`, `entity`, `entity_id`, `action`, `diff` JSON). Gia phả cần truy vết thay đổi.
 
@@ -164,7 +164,7 @@ Ba chế độ xem, chuyển bằng tab:
 ## 6. Trang quản trị `/quan-tri`
 
 - Đăng nhập `/dang-nhap`. Mọi route `/quan-tri/*` và API ghi dữ liệu kiểm tra session + role ở server (middleware Astro).
-- **Tài khoản đầu tiên**: script `pnpm create-admin` (hỏi email, mật khẩu qua prompt, tạo user role `admin`) — chạy được với D1 local và remote.
+- **Tài khoản đầu tiên**: `pnpm create-admin -- <email>` (thêm email + role `admin` vào bảng `users`; `--role editor`, `--name`) — chạy được với D1 local và `--remote --database-id <uuid>`. Email cũng phải nằm trong policy của ứng dụng Cloudflare Access (docs/DEPLOY.md).
 - **Thành viên**: bảng có tìm kiếm/lọc theo đời; form thêm/sửa với ô chọn cha, mẹ, vợ/chồng dạng tìm kiếm (combobox); nhập ngày theo dương **hoặc** âm, hệ thống tự quy đổi và hiển thị ngày còn lại để xác nhận; tải ảnh chân dung. Chặn vòng lặp (một người không thể là tổ tiên của chính mình) và cảnh báo khi đời của con ≠ đời cha + 1.
 - **Nhập từ CSV**: tải file CSV theo mẫu (có nút tải mẫu), xem trước, báo lỗi theo dòng, rồi mới ghi. Cột mẫu: `ma, ho_ten, ten_huy, ten_tu, gioi_tinh, doi, chi_phai, ma_cha, ma_me, ma_vo_chong, thu_tu_vo_chong, thu_tu_con, nam_sinh, ngay_sinh, ngay_mat, ngay_mat_am, gio_am_thang, gio_am_ngay, con_song, noi_an_tang, tieu_su`. `ma` là mã tạm trong file để nối quan hệ; nhiều vợ/chồng ngăn cách bằng `;`.
   - Cột tuỳ chọn: `ghi_chu_noi_bo` → `persons.internal_note`; `quan_he_cha`, `quan_he_me` (`ruột` | `nuôi` | `riêng`, trống = ruột) → `father_relation`, `mother_relation`.
@@ -179,7 +179,7 @@ Ba chế độ xem, chuyển bằng tab:
 - **Route `/media/<key>`**: mọi phản hồi (200, 304, 404) đều có `X-Content-Type-Options: nosniff` và CSP chặt `default-src 'none'; style-src 'unsafe-inline'; sandbox`.
 - **Tin nhắn liên hệ**: danh sách, đánh dấu đã đọc.
 - **Cài đặt chung**: các key trong `site_settings`.
-- **Tài khoản** (chỉ admin): tạo/khoá tài khoản, đặt lại mật khẩu, đổi role.
+- **Tài khoản** (chỉ admin): thêm email, khoá/mở khoá, đổi role (không có mật khẩu để đặt lại).
 - **Nhật ký thay đổi**: xem `audit_log`.
 - Form liên hệ công khai có chống spam đơn giản (honeypot + giới hạn tần suất theo IP).
 

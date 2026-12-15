@@ -7,11 +7,8 @@ export const FLASH_OK = {
   'da-xoa': 'Đã xoá.',
   'da-nhap': 'Đã nhập dữ liệu.',
   'da-tai-len': 'Đã tải ảnh lên.',
-  'da-doi-mat-khau': 'Đã đổi mật khẩu. Các phiên đăng nhập cũ đã bị huỷ.',
-  'da-dang-xuat': 'Đã đăng xuất.',
-  'da-khoa': 'Đã khoá tài khoản và huỷ mọi phiên đăng nhập của tài khoản đó.',
+  'da-khoa': 'Đã khoá: người này không vào được trang quản trị nữa (có hiệu lực ngay).',
   'da-mo-khoa': 'Đã mở khoá tài khoản.',
-  'da-dat-lai': 'Đã đặt mật khẩu tạm. Người dùng phải đổi mật khẩu ở lần đăng nhập kế tiếp.',
   'da-doi-vai-tro': 'Đã đổi vai trò.',
 } as const;
 

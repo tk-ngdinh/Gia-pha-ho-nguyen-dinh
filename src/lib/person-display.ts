@@ -44,12 +44,8 @@ export type PublicPerson = Omit<
   birthLunarLeap: boolean;
 };
 
-/**
- * Bản sao an toàn để gửi ra trang công khai. Ghi chú nội bộ KHÔNG BAO GIỜ ra ngoài; điện thoại,
- * địa chỉ chỉ hiện cho người đã đăng nhập (`viewerLoggedIn`), khách vãng lai không bao giờ thấy.
- * `show_contact` (người còn sống đồng ý) chỉ còn quyết định hiện ngày sinh đầy đủ.
- */
-export function toPublicPerson(p: Person, { viewerLoggedIn = false } = {}): PublicPerson {
+/** Bản sao an toàn để gửi ra trang công khai. */
+export function toPublicPerson(p: Person): PublicPerson {
   const { internalNote: _internalNote, ...rest } = p;
   const revealFull = p.isLiving !== true || p.showContact;
   return {
@@ -57,7 +53,7 @@ export function toPublicPerson(p: Person, { viewerLoggedIn = false } = {}): Publ
     birthDateSolar: publicBirthDate(p),
     birthDateLunar: revealFull ? p.birthDateLunar : null,
     birthLunarLeap: revealFull ? p.birthLunarLeap : false,
-    phone: viewerLoggedIn ? p.phone : null,
-    address: viewerLoggedIn ? p.address : null,
+    phone: p.showContact ? p.phone : null,
+    address: p.showContact ? p.address : null,
   };
 }

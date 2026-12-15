@@ -115,6 +115,7 @@ const commit: AdminHandler = async (ctx) => {
     ...statements,
     auditInsert(ctx.db, {
       userId: ctx.user.id,
+      actorEmail: ctx.user.email,
       entity: 'person',
       action: 'import',
       diff: { file: csv.name, replaced: existing, ...summary(result), backup },

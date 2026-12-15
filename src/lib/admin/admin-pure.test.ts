@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { sanitizeDiff, changedFields } from '~/lib/audit.server';
 import { routeAccess } from '~/lib/auth/access';
-import { checkNewPassword, randomTempPassword } from '~/lib/auth/password-policy';
 import { imageSize } from '~/lib/image-upload';
 
 import { describeAudit } from './audit-view';
-import { ADMIN_ROUTES, OTHER_AUTH_WRITE_ROUTES } from './route-table';
+import { ADMIN_ROUTES } from './route-table';
 
 describe('bảng route quản trị khớp quy tắc đường dẫn của middleware', () => {
   it('route role admin ⇔ middleware yêu cầu admin; còn lại ít nhất phải đăng nhập', () => {
@@ -14,7 +13,6 @@ describe('bảng route quản trị khớp quy tắc đường dẫn của middl
       const access = routeAccess(`/api/quan-tri/${key}`);
       expect(access, key).toBe(spec.role === 'admin' ? 'admin' : 'user');
     }
-    for (const path of OTHER_AUTH_WRITE_ROUTES) expect(routeAccess(path), path).toBe('user');
   });
 
   it('biến thể đường dẫn (hoa/thường, gạch chéo thừa, mã hoá) không lách được', () => {
@@ -47,45 +45,29 @@ describe('nhật ký', () => {
     });
   });
 
-  it('diễn giải dòng nhật ký', () => {
-    const row = {
-      id: '1',
-      userId: null,
-      entity: 'auth',
-      entityId: null,
-      action: 'login_failed',
-      diff: '{"email":"a@vi-du.test"}',
-      createdAt: new Date(Date.UTC(2026, 0, 1, 1, 2)),
-      updatedAt: new Date(),
-    };
-    expect(describeAudit(row, null)).toBe(
-      '08:02 01/01/2026 · Không rõ: đăng nhập SAI "a@vi-du.test"',
-    );
-  });
-});
-
-describe('chính sách mật khẩu', () => {
-  it('tối thiểu 10 ký tự, nhập lại khớp, khác email và mật khẩu cũ', () => {
-    expect(checkNewPassword('123456789', null)).toContain('10');
-    expect(checkNewPassword('1234567890', null)).toBeNull();
-    expect(checkNewPassword('          ', null)).toContain('dấu cách');
-    expect(checkNewPassword('mat-khau-moi-1', 'mat-khau-moi-2')).toContain('không giống');
-    expect(checkNewPassword('ai@vi-du.test', null, { email: 'AI@vi-du.test' })).toContain('email');
-    expect(checkNewPassword('mat-khau-cu-123', null, { current: 'mat-khau-cu-123' })).toContain(
-      'khác',
-    );
-    expect(checkNewPassword('x'.repeat(129), null)).toContain('128');
-  });
-
-  it('mật khẩu tạm ngẫu nhiên: 3 nhóm 4 ký tự dễ đọc, không lặp', () => {
-    const seen = new Set<string>();
-    for (let i = 0; i < 200; i++) {
-      const p = randomTempPassword();
-      expect(p).toMatch(/^[a-hjkmnp-z2-9]{4}-[a-hjkmnp-z2-9]{4}-[a-hjkmnp-z2-9]{4}$/);
-      expect(checkNewPassword(p, null)).toBeNull();
-      seen.add(p);
-    }
-    expect(seen.size).toBe(200);
+  it('diễn giải dòng nhật ký: người thao tác hiện bằng email', () => {
+    const base = { createdAt: new Date(Date.UTC(2026, 0, 1, 1, 2)) };
+    expect(
+      describeAudit({
+        ...base,
+        actorEmail: 'bien-tap@vi-du.test',
+        entity: 'person',
+        action: 'update',
+        diff: '{"fullName":["A","B"]}',
+      }),
+    ).toMatch(/^08:02 01\/01\/2026 · bien-tap@vi-du\.test: sửa thành viên/);
+    expect(
+      describeAudit({
+        ...base,
+        actorEmail: 'la@vi-du.test',
+        entity: 'auth',
+        action: 'access_denied',
+        diff: '{"path":"/quan-tri"}',
+      }),
+    ).toContain('la@vi-du.test: bị từ chối vào');
+    expect(
+      describeAudit({ ...base, actorEmail: null, entity: 'post', action: 'delete', diff: null }),
+    ).toBe('08:02 01/01/2026 · Không rõ: xoá bài viết');
   });
 });
 

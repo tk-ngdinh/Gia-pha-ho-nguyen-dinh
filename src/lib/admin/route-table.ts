@@ -52,7 +52,6 @@ export const ADMIN_ROUTES = {
   'tai-khoan/tao': { method: 'POST', role: 'admin', label: 'Tạo tài khoản' },
   'tai-khoan/khoa': { method: 'POST', role: 'admin', label: 'Khoá tài khoản' },
   'tai-khoan/mo-khoa': { method: 'POST', role: 'admin', label: 'Mở khoá tài khoản' },
-  'tai-khoan/dat-lai-mat-khau': { method: 'POST', role: 'admin', label: 'Đặt mật khẩu tạm' },
   'tai-khoan/doi-vai-tro': { method: 'POST', role: 'admin', label: 'Đổi vai trò' },
 } as const satisfies Record<string, AdminRouteSpec>;
 
@@ -60,6 +59,3 @@ export type AdminRouteKey = keyof typeof ADMIN_ROUTES;
 
 export const isAdminRouteKey = (key: string): key is AdminRouteKey =>
   Object.prototype.hasOwnProperty.call(ADMIN_ROUTES, key);
-
-/** Route ghi khác ngoài /api/quan-tri (cũng phải 401 khi chưa đăng nhập) */
-export const OTHER_AUTH_WRITE_ROUTES = ['/api/auth/doi-mat-khau', '/api/auth/dang-xuat'] as const;

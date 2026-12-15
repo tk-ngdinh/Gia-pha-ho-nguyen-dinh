@@ -2,16 +2,7 @@
 import { count, desc, eq } from 'drizzle-orm';
 
 import { getDb } from '~/db/client';
-import {
-  albums,
-  auditLog,
-  contactMessages,
-  persons,
-  photos,
-  poems,
-  posts,
-  user,
-} from '~/db/schema';
+import { albums, auditLog, contactMessages, persons, photos, poems, posts } from '~/db/schema';
 import AdminLayout from '~/layouts/AdminLayout.astro';
 import { describeAudit } from '~/lib/admin/audit-view';
 
@@ -23,12 +14,7 @@ const [[p], [po], [ps], [al], [ph], [unread], recent] = await db.batch([
   db.select({ n: count() }).from(albums),
   db.select({ n: count() }).from(photos),
   db.select({ n: count() }).from(contactMessages).where(eq(contactMessages.isRead, false)),
-  db
-    .select({ a: auditLog, name: user.name })
-    .from(auditLog)
-    .leftJoin(user, eq(user.id, auditLog.userId))
-    .orderBy(desc(auditLog.createdAt))
-    .limit(8),
+  db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(8),
 ]);
 const stats = [
   { label: 'Thành viên', n: p?.n ?? 0, href: '/quan-tri/thanh-vien' },
@@ -80,8 +66,8 @@ const stats = [
       <p>Chưa có thay đổi nào.</p>
     ) : (
       <ul class="card divide-y divide-gold/30">
-        {recent.map(({ a, name }) => (
-          <li class="px-4 py-3">{describeAudit(a, name)}</li>
+        {recent.map((a) => (
+          <li class="px-4 py-3">{describeAudit(a)}</li>
         ))}
       </ul>
     )}

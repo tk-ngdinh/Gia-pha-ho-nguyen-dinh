@@ -1,19 +1,7 @@
 // pnpm db:seed — nạp dữ liệu mẫu HƯ CẤU vào D1/R2 local. Chạy lại nhiều lần được:
 // xoá và ghi lại thành viên, văn thơ, album, ảnh mẫu, bài viết, sự kiện; cập nhật site_settings
 // (giữ nguyên banner). Dữ liệu thật: dùng `pnpm db:import-private` sau lệnh này.
-import { inArray } from 'drizzle-orm';
-
-import {
-  account,
-  albums,
-  events,
-  loginFailures,
-  photos,
-  poems,
-  posts,
-  user,
-} from '../src/db/schema';
-import { hashPassword } from '../src/lib/password';
+import { albums, events, photos, poems, posts, users } from '../src/db/schema';
 import { formatCsvIssue, validatePersonCsv } from '../src/lib/person-csv';
 import { toSiteSettingRows } from '../src/lib/site-settings';
 import { openLocalDb } from './lib/local-d1';
@@ -150,26 +138,20 @@ try {
     ...SEED_EVENTS.map((e) => db.insert(events).values({ ...e, status: 'published' })),
   ]);
 
-  // Tài khoản mẫu (xoá rồi tạo lại để mật khẩu/vai trò luôn đúng như trong scripts/seed/accounts.ts)
-  const emails = SEED_ACCOUNTS.map((a) => a.email);
-  await db.delete(user).where(inArray(user.email, emails)); // phiên + account xoá theo (CASCADE)
-  await db.delete(loginFailures);
+  // Tài khoản mẫu: chỉ email + vai trò (đăng nhập do Cloudflare Access lo; local giả lập bằng
+  // DEV_AUTH_EMAIL). Ghi đè vai trò/trạng thái cho đúng scripts/seed/accounts.ts.
   for (const a of SEED_ACCOUNTS) {
-    const id = crypto.randomUUID();
     await db
-      .insert(user)
-      .values({ id, name: a.name, email: a.email, emailVerified: true, role: a.role });
-    await db.insert(account).values({
-      id: crypto.randomUUID(),
-      accountId: id,
-      providerId: 'credential',
-      userId: id,
-      password: await hashPassword(a.password),
-    });
+      .insert(users)
+      .values({ id: crypto.randomUUID(), email: a.email, name: a.name, role: a.role })
+      .onConflictDoUpdate({
+        target: users.email,
+        set: { name: a.name, role: a.role, banned: false, updatedAt: new Date() },
+      });
   }
 
   console.log(
-    `Tài khoản mẫu: ${SEED_ACCOUNTS.map((a) => `${a.email} (${a.role})`).join(', ')} — mật khẩu trong scripts/seed/accounts.ts.`,
+    `Tài khoản mẫu: ${SEED_ACCOUNTS.map((a) => `${a.email} (${a.role})`).join(', ')} — dùng với DEV_AUTH_EMAIL trong .dev.vars.`,
   );
   console.log(
     `Đã nạp dữ liệu mẫu: ${personRows.length} thành viên, ${marriages.length} hôn nhân, ` +

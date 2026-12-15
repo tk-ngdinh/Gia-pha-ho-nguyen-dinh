@@ -28,7 +28,6 @@ const NAV: { href: string; label: string; key: string; adminOnly?: boolean }[] =
   { href: '/quan-tri/tai-khoan', label: 'Tài khoản', key: 'tai-khoan', adminOnly: true },
   { href: '/quan-tri/nhat-ky', label: 'Nhật ký', key: 'nhat-ky' },
 ];
-const mustChange = Boolean(me?.mustChangePassword);
 ---
 
 <!doctype html>
@@ -54,20 +53,19 @@ const mustChange = Boolean(me?.mustChangePassword);
         {me && (
           <div class="ml-auto flex items-center gap-3">
             <span class="text-paper/90">
-              {me.name} ({me.role === 'admin' ? 'quản trị viên' : 'biên tập viên'})
+              {me.email} ({me.role === 'admin' ? 'quản trị viên' : 'biên tập viên'})
             </span>
-            <a href="/quan-tri/doi-mat-khau" class="text-paper/90 underline underline-offset-4">
-              Đổi mật khẩu
+            {/* Đăng xuất khỏi Cloudflare Access (xoá phiên Access trên tên miền này) */}
+            <a
+              href="/cdn-cgi/access/logout"
+              class="btn min-h-11 border-2 border-paper/60 text-paper no-underline"
+            >
+              Đăng xuất
             </a>
-            <form method="post" action="/api/auth/dang-xuat">
-              <button type="submit" class="btn min-h-11 border-2 border-paper/60 text-paper">
-                Đăng xuất
-              </button>
-            </form>
           </div>
         )}
       </div>
-      {!mustChange && (
+      {me && (
         <nav aria-label="Mục quản trị" class="border-t border-paper/20">
           <ul class="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2 py-1">
             {NAV.filter((n) => !n.adminOnly || isAdmin).map((n) => (

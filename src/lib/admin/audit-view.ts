@@ -14,7 +14,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   contact_message: 'tin nhắn',
   site_settings: 'cài đặt',
   user: 'tài khoản',
-  auth: 'đăng nhập',
+  auth: 'trang quản trị',
   database: 'cơ sở dữ liệu',
 };
 
@@ -26,12 +26,7 @@ export const ACTION_LABELS: Record<string, string> = {
   export: 'xuất / sao lưu',
   reorder: 'sắp xếp',
   upload: 'tải ảnh',
-  login_success: 'đăng nhập thành công',
-  login_failed: 'đăng nhập SAI',
-  login_blocked: 'đăng nhập bị chặn (tạm khoá)',
-  logout: 'đăng xuất',
-  password_change: 'đổi mật khẩu',
-  password_reset: 'đặt lại mật khẩu',
+  access_denied: 'bị từ chối vào (email chưa được cấp quyền hoặc đã bị khoá)',
   ban: 'khoá tài khoản',
   unban: 'mở khoá tài khoản',
   role_change: 'đổi vai trò',
@@ -69,8 +64,11 @@ export function parseDiff(row: Pick<AuditRow, 'diff'>): Record<string, unknown> 
   }
 }
 
-export function describeAudit(row: AuditRow, userName: string | null): string {
-  const who = userName ?? 'Không rõ';
+/** Người thao tác hiện bằng email (Cloudflare Access xác nhận), lưu sẵn trong dòng nhật ký. */
+export function describeAudit(
+  row: Pick<AuditRow, 'actorEmail' | 'action' | 'entity' | 'diff' | 'createdAt'>,
+): string {
+  const who = row.actorEmail ?? 'Không rõ';
   const action = ACTION_LABELS[row.action] ?? row.action;
   const entity = ENTITY_LABELS[row.entity] ?? row.entity;
   const what = subject(parseDiff(row));

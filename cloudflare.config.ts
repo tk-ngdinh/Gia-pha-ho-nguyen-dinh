@@ -22,7 +22,15 @@ export default defineConfig((ctx) => ({
       MEDIA: bindings.r2({ name: 'gia-pha-media' }),
       // Secret: local đọc từ .dev.vars, production đặt bằng `wrangler secret put`
       IP_HASH_SECRET: bindings.secret(),
-      BETTER_AUTH_SECRET: bindings.secret(),
+      // Cloudflare Access (xem docs/DEPLOY.md): team domain + Application Audience (AUD) Tag.
+      // Không thật sự bí mật nhưng là thông tin riêng của tài khoản → không ghi vào repo công khai.
+      CF_ACCESS_TEAM_DOMAIN: bindings.secret(),
+      CF_ACCESS_AUD: bindings.secret(),
+      // CHỈ khi không phải production: giả lập người đăng nhập (dev) và JWKS local (đo hiệu năng).
+      // Bản build production không có hai binding này; code cũng chặn thêm một lớp.
+      ...(ctx.mode === 'production'
+        ? {}
+        : { DEV_AUTH_EMAIL: bindings.secret(), CF_ACCESS_CERTS_URL: bindings.secret() }),
     },
   },
 }));

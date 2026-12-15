@@ -46,89 +46,18 @@ const updatedAt = () =>
 const timestamps = () => ({ createdAt: createdAt(), updatedAt: updatedAt() });
 
 // =====================================================================
-// Better Auth (bảng lõi + cột của plugin admin: role, banned…)
-// Tên thuộc tính phải khớp tên trường Better Auth mong đợi.
+// Người quản trị. Đăng nhập do Cloudflare Access lo (mã PIN qua email); bảng này chỉ quyết định
+// email nào được vào và với vai trò gì. Không lưu mật khẩu, không có phiên.
 // =====================================================================
-export const user = sqliteTable('user', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
+export const users = sqliteTable('users', {
+  id: id(),
+  /** Email (chữ thường) đúng như Cloudflare Access xác nhận */
   email: text('email').notNull().unique(),
-  emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
-  image: text('image'),
+  name: text('name'),
   role: text('role', { enum: USER_ROLES }).notNull().default('editor'),
   banned: integer('banned', { mode: 'boolean' }).notNull().default(false),
-  banReason: text('ban_reason'),
-  banExpires: integer('ban_expires', { mode: 'timestamp_ms' }),
-  /** Mật khẩu tạm do admin đặt → buộc đổi ở lần đăng nhập kế tiếp */
-  mustChangePassword: integer('must_change_password', { mode: 'boolean' }).notNull().default(false),
   ...timestamps(),
 });
-
-export const session = sqliteTable(
-  'session',
-  {
-    id: text('id').primaryKey(),
-    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
-    token: text('token').notNull().unique(),
-    ipAddress: text('ip_address'),
-    userAgent: text('user_agent'),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-    impersonatedBy: text('impersonated_by'),
-    ...timestamps(),
-  },
-  (t) => [index('session_user_id_idx').on(t.userId)],
-);
-
-export const account = sqliteTable(
-  'account',
-  {
-    id: text('id').primaryKey(),
-    accountId: text('account_id').notNull(),
-    providerId: text('provider_id').notNull(),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-    accessToken: text('access_token'),
-    refreshToken: text('refresh_token'),
-    idToken: text('id_token'),
-    accessTokenExpiresAt: integer('access_token_expires_at', { mode: 'timestamp_ms' }),
-    refreshTokenExpiresAt: integer('refresh_token_expires_at', { mode: 'timestamp_ms' }),
-    scope: text('scope'),
-    /** Chuỗi băm PBKDF2, xem src/lib/password.ts */
-    password: text('password'),
-    ...timestamps(),
-  },
-  (t) => [index('account_user_id_idx').on(t.userId)],
-);
-
-export const verification = sqliteTable(
-  'verification',
-  {
-    id: text('id').primaryKey(),
-    identifier: text('identifier').notNull(),
-    value: text('value').notNull(),
-    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
-    ...timestamps(),
-  },
-  (t) => [index('verification_identifier_idx').on(t.identifier)],
-);
-
-/**
- * Lần đăng nhập sai, để khoá tạm theo tài khoản và theo IP (D1 dùng chung mọi isolate, bộ nhớ
- * Worker thì không). `key_hash` = HMAC của email hoặc IP (xem src/lib/ip-hash.ts).
- */
-export const loginFailures = sqliteTable(
-  'login_failures',
-  {
-    id: id(),
-    kind: text('kind', { enum: ['email', 'ip'] }).notNull(),
-    keyHash: text('key_hash').notNull(),
-    ...timestamps(),
-  },
-  (t) => [index('login_failures_key_idx').on(t.keyHash, t.createdAt)],
-);
 
 // =====================================================================
 // Gia phả
@@ -300,7 +229,7 @@ export const posts = sqliteTable(
     isFeatured: integer('is_featured', { mode: 'boolean' }).notNull().default(false),
     publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
     status: text('status', { enum: PUBLISH_STATUSES }).notNull().default('draft'),
-    authorUserId: text('author_user_id').references(() => user.id, { onDelete: 'set null' }),
+    authorUserId: text('author_user_id').references(() => users.id, { onDelete: 'set null' }),
     ...timestamps(),
   },
   (t) => [index('posts_category_published_idx').on(t.category, t.status, t.publishedAt)],
@@ -331,7 +260,9 @@ export const auditLog = sqliteTable(
   'audit_log',
   {
     id: id(),
-    userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Email người thao tác (từ Cloudflare Access), giữ lại kể cả khi tài khoản bị xoá */
+    actorEmail: text('actor_email'),
     entity: text('entity').notNull(),
     entityId: text('entity_id'),
     /** create | update | delete | import… */
@@ -350,3 +281,4 @@ export type Person = typeof persons.$inferSelect;
 export type Poem = typeof poems.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type Event = typeof events.$inferSelect;
+export type User = typeof users.$inferSelect;
