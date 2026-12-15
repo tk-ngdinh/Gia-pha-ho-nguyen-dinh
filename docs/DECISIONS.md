@@ -39,13 +39,24 @@ Quyết định nhỏ do agent tự chọn, và quyết định lớn đã đư�
   **dữ liệu thật 420 người** (chỉ in số liệu). Máy đo: laptop Windows; CPU chậm 4x chỉ xấp xỉ điện
   thoại tầm trung. Kết quả 15/12/2026:
 
-  | Trường hợp | Thẻ | Hiện cây | Kéo: p95 / khung chậm nhất | Zoom: p95 / chậm nhất | Tác vụ dài | Mở/đóng nhánh |
+  | Trường hợp | Thẻ | Hiện cây (đã làm nóng) | Kéo: khung chậm nhất | Zoom: khung chậm nhất | Tác vụ dài | Mở/đóng nhánh |
   |---|---:|---:|---|---|---:|---:|
-  | Mặc định (3 đời) | 50 | 991 ms | 7 / 14 ms | 7 / 7 ms | 0 | 42 ms |
-  | Mở toàn bộ | 420 | 706 ms | 14 / 15 ms | 7 / 7 ms | 0 | 56 ms |
-  | Mở toàn bộ, ẩn con gái | 250 | 559 ms | 7 / 14 ms | 7 / 7 ms | 0 | 50 ms |
+  | Lần đầu, chưa có cache (mặc định) | 50 | 790–860 ms | — | — | — | — |
+  | Mặc định (3 đời) | 50 | ≈ 290 ms | 21–28 ms | 8–10 ms | 0 | 41–55 ms |
+  | Mở toàn bộ | 420 | ≈ 545 ms | 14–15 ms | 7–14 ms | 0 | 55–57 ms |
+  | Mở toàn bộ, ẩn con gái | 250 | ≈ 420 ms | 14–15 ms | 7 ms | 0 | 38–56 ms |
 
-  ("Hiện cây" tính từ lúc bắt đầu tải trang; màn hình máy đo 144 Hz nên khung bình thường ≈ 7 ms.)
+  "Hiện cây" là `performance.now()` lúc thẻ đầu tiên vào DOM (tính từ lúc bắt đầu điều hướng),
+  trung vị 5 lần tải, khoảng là của 2 lượt chạy script. Màn hình máy đo 144 Hz nên khung bình
+  thường ≈ 7 ms.
+
+  **Vì sao bảng đo lần đầu (M4) có "mặc định 50 thẻ: 991 ms" chậm hơn "420 thẻ: 706 ms"?**
+  Trường hợp mặc định được đo **đầu tiên**, trong trình duyệt mới: con số gồm cả tải và biên dịch
+  JS của island (~300 KiB chưa nén, CPU chậm 4x), tải phông chữ và ảnh đại diện. Hai trường hợp sau
+  dùng lại cache nên chỉ còn thời gian dựng cây. Cách đo cũ còn cộng thêm độ trễ của Playwright
+  (đồng hồ Node, chờ sự kiện `load`, dò phần tử). Đo lại tách riêng lần đầu (≈ 800 ms; HTML về
+  sau ~30 ms, phần còn lại là JS + phông) và các lần đã làm nóng: khi đó 50 thẻ (≈ 290 ms) nhanh
+  hơn 420 thẻ (≈ 545 ms) đúng như kỳ vọng.
 
 ### Dữ liệu và quyền riêng tư
 

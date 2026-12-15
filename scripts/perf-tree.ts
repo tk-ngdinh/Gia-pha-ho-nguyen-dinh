@@ -50,11 +50,46 @@ async function recordFrames(page: Page, action: () => Promise<void>) {
   });
 }
 
-async function measure(page: Page, label: string, query: string) {
-  const t0 = Date.now();
+// Ghi mốc thời gian (tính từ lúc bắt đầu điều hướng) khi thẻ đầu tiên của cây xuất hiện
+const MARK_TREE = `(() => {
+  const mark = () => { if (!window.__treeAt && document.querySelector('.tree-canvas [data-person]')) window.__treeAt = performance.now(); };
+  new MutationObserver(mark).observe(document, { childList: true, subtree: true });
+})()`;
+const READ_TIMING = `(() => {
+  const nav = performance.getEntriesByType('navigation')[0];
+  return { ttfb: nav.responseStart, html: nav.responseEnd, dcl: nav.domContentLoadedEventEnd, tree: window.__treeAt };
+})()`;
+interface LoadTiming {
+  ttfb: number;
+  html: number;
+  dcl: number;
+  tree: number;
+}
+
+async function loadOnce(page: Page, query: string): Promise<LoadTiming> {
   await page.goto(`${BASE}/pha-do${query}`, { waitUntil: 'load' });
   await page.locator('.tree-canvas [data-person]').first().waitFor({ timeout: 120_000 });
-  const ready = Date.now() - t0;
+  const t = (await page.evaluate(READ_TIMING)) as LoadTiming;
+  return {
+    ttfb: Math.round(t.ttfb),
+    html: Math.round(t.html),
+    dcl: Math.round(t.dcl),
+    tree: Math.round(t.tree),
+  };
+}
+
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+
+async function measure(page: Page, label: string, query: string) {
+  // Đã làm nóng (JS, phông, cache trình duyệt, Worker): đo 5 lần, lấy trung vị
+  const runs: LoadTiming[] = [];
+  for (let i = 0; i < 5; i++) runs.push(await loadOnce(page, query));
+  const warm = {
+    ttfb: median(runs.map((r) => r.ttfb)),
+    html: median(runs.map((r) => r.html)),
+    dcl: median(runs.map((r) => r.dcl)),
+    tree: median(runs.map((r) => r.tree)),
+  };
   const cards = await page.locator('.tree-canvas [data-person]').count();
   const box = (await page.locator('.tree-canvas').boundingBox())!;
   const cx = box.x + box.width / 2;
@@ -77,7 +112,10 @@ async function measure(page: Page, label: string, query: string) {
   });
 
   console.log(`\n[${label}] ${query || '(mặc định)'}`);
-  console.log(`  Tải trang đến khi hiện cây: ${ready} ms; ${cards} thẻ trong DOM`);
+  console.log(
+    `  Đã làm nóng (trung vị 5 lần, ms từ lúc điều hướng): byte đầu ${warm.ttfb}, HTML xong ${warm.html}, DOMContentLoaded ${warm.dcl}, hiện cây ${warm.tree}; ${cards} thẻ`,
+  );
+  console.log(`    các lần hiện cây: ${runs.map((r) => r.tree).join(', ')}`);
   console.log('  Kéo (pan):', {
     ...stats(pan),
     longTasks: pan.longTasks,
@@ -110,10 +148,18 @@ try {
     isMobile: true,
     hasTouch: true,
   });
+  await context.addInitScript(MARK_TREE);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   console.log(`Trình duyệt: ${CHANNEL}, CPU chậm ${THROTTLE}x, viewport 390×844 @2x, ${BASE}`);
+
+  // Lần tải lạnh: trình duyệt mới, chưa có JS/phông trong cache (Worker có thể đã nóng
+  // hoặc chưa tuỳ lúc chạy — xem byte đầu). Đây là con số người dùng thấy ở lần đầu.
+  const cold = await loadOnce(page, '');
+  console.log(
+    `\n[Lần đầu, chưa có cache] byte đầu ${cold.ttfb}, HTML xong ${cold.html}, DOMContentLoaded ${cold.dcl}, hiện cây ${cold.tree} ms`,
+  );
 
   await measure(page, '3 đời mở sẵn', '');
   await measure(page, 'Mở toàn bộ', '?depth=all');
