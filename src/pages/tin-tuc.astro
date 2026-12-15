@@ -2,12 +2,14 @@
 // Tin tức (SPEC 5.7, góp ý mục 4): tab Tin tức · Phả ký · Văn thơ · Công đức (?muc=…).
 // Tab Công đức: bảng các đợt nhập từ Excel, rồi tới bài viết chuyên mục công đức.
 import CategoryTabs from '~/components/CategoryTabs.astro';
+import PageHeading from '~/components/decor/PageHeading.astro';
 import DonationTables from '~/components/DonationTables.astro';
 import EmptyState from '~/components/EmptyState.astro';
 import PostListing from '~/components/PostListing.astro';
 import { POST_CATEGORIES, type PostCategory } from '~/db/schema';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { type DonationBatchView, loadDonationBatches } from '~/lib/content.server';
+import { SECTION_HAN } from '~/lib/han-decor';
 import { CATEGORY_LABELS } from '~/lib/labels';
 
 const muc = Astro.url.searchParams.get('muc');
@@ -29,6 +31,12 @@ if (category === 'cong-duc') {
   }
 }
 const title = CATEGORY_LABELS[category];
+const SEAL: Record<PostCategory, string> = {
+  'tin-tuc': SECTION_HAN.newsPage,
+  'pha-ky': SECTION_HAN.chronicle,
+  'van-tho': SECTION_HAN.poemsPage,
+  'cong-duc': SECTION_HAN.donations,
+};
 ---
 
 <BaseLayout
@@ -36,8 +44,12 @@ const title = CATEGORY_LABELS[category];
   description={INTRO[category]}
   noindex={category === 'cong-duc' && batches.length > 0}
 >
-  <h1 class="mb-2 text-3xl font-bold">{title}</h1>
-  <p class="mb-6 text-wood">{INTRO[category]}</p>
+  <PageHeading
+    title={title}
+    han={SEAL[category]}
+    eyebrow="Tin tức dòng họ"
+    description={INTRO[category]}
+  />
   <CategoryTabs current={category} />
   {category === 'cong-duc' ? (
     <>

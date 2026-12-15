@@ -52,11 +52,11 @@ test('tìm nhanh bỏ dấu → zoom tới người trên cây, URL giữ trạn
   await expect(option).toContainText('con ông');
   await option.click();
   await expect(page).toHaveURL(/focus=[0-9a-f-]{36}/);
-  await expect(page.locator('.tree-canvas .ring-son')).toContainText('Nguyễn Mẫu Lễ');
+  await expect(page.locator('.tree-canvas [data-highlighted]')).toContainText('Nguyễn Mẫu Lễ');
 
   // Mở lại link có focus: vẫn zoom tới đúng người, thẻ nằm trong khung nhìn
   await page.reload();
-  const target = page.locator('.tree-canvas .ring-son');
+  const target = page.locator('.tree-canvas [data-highlighted]');
   await expect(target).toContainText('Nguyễn Mẫu Lễ');
   await expect(target).toBeInViewport();
 });

@@ -1,11 +1,13 @@
 ---
 // Liên hệ (SPEC 5.1 mục 9): Ban tộc biểu, gọi/Zalo, form liên hệ (không cần JS), bản đồ.
+import SectionHeading from '~/components/decor/SectionHeading.astro';
 import {
   CONTACT_LIMITS,
   CONTACT_MESSAGES,
   type ContactStatus,
   HONEYPOT_FIELD,
 } from '~/lib/contact';
+import { SECTION_HAN } from '~/lib/han-decor';
 import { phoneDigits, type SiteSettings } from '~/lib/site-settings';
 
 interface Props {
@@ -25,21 +27,22 @@ const hasMap =
   Math.abs(lat) <= 90 &&
   Math.abs(lng) <= 180;
 const mapSrc = hasMap ? `https://www.google.com/maps?q=${lat},${lng}&hl=vi&z=16&output=embed` : '';
-const field =
-  'min-h-12 w-full rounded-lg border-2 border-wood/30 bg-white px-3 py-2 text-lg focus:border-son';
+const field = 'field w-full px-3 py-2';
 ---
 
 <section id="lien-he" aria-labelledby="lien-he-title" class="scroll-mt-4">
-  <h2 id="lien-he-title" class="mb-4 text-3xl font-bold">
+  <SectionHeading id="lien-he-title" han={SECTION_HAN.contact} class="mb-5">
     Liên hệ Ban tộc biểu
-  </h2>
-  <div class="grid gap-6 lg:grid-cols-2">
+  </SectionHeading>
+  <div class="grid gap-7 lg:grid-cols-2">
     <div class="flex flex-col gap-4">
-      <div class="card p-5">
-        {settings.contactName && <p class="text-lg font-semibold">{settings.contactName}</p>}
+      <div class="card p-6 sm:p-7">
+        {settings.contactName && (
+          <p class="font-serif text-[1.1875rem] font-bold">{settings.contactName}</p>
+        )}
         {settings.templeAddress && <p class="text-wood">Nhà thờ họ: {settings.templeAddress}</p>}
         {(tel || zalo) && (
-          <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+          <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {tel && (
               <a href={`tel:${tel}`} class="btn-primary">
                 Gọi {settings.contactPhone}
@@ -69,7 +72,7 @@ const field =
           title="Bản đồ đường tới nhà thờ họ"
           loading="lazy"
           referrerpolicy="no-referrer-when-downgrade"
-          class="h-72 w-full rounded-2xl border border-gold/40"
+          class="h-72 w-full border border-gold/45"
         />
       )}
     </div>
@@ -77,7 +80,7 @@ const field =
     <form
       method="post"
       action="/api/lien-he"
-      class="card flex flex-col gap-4 p-5"
+      class="card flex flex-col gap-4 p-6 sm:p-7"
       data-testid="contact-form"
     >
       <p class="text-wood">
@@ -88,8 +91,10 @@ const field =
         <p
           role={status === 'da-gui' ? 'status' : 'alert'}
           class:list={[
-            'rounded-lg px-4 py-3 font-semibold',
-            status === 'da-gui' ? 'bg-green-50 text-green-900' : 'bg-red-50 text-son-dark',
+            'border px-4 py-3 font-semibold',
+            status === 'da-gui'
+              ? 'border-jade/40 bg-jade-light text-jade'
+              : 'border-son/40 bg-paper text-son-dark',
           ]}
         >
           {CONTACT_MESSAGES[status]}

@@ -1,0 +1,26 @@
+---
+// Ấn chữ Hán nhỏ cạnh tiêu đề (族誌, 世系長卷, 尋譜…): ô vuông viền đỏ son (outline) hoặc nền
+// đỏ son (solid). 4 chữ xếp 2×2, 2 chữ xếp dọc. Chỉ để trang trí → aria-hidden.
+interface Props {
+  text: string;
+  variant?: 'outline' | 'solid';
+  class?: string;
+}
+const { text, variant = 'outline', class: className = '' } = Astro.props;
+const chars = [...text];
+const lines = chars.length === 4 ? [chars.slice(0, 2).join(''), chars.slice(2).join('')] : chars;
+---
+
+<span
+  aria-hidden="true"
+  lang="zh-Hant"
+  class:list={[
+    'han inline-flex size-11 flex-none flex-col items-center justify-center rounded-[3px] text-center text-[13px] leading-[1.05] font-bold',
+    variant === 'outline' ? 'border-2 border-son text-son' : 'bg-son text-card',
+    className,
+  ]}
+>
+  {lines.map((l) => (
+    <span>{l}</span>
+  ))}
+</span>

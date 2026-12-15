@@ -2,6 +2,7 @@
 // Hồ sơ thành viên (SPEC 5.3). Dữ liệu đã lọc công khai ở loadPersonProfile.
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { formatLifeYears, type TreePerson } from '~/lib/family-tree';
+import { generationHan, SECTION_HAN } from '~/lib/han-decor';
 import { todayInVietnam } from '~/lib/lunar';
 import { renderMarkdown } from '~/lib/markdown';
 import { mediaUrl } from '~/lib/media';
@@ -89,19 +90,22 @@ const biographyHtml = renderMarkdown(p.biography);
   </nav>
 
   <article class="flex flex-col gap-8">
-    <header class="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+    <header class="card flex flex-col items-center gap-5 px-5 py-6 text-center sm:flex-row sm:px-8 sm:text-left">
       <img
         src={avatar}
         alt={p.photoKey && !shouldUseDefaultAvatar(p) ? `Ảnh ${p.fullName}` : ''}
         width="128"
         height="128"
         class:list={[
-          'size-32 rounded-full border-4 border-gold-light object-cover',
+          'size-32 rounded-full border-2 border-gold bg-gold-pale object-cover p-0.5',
           { grayscale: gray },
         ]}
       />
       <div>
-        <h1 class="text-3xl font-bold sm:text-4xl">{p.fullName}</h1>
+        <p class="han-label" lang="zh-Hant" aria-hidden="true">
+          {generationHan(p.generation)} · {SECTION_HAN.profile}
+        </p>
+        <h1 class="mt-1 text-3xl font-bold sm:text-4xl">{p.fullName}</h1>
         <p class="mt-1 text-lg text-wood">
           Đời thứ {p.generation}
           {p.branch && ` · ${p.branch}`}
@@ -119,8 +123,8 @@ const biographyHtml = renderMarkdown(p.biography);
       </div>
     </header>
 
-    <section aria-labelledby="thong-tin" class="rounded-2xl border border-gold/40 bg-white/70 p-5">
-      <h2 id="thong-tin" class="mb-3 text-2xl font-bold">
+    <section aria-labelledby="thong-tin" class="card p-5 sm:p-7">
+      <h2 id="thong-tin" class="mb-4 border-b border-gold/35 pb-3 text-2xl font-bold">
         Thông tin
       </h2>
       <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
@@ -156,7 +160,7 @@ const biographyHtml = renderMarkdown(p.biography);
 
     {biographyHtml && (
       <section aria-labelledby="tieu-su">
-        <h2 id="tieu-su" class="mb-3 text-2xl font-bold">
+        <h2 id="tieu-su" class="mb-4 border-b border-gold/35 pb-3 text-2xl font-bold">
           Tiểu sử
         </h2>
         <div class="md" set:html={biographyHtml} />
@@ -164,7 +168,7 @@ const biographyHtml = renderMarkdown(p.biography);
     )}
 
     <section aria-labelledby="gia-dinh" class="grid gap-6 md:grid-cols-2">
-      <h2 id="gia-dinh" class="text-2xl font-bold md:col-span-2">
+      <h2 id="gia-dinh" class="border-b border-gold/35 pb-3 text-2xl font-bold md:col-span-2">
         Gia đình
       </h2>
       {(father || mother) && (

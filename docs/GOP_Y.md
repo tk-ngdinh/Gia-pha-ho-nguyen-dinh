@@ -75,3 +75,57 @@ Chủ dự án chốt: không mở sẵn 3 đời nữa, vào trang là thấy *
 - [x] Ghi audit_log hành động `delete` (entity `user`, kèm email bị xoá).
 - [x] Trong khung "Thêm người quản trị" thêm một dòng nhắc: "Email cũng phải được thêm vào policy Access trên Cloudflare (Zero Trust → Access controls → Policies → Quan tri vien) thì mới nhận được mã PIN"; khi xoá/khoá thì nhắc gỡ email khỏi policy đó.
 - [x] Test: unit cho handler (không xoá được chính mình, admin cuối, tài khoản chưa khoá; xoá được tài khoản đã khoá), e2e cho nút Xoá; cập nhật docs/DEPLOY.md mục "Thu hồi quyền" và DECISIONS.
+
+## 9. Áp dụng toàn bộ theme của bản Figma — CHỈ đổi giao diện, KHÔNG đổi chức năng
+
+Chủ dự án đã duyệt bản mẫu. Tham chiếu (không commit, đã gitignore): `data/private/mau-giao-dien/trang-chu.html`, `pha-do.html`, `tin-tuc.html` — mở bằng trình duyệt hoặc đọc mã để lấy đúng màu, cỡ, khoảng cách. Các chữ trong `[ngoặc vuông]` là chỗ dữ liệu thật; tên người trong bản mẫu chỉ minh hoạ, KHÔNG chép vào code/seed.
+
+### Nguyên tắc
+- Giữ nguyên mọi chức năng, route, điều kiện hiện/ẩn từng mục (trang chủ: mục nào không có dữ liệu thì ẩn như hiện nay), form, URL state phả đồ, trang quản trị (chỉ đổi màu/phông theo token mới), dữ liệu, test logic. Không thêm mục mới của bản Figma mà website chưa có (chi nhánh, dải phân bố theo đời, khu Từ đường, lọc theo nhánh, form "Thư gửi" kiểu mới…).
+- Chỉ sửa lớp trình bày: `src/styles/global.css` (token, lớp dùng chung), layout, Header, Footer, Hero, các component/trang công khai.
+- Không đưa ảnh/dữ liệu của bản Figma (file `familyData.json`, ảnh) vào repo.
+
+### Token màu và phông (thay `@theme` hiện tại, giữ tên lớp cũ bằng alias nếu cần để khỏi sửa hàng loạt)
+- Nền giấy xuyến `#f6f0e3`; nền thẻ `#fbf8f0`; nền phụ `#ebe0cb`; lụa `#e4d6bb`.
+- Chữ: mực `#1f1915`, phụ `#4c3f35`, nhạt `#756556`.
+- Đỏ son `#96261d` (đậm `#6f1912`), vàng thếp `#b5893e` (sáng `#d9b872`, nhạt `#efe0bc`) — vàng chỉ dùng viền/trang trí; chữ Hán nhỏ màu vàng dùng `#8a6a2e` để đạt tương phản.
+- Ngọc bích `#36574f` (nhạt `#e5eee9`) dùng cho thẻ dâu/rể, sự kiện; sơn mài `#1b1310` (vừa `#2c1f19`) cho phần đầu trang chủ và footer.
+- Nền trang (body): `#f6f0e3` + `radial-gradient(circle at 20% 0%, rgba(181,137,62,.08), transparent 45%)` + `radial-gradient(circle at 80% 100%, rgba(54,87,79,.05), transparent 50%)` + `repeating-linear-gradient(0deg, rgba(76,63,53,.015) 0 1px, transparent 1px 4px)`.
+- Lớp thẻ "khung tranh cuộn" `.card`: nền `#fbf8f0`, viền `1px rgba(181,137,62,.45)`, `box-shadow: inset 0 0 0 4px #fbf8f0, inset 0 0 0 5px rgba(181,137,62,.22), 0 8px 26px -14px rgba(31,25,21,.22)`; bo góc 2px (bỏ bo tròn lớn hiện tại). Nút: góc vuông 2px, đỏ son chữ ngà; nút viền đỏ son.
+- Phông giữ như hiện tại (Noto Serif, Be Vietnam Pro, Noto Serif TC tự host). KHÔNG dùng phông thư pháp Ma Shan Zheng.
+
+### Chữ Hán trang trí (header, menu, nhãn mục, footer)
+- Vì chữ Hán giờ xuất hiện trên MỌI trang, không nạp toàn bộ Noto Serif TC: tạo một file phông con (subset) chỉ gồm các chữ trang trí cố định (ví dụ 阮廷氏族譜家首頁世系誌祭祀影集代宗親詩文傳春秋書簡長卷一二三四五六七八配典藏祠木出千枝由有本水流萬派溯從源…, lấy đúng danh sách từ bản mẫu), woff2 tự host, `font-display: swap`, preload. Phông Hán đầy đủ vẫn chỉ nạp ở trang có nội dung Hán như hiện nay. Ghi cách tạo subset (script) vào DECISIONS.
+- Mọi chữ Hán trang trí có `lang="zh-Hant"` và `aria-hidden="true"` khi chỉ để trang trí (trình đọc màn hình không đọc lặp).
+
+### Header / Footer
+- Dải hoa văn chữ hồi (SVG pattern, như bản mẫu) trên cùng.
+- **Ấn triện 阮氏家譜** (ô vuông 44px đỏ son, chữ ngà 2×2: 家 阮 / 譜 氏, viền sáng trong, bóng nhẹ) đứng trước tiêu đề "DÒNG HỌ NGUYỄN ĐÌNH" + chữ Hán 阮廷氏族譜 + dòng phụ. Ấn triện THAY cho logo tròn "DH" đã bỏ ở mục 1 (không quay lại logo DH).
+- Menu 5 mục giữ thứ tự hiện tại, mỗi mục có chữ Hán nhỏ bên dưới: Trang chủ 首頁, Phả đồ 世系, Tin tức 族誌, Lịch giỗ & Sự kiện 祭祀, Thư viện ảnh 影集; mục đang mở đỏ son + gạch chân. Menu mobile giữ cách hoạt động hiện tại, chỉ đổi kiểu.
+- Footer theo đúng footer của bản Figma (xem cuối `trang-chu.html`): dải hoa văn chữ hồi màu vàng nhạt trên cùng, nền sơn mài, 3 cột:
+  - Cột 1: ấn triện 阮氏家譜, dòng 阮廷氏族譜 · 小支三, "Dòng họ Nguyễn Đình", dòng phụ, **địa chỉ nhà thờ họ (giữ như footer hiện tại, lấy từ Cài đặt)**; khối câu đối chữ Hán + phiên âm nghiêng, viền trái vàng.
+  - Cột 2 "Mục lục gia phả": Trang chủ, Phả đồ (N thành viên), Tin tức · Phả ký · Văn thơ, Lịch giỗ & Sự kiện, Thư viện ảnh nhà thờ họ — các link thật tới route hiện có.
+  - Cột 3 "Công đức & Ban tộc biểu": đoạn giới thiệu ngắn + nút viền vàng "Xem danh sách công đức" → tab Công đức của /tin-tuc.
+  - Dòng cuối: "© <năm hiện tại> Dòng họ Nguyễn Đình — Tiểu chi III (N đời · M thành viên)." bên trái, 慎終追遠 · 祖德流芳 bên phải.
+  - Số thành viên/số đời trong footer lấy từ dữ liệu đã cache (dùng lại số liệu trang chủ, không thêm truy vấn D1 cho mỗi trang; không có dữ liệu thì bỏ phần số). Năm lấy theo giờ Việt Nam. "Tiểu chi III" và 小支三 để thành giá trị trong Cài đặt nếu làm gọn được, không thì hằng số có ghi chú.
+  - Trên điện thoại 3 cột xếp dọc; chữ footer không nhỏ hơn 15px, link có vùng chạm đủ 44px chiều cao hoặc khoảng cách đủ (axe target-size).
+
+### Trang chủ (giữ đúng thứ tự và điều kiện hiện có)
+- Phần đầu: nền sơn mài + ảnh banner hiện tại + lớp phủ quầng `radial-gradient(ellipse at 50% 42%, rgba(27,19,16,.58) 0%, rgba(27,19,16,.82) 65%, rgba(27,19,16,.94) 100%)`, viền vàng mảnh bên trong; nhãn 阮廷宗祠 · 世系典藏; tiêu đề; dòng phụ nghiêng; vạch chia; câu đối: trên màn hình rộng (≥ lg) chữ Hán dọc hai bên (`writing-mode: vertical-rl`), phiên âm trong hai ô ở giữa; điện thoại giữ cách hiện tại (ngang). Tương phản chữ trên ảnh phải vẫn ≥ 4.5:1 (xem tính toán cũ trong DECISIONS).
+- 2 ô số liệu, Giới thiệu dòng họ, Tra cứu phả đồ (thẻ sáng có ấn 尋譜 thay khối nâu tối), Văn thơ truyền đời, Lịch giỗ & sự kiện sắp tới (thẻ ngày âm đỏ son cho giỗ, ngọc bích cho sự kiện, nhãn "Còn N ngày"), Album mới nhất, Tin tức mới nhất, Liên hệ — mỗi tiêu đề mục có nhãn chữ Hán nhỏ phía trên và vạch vàng dưới, như bản mẫu.
+
+### Phả đồ
+- Giữ 3 chế độ, ô tìm, nút phóng to/thu nhỏ, panel hồ sơ, toàn bộ logic vẽ cây và quy tắc nối (mục 7).
+- Nền khung cây: `#f7f1e4` + chấm lưới `radial-gradient(rgba(181,137,62,.18) 1px, transparent 1px)` 24px. Nhãn đời chữ Hán (世一, 世二…) bên trái mỗi hàng nếu làm gọn được.
+- Thẻ người kiểu "phả cách": dải màu 4px trên đầu (đỏ son = thủy tổ/đang chọn, vàng thếp = người trong họ, ngọc bích nhạt `#5f7d74` = dâu/rể, nền thẻ dâu/rể `#f3ede0`), viền vàng, góc 2px; dòng "世二 · Đời 2". Kích thước thẻ không đổi so với mục 7 (để khỏi đụng layout). Chú giải màu ở góc dưới.
+- Chế độ Thư mục, Danh sách, panel hồ sơ: đổi màu/thẻ theo token mới.
+
+### Tin tức, Lịch giỗ & Sự kiện, Thư viện ảnh, bài viết, hồ sơ thành viên, 404, trang quản trị
+- Áp cùng token, `.card`, tiêu đề mục có ấn triện viền (ví dụ 族誌, 祭祀, 影集) và nhãn chữ Hán, tab đỏ son, phân trang ô vuông, bảng công đức nền tiêu đề `#ebe0cb`, dòng tổng nền `#f6f0e3` (xem `tin-tuc.html`).
+- Trang quản trị: chỉ đổi màu/phông theo token, không đổi bố cục.
+
+### Kiểm tra
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm db:reset && pnpm test:e2e` (cả axe, WCAG 2.1 AA) đều xanh; sửa selector e2e nếu chỉ đổi class.
+- [x] Lighthouse mobile trang chủ, /pha-do, /tin-tuc, /su-kien, /thu-vien: Performance và Accessibility ≥ 90; CLS phả đồ vẫn 0. Báo kích thước file phông subset.
+- [x] Chụp màn hình các trang công khai ở ~390px và ~1280px, đặt cạnh bản mẫu để so; liệt kê chỗ khác bản mẫu và lý do.
+- [x] Cập nhật SPEC mục 9 (Thiết kế: bảng màu mới), DECISIONS (mục "Sau M7 — theme Figma"), README nếu có ảnh/mô tả giao diện.

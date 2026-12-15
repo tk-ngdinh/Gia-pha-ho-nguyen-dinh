@@ -2,6 +2,32 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Sau M7 — theme Figma, góp ý mục 9 (16/12/2026)
+
+Chỉ đổi giao diện; không đổi route, dữ liệu, logic phả đồ hay hành vi form.
+
+### Token và lớp dùng chung
+- Giữ tên token cũ (`paper`, `son`, `wood`, `gold`…) nhưng trỏ sang màu mới, thêm `card`, `silk`, `lacquer`, `jade*`, `gold-pale`, `gold-text`. Biến bo góc `--radius-*` ghi đè về 2–3px nên các lớp `rounded-*` cũ tự vuông lại, không phải sửa hàng loạt.
+- Lớp tiện ích mới: `card` (nền #FBF8F0, viền vàng 45%, bóng trong), `btn-gold`, `han`, `han-label`, `field`, `tree-bg`. Thành phần trang trí ở `src/components/decor/` (HanSeal, SealMark, SectionHeading, PageHeading, NoCover); chữ Hán tập trung ở `src/lib/han-decor.ts`.
+
+### Phông chữ Hán trang trí (subset)
+- `scripts/han-subset.ts` (`pnpm fonts:han -- --src <thư mục có NotoSerifTC_400Regular.ttf và _700Bold.ttf>`) lấy đúng các chữ trong `han-decor.ts` (gồm 世一…世九十九 cho nhãn đời) và cắt bằng `subset-font` (HarfBuzz wasm, devDependency) ra `public/fonts/han-trang-tri-400.woff2` (~14 KiB) và `-700.woff2` (~7 KiB). TTF gốc lấy từ gói npm `@expo-google-fonts/noto-serif-tc` (OFL), không đưa vào repo.
+- `font-display: swap`, preload cả hai file trong `BaseLayout`. Unit test kiểm tra mọi chữ Hán dùng trong giao diện đều có trong subset; thêm chữ mới thì chạy lại script.
+- Phông Hán đầy đủ cho bài văn thơ (`HanFont`) giữ nguyên như trước.
+
+### Chỗ khác bản mẫu và lý do
+- Chữ Hán nhỏ màu vàng: #87672D thay #8A6A2E (bản mẫu chỉ đạt 4,42:1 trên nền giấy, chưa đủ AA).
+- Hero trang chủ: lớp tối giữa ảnh banner đậm hơn (alpha 0,70 thay 0,58) để chữ ngà đạt 6,4:1 và chữ vàng nhạt 5,2:1 trên ảnh sáng; chữ vàng nhạt chỉ đặt trong hộp nền tối.
+- Chân trang giữ tên người liên hệ, nút gọi và Zalo (bản mẫu bỏ) để không mất chức năng liên hệ.
+- Dòng 阮廷氏族譜 ở đầu trang ẩn dưới 480px; menu điện thoại không có chữ Hán (giữ tên mục dễ đọc, khớp test).
+- Nhãn "Còn N ngày" tô theo loại (giỗ đỏ son, sự kiện viền vàng) thay vì theo độ gấp; trên màn hình hẹp xuống dòng dưới tên để tên không bị ép.
+- Phả đồ giữ kích thước thẻ 128×136 (bản mẫu 132×150) để không đổi bố cục và CLS; thẻ đang chọn và thủy tổ dùng dải đỏ son, thẻ được tìm thấy viền vàng (e2e chọn theo `data-highlighted` thay vì class màu). Chú giải màu ẩn dưới 640px để không che cây.
+- "Tiểu chi III" ở chân trang là hằng số trong `Footer.astro` (chưa có trường cấu hình).
+
+### Kiểm tra
+- typecheck, lint, 255 unit test, `db:reset` + 30 e2e (axe) xanh; build xanh.
+- Lighthouse mobile (`--mode perf`): /, /pha-do, /su-kien, /thu-vien Hiệu năng 100, /tin-tuc 97; Tiếp cận 100 cả năm trang; CLS phả đồ 0.
+
 ## Sau M7 — góp ý mục 7, 8 (15/12/2026)
 
 ### Phả đồ — thẻ dọc, đường nối rõ hơn (mục 7)

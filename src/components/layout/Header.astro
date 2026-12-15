@@ -1,5 +1,7 @@
 ---
+import HanSeal from '~/components/decor/HanSeal.astro';
 import PatternBand from '~/components/decor/PatternBand.astro';
+import { HAN, NAV_HAN } from '~/lib/han-decor';
 import { clanTitle, type SiteSettings } from '~/lib/site-settings';
 import { isActive, MAIN_NAV } from '~/lib/nav';
 
@@ -10,16 +12,26 @@ const { settings } = Astro.props;
 const pathname = Astro.url.pathname;
 ---
 
-<header class="border-b border-gold/40 bg-paper">
+<header class="border-b border-gold/40 bg-paper/95">
   <PatternBand />
-  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-    <a href="/" class="flex min-h-12 items-center no-underline" data-testid="site-brand">
-      <span class="flex flex-col">
-        <span
-          class="font-serif text-lg leading-tight font-bold tracking-wide text-balance text-son uppercase min-[400px]:text-xl sm:text-2xl"
-          data-testid="clan-name"
-        >
-          {clanTitle(settings.clanName)}
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 sm:px-6">
+    <a href="/" class="flex min-h-12 items-center gap-3.5 no-underline" data-testid="site-brand">
+      <HanSeal />
+      <span class="flex flex-col gap-0.5">
+        <span class="flex flex-wrap items-baseline gap-x-3">
+          <span
+            class="font-serif text-lg leading-tight font-bold tracking-[0.06em] text-balance text-son uppercase min-[400px]:text-xl sm:text-[1.375rem]"
+            data-testid="clan-name"
+          >
+            {clanTitle(settings.clanName)}
+          </span>
+          <span
+            class="han hidden text-sm tracking-[0.2em] text-gold-text min-[480px]:inline"
+            lang="zh-Hant"
+            aria-hidden="true"
+          >
+            {HAN.clan}
+          </span>
         </span>
         {settings.motto && (
           <span class="hidden text-sm leading-snug text-wood sm:block" data-testid="motto">
@@ -29,10 +41,35 @@ const pathname = Astro.url.pathname;
       </span>
     </a>
 
-    <div class="ml-auto flex items-center gap-2">
+    <nav aria-label="Menu chính" class="hidden lg:block">
+      <ul class="flex flex-wrap gap-1">
+        {MAIN_NAV.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              aria-current={isActive(item.href, pathname) ? 'page' : undefined}
+              class="group flex min-h-12 flex-col items-center justify-center border-b-[2.5px] border-transparent px-3.5 py-1.5 text-[0.9375rem] leading-snug font-semibold text-wood no-underline hover:text-son aria-[current=page]:border-son aria-[current=page]:text-son"
+            >
+              {item.label}
+              {NAV_HAN[item.href] && (
+                <span
+                  class="han text-[11px] tracking-[0.2em] text-muted group-aria-[current=page]:text-gold-text"
+                  lang="zh-Hant"
+                  aria-hidden="true"
+                >
+                  {NAV_HAN[item.href]}
+                </span>
+              )}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-2 lg:hidden">
       <button
         type="button"
-        class="btn-outline px-3 lg:hidden"
+        class="btn-outline px-3"
         aria-haspopup="dialog"
         aria-controls="mobile-menu"
         data-menu-open
@@ -50,27 +87,11 @@ const pathname = Astro.url.pathname;
     </div>
   </div>
 
-  <nav aria-label="Menu chính" class="hidden border-t border-gold/30 lg:block">
-    <ul class="mx-auto flex max-w-6xl flex-wrap justify-center gap-1 px-4">
-      {MAIN_NAV.map((item) => (
-        <li>
-          <a
-            href={item.href}
-            aria-current={isActive(item.href, pathname) ? 'page' : undefined}
-            class="flex min-h-12 items-center border-b-3 border-transparent px-3 font-semibold text-wood no-underline hover:text-son aria-[current=page]:border-son aria-[current=page]:text-son"
-          >
-            {item.label}
-          </a>
-        </li>
-      ))}
-    </ul>
-  </nav>
-
   <!-- Ngăn kéo menu cho mobile: <dialog> có sẵn bẫy focus, phím Esc để đóng. -->
   <dialog
     id="mobile-menu"
     aria-label="Menu"
-    class="m-0 ml-auto h-dvh max-h-none w-[min(22rem,88vw)] max-w-none bg-paper p-0 text-ink shadow-2xl backdrop:bg-ink/50"
+    class="m-0 ml-auto h-dvh max-h-none w-[min(22rem,88vw)] max-w-none border-l border-gold/45 bg-paper p-0 text-ink shadow-2xl backdrop:bg-lacquer/60"
   >
     <div class="flex items-center justify-between border-b border-gold/40 px-4 py-3">
       <span class="font-serif text-xl font-bold text-son">Menu</span>
@@ -93,7 +114,7 @@ const pathname = Astro.url.pathname;
             <a
               href={item.href}
               aria-current={isActive(item.href, pathname) ? 'page' : undefined}
-              class="flex min-h-14 items-center rounded-lg px-4 text-lg font-semibold text-wood no-underline hover:bg-paper-dark aria-[current=page]:bg-son aria-[current=page]:text-paper"
+              class="flex min-h-14 items-center border-l-[3px] border-transparent px-4 text-lg font-semibold text-wood no-underline hover:bg-paper-dark hover:text-son aria-[current=page]:border-son aria-[current=page]:bg-card aria-[current=page]:text-son"
             >
               {item.label}
             </a>

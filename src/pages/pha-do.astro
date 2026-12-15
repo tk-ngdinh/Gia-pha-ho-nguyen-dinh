@@ -1,8 +1,10 @@
 ---
+import PageHeading from '~/components/decor/PageHeading.astro';
 import EmptyState from '~/components/EmptyState.astro';
 import FamilyTreeApp from '~/components/tree/FamilyTreeApp';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { loadTreeData } from '~/lib/family-tree.server';
+import { SECTION_HAN } from '~/lib/han-decor';
 
 let data: Awaited<ReturnType<typeof loadTreeData>> = { persons: [], marriages: [] };
 try {
@@ -17,10 +19,20 @@ const generations = new Set(data.persons.map((p) => p.generation)).size;
   title="Phả đồ"
   description="Cây gia phả trực quan, tra cứu theo đời, chi phái và họ tên."
 >
-  <h1 class="mb-2 text-3xl font-bold">Phả đồ</h1>
+  <PageHeading
+    title="Phả đồ"
+    han={SECTION_HAN.tree}
+    description="Cây gia phả các đời, tra cứu theo tên, đời và chi phái."
+  >
+    {data.persons.length > 0 && (
+      <p slot="below" class="mt-1 text-base text-wood">
+        {data.persons.length} thành viên qua {generations} đời. Kéo để di chuyển, chụm hai ngón tay
+        hoặc dùng nút +/− để phóng to; bấm vào một người để xem chi tiết.
+      </p>
+    )}
+  </PageHeading>
   {data.persons.length === 0 ? (
     <>
-      <p class="text-wood">Cây gia phả các đời, tra cứu theo tên, đời và chi phái.</p>
       <EmptyState
         title="Chưa có thành viên nào"
         description="Khi gia phả được nhập, cây phả đồ sẽ hiển thị tại đây: kéo để di chuyển, chụm hai ngón tay để phóng to."
@@ -29,24 +41,20 @@ const generations = new Set(data.persons.map((p) => p.generation)).size;
     </>
   ) : (
     <>
-      <p class="mb-5 text-wood">
-        {data.persons.length} thành viên qua {generations} đời. Kéo để di chuyển, chụm hai ngón tay
-        hoặc dùng nút +/− để phóng to; bấm vào một người để xem chi tiết.
-      </p>
       {/* Truyền chuỗi JSON: gọn hơn nhiều so với cách Astro tự tuần tự hoá mảng đối tượng */}
       <FamilyTreeApp client:only="react" json={JSON.stringify(data)}>
         {/* Giữ chỗ đúng bằng chiều cao phả đồ để chân trang không nhảy khi cây hiện ra (CLS):
-            ô tìm 3rem + gap 1rem + hàng tab (2,75rem + p-1 + viền 2×2px) + gap 1rem + khung cây
-            70dvh. Thanh tab một hàng trên mọi khổ màn hình (đã bỏ khung "Tuỳ chọn hiển thị"). */}
+            thẻ ô tìm (3rem + p-4 + viền 2×1px) + gap 1rem + hàng tab (2,75rem + p-1 + viền 2×1px)
+            + gap 1rem + khung cây 70dvh. Thanh tab một hàng trên mọi khổ màn hình. */}
         <div
           slot="fallback"
-          class="flex min-h-[calc(max(70dvh,420px)+8.25rem+4px)] items-center justify-center rounded-xl border border-gold/40 bg-white/60 p-6 text-center text-wood"
+          class="flex min-h-[calc(max(70dvh,420px)+10.25rem+4px)] items-center justify-center border border-gold/45 bg-card p-6 text-center text-wood"
         >
           Đang tải phả đồ…
         </div>
       </FamilyTreeApp>
       <noscript>
-        <p class="rounded-xl border border-son p-4">
+        <p class="border border-son p-4">
           Trình duyệt đang tắt JavaScript nên không hiện được phả đồ. Hãy bật JavaScript để xem.
         </p>
       </noscript>

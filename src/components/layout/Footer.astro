@@ -1,102 +1,153 @@
 ---
+// Chân trang theo bản mẫu Figma (góp ý mục 9): nền sơn mài, 3 cột.
+// Số đời / số thành viên dùng lại số liệu đã cache của trang chủ (loadHomeData, cache 5 phút)
+// → không thêm truy vấn D1 cho mỗi trang; lỗi/không có dữ liệu thì bỏ phần số.
+import HanSeal from '~/components/decor/HanSeal.astro';
 import PatternBand from '~/components/decor/PatternBand.astro';
-import { MAIN_NAV } from '~/lib/nav';
+import { loadHomeData } from '~/lib/content.server';
+import { HAN } from '~/lib/han-decor';
+import { categoryHref } from '~/lib/labels';
+import { todayInVietnam } from '~/lib/lunar';
 import { clanTitle, phoneDigits, type SiteSettings } from '~/lib/site-settings';
 
 interface Props {
   settings: SiteSettings;
 }
 const { settings } = Astro.props;
+const clan = clanTitle(settings.clanName);
 const tel = settings.contactPhone ? phoneDigits(settings.contactPhone) : '';
 const zalo = settings.zaloPhone ? phoneDigits(settings.zaloPhone) : '';
-const hasContact = Boolean(settings.contactName || settings.templeAddress || tel || zalo);
-const year = new Date().getFullYear();
+
+let stats: { generations: number; members: number } | null = null;
+try {
+  const home = await loadHomeData();
+  if (home.stats.members > 0) stats = home.stats;
+} catch {
+  // Không có số liệu → bỏ phần số
+}
+const members = stats?.members.toLocaleString('vi-VN');
+const year = todayInVietnam().year;
+/** Tên chi của dòng họ (hằng số theo bản mẫu đã duyệt; chưa đưa vào Cài đặt) */
+const BRANCH = 'Tiểu chi III';
+
+const links = [
+  { href: '/', label: 'Trang chủ' },
+  { href: '/pha-do', label: stats ? `Phả đồ (${members} thành viên)` : 'Phả đồ' },
+  { href: '/tin-tuc', label: 'Tin tức · Phả ký · Văn thơ' },
+  { href: '/su-kien', label: 'Lịch giỗ & Sự kiện' },
+  { href: '/thu-vien', label: 'Thư viện ảnh nhà thờ họ' },
+];
+const hasCouplet = Boolean(settings.coupletFirstHan || settings.coupletFirstViet);
+const linkClass =
+  'inline-flex min-h-11 items-center text-paper/85 no-underline hover:text-gold-light hover:underline';
 ---
 
-<footer class="mt-16 bg-wood text-paper" data-testid="site-footer">
+<footer class="mt-16 bg-lacquer text-paper" data-testid="site-footer">
   <PatternBand tone="paper" />
-  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-10 md:grid-cols-3">
-    <section aria-labelledby="footer-contact">
-      <h2 id="footer-contact" class="mb-3 text-xl text-gold-light">
-        Ban tộc biểu
-      </h2>
-      {hasContact ? (
-        <ul class="space-y-2">
-          {settings.contactName && (
-            <li data-testid="footer-contact-name">{settings.contactName}</li>
-          )}
-          {settings.templeAddress && (
-            <li data-testid="footer-address">
-              <span class="sr-only">Địa chỉ nhà thờ họ: </span>
-              {settings.templeAddress}
-            </li>
-          )}
-          {tel && (
-            <li>
-              <a
-                href={`tel:${tel}`}
-                class="inline-flex min-h-11 items-center font-semibold text-paper underline"
-                data-testid="footer-phone"
-              >
-                Gọi {settings.contactPhone}
-              </a>
-            </li>
-          )}
-          {zalo && (
-            <li>
-              <a
-                href={`https://zalo.me/${zalo}`}
-                class="inline-flex min-h-11 items-center font-semibold text-paper underline"
-                rel="noopener"
-                target="_blank"
-              >
-                Nhắn Zalo
-              </a>
-            </li>
-          )}
-        </ul>
-      ) : (
-        <p class="text-paper/85">
-          Chưa có thông tin liên hệ. Ban quản trị cập nhật trong mục Cài đặt chung.
-        </p>
-      )}
-    </section>
-
-    <nav aria-labelledby="footer-links">
-      <h2 id="footer-links" class="mb-3 text-xl text-gold-light">
-        Liên kết nhanh
-      </h2>
-      <ul class="grid grid-cols-2 gap-x-4 md:grid-cols-1">
-        {MAIN_NAV.map((item) => (
-          <li>
-            <a
-              href={item.href}
-              class="inline-flex min-h-11 items-center text-paper no-underline hover:underline"
+  <div class="mx-auto max-w-6xl px-4 pt-12 pb-7 sm:px-6">
+    <div class="grid gap-10 md:grid-cols-12">
+      <div class="flex flex-col gap-5 md:col-span-5">
+        <div class="flex items-start gap-4">
+          <HanSeal class="shadow-none" />
+          <div class="flex flex-col gap-1 text-[0.9375rem] text-paper/80">
+            <p
+              class="han text-sm tracking-[0.25em] text-gold-light"
+              lang="zh-Hant"
+              aria-hidden="true"
             >
-              {item.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+              {HAN.clan} · {HAN.branch}
+            </p>
+            <p class="font-serif text-[1.375rem] leading-tight font-bold text-card">{clan}</p>
+            {settings.motto && <p>{settings.motto}</p>}
+            {settings.templeAddress && (
+              <p data-testid="footer-address">Địa chỉ nhà thờ họ: {settings.templeAddress}</p>
+            )}
+            {settings.contactName && (
+              <p data-testid="footer-contact-name">Ban tộc biểu: {settings.contactName}</p>
+            )}
+            {(tel || zalo) && (
+              <p class="flex flex-wrap gap-x-5">
+                {tel && (
+                  <a
+                    href={`tel:${tel}`}
+                    class="inline-flex min-h-11 items-center font-semibold text-paper underline hover:text-gold-light"
+                    data-testid="footer-phone"
+                  >
+                    Gọi {settings.contactPhone}
+                  </a>
+                )}
+                {zalo && (
+                  <a
+                    href={`https://zalo.me/${zalo}`}
+                    class="inline-flex min-h-11 items-center font-semibold text-paper underline hover:text-gold-light"
+                    rel="noopener"
+                    target="_blank"
+                  >
+                    Nhắn Zalo
+                  </a>
+                )}
+              </p>
+            )}
+          </div>
+        </div>
+        {hasCouplet && (
+          <figure class="flex flex-col gap-1 border-l-2 border-gold/50 pl-4" aria-label="Câu đối">
+            {(settings.coupletFirstHan || settings.coupletSecondHan) && (
+              <p
+                class="han text-[0.9375rem] tracking-[0.18em] text-gold-light"
+                lang="zh-Hant"
+                aria-hidden="true"
+              >
+                {[settings.coupletFirstHan, settings.coupletSecondHan].filter(Boolean).join(' · ')}
+              </p>
+            )}
+            <p class="font-serif text-[0.9375rem] text-paper/80 italic">
+              {[settings.coupletFirstViet, settings.coupletSecondViet].filter(Boolean).join(' — ')}.
+            </p>
+          </figure>
+        )}
+      </div>
 
-    <section aria-labelledby="footer-cong-duc">
-      <h2 id="footer-cong-duc" class="mb-3 text-xl text-gold-light">
-        Công đức
-      </h2>
-      <p class="mb-4 text-paper/90">
-        Mọi đóng góp xây dựng nhà thờ họ, khuyến học, giỗ tổ đều được ghi nhận công khai.
+      <nav aria-labelledby="footer-links" class="md:col-span-3">
+        <h2 id="footer-links" class="mb-2 font-serif text-[1.0625rem] font-bold text-gold-light">
+          Mục lục gia phả
+        </h2>
+        <ul class="flex flex-col text-[0.9375rem]">
+          {links.map((l) => (
+            <li>
+              <a href={l.href} class={linkClass}>
+                {l.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <section aria-labelledby="footer-cong-duc" class="md:col-span-4">
+        <h2 id="footer-cong-duc" class="mb-3 font-serif text-[1.0625rem] font-bold text-gold-light">
+          Công đức &amp; Ban tộc biểu
+        </h2>
+        <p class="text-[0.9375rem] leading-relaxed text-paper/85">
+          Mọi đóng góp xây dựng nhà thờ họ, quỹ khuyến học, lễ giỗ Tổ đều được Ban tộc biểu ghi nhận
+          công khai, minh bạch cho muôn đời con cháu.
+        </p>
+        <a
+          href={categoryHref('cong-duc')}
+          class="btn mt-4 min-h-11 border border-gold-light/70 px-[18px] text-[0.9375rem] text-gold-light hover:bg-wood-dark hover:text-gold-light"
+        >
+          Xem danh sách công đức
+        </a>
+      </section>
+    </div>
+
+    <div class="mt-10 flex flex-wrap justify-between gap-2.5 border-t border-gold/25 pt-5 text-[0.9375rem] text-paper/75">
+      <p>
+        © {year} {clan} — {BRANCH}
+        {stats && ` (${stats.generations} đời · ${members} thành viên)`}.
       </p>
-      <a
-        href="/tin-tuc?muc=cong-duc"
-        class="btn border-2 border-gold-light text-paper hover:bg-wood-dark"
-      >
-        Xem danh sách công đức
-      </a>
-    </section>
-  </div>
-  <div class="border-t border-paper/20 py-4 text-center text-sm text-paper/85">
-    © {year}
-    {clanTitle(settings.clanName)}
+      <p class="han tracking-[0.2em] text-[#c9a35a]" lang="zh-Hant" aria-hidden="true">
+        {HAN.footerMotto}
+      </p>
+    </div>
   </div>
 </footer>

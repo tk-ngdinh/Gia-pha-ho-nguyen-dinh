@@ -68,14 +68,14 @@ export default function SearchBox({ entries, onPick, initialQuery = '' }: Props)
             setOpen(false);
           }
         }}
-        className="h-12 w-full rounded-lg border-2 border-wood/40 bg-white px-4 text-base focus:border-son focus:outline-none"
+        className="h-12 field w-full text-[1.0625rem]"
       />
       {showList && (
         <ul
           id={listId}
           role="listbox"
           aria-label="Kết quả tìm kiếm"
-          className="absolute z-30 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-wood/30 bg-white shadow-lg"
+          className="absolute z-30 mt-1 max-h-80 w-full overflow-auto border border-gold/55 bg-card shadow-lg"
         >
           {results.length === 0 && (
             <li className="px-4 py-3 text-wood">Không tìm thấy ai tên như vậy.</li>
@@ -88,7 +88,7 @@ export default function SearchBox({ entries, onPick, initialQuery = '' }: Props)
               aria-selected={i === active}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(r)}
-              className={`flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 ${i === active ? 'bg-gold-light/50' : ''}`}
+              className={`flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 ${i === active ? 'bg-gold-pale' : ''}`}
             >
               <Avatar person={r.person} className="size-9" />
               <span className="leading-tight">

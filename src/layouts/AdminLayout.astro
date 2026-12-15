@@ -42,7 +42,7 @@ const NAV: { href: string; label: string; key: string; adminOnly?: boolean }[] =
     <slot name="head" />
   </head>
   <body class="flex min-h-dvh flex-col bg-paper">
-    <header class="bg-wood-dark text-paper">
+    <header class="border-b-2 border-gold bg-wood-dark text-paper">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
         <a href="/quan-tri" class="font-serif text-xl font-bold text-paper no-underline">
           Quản trị gia phả
@@ -75,7 +75,7 @@ const NAV: { href: string; label: string; key: string; adminOnly?: boolean }[] =
                   aria-current={n.key === section ? 'page' : undefined}
                   class:list={[
                     'inline-flex min-h-11 items-center rounded-lg px-3 font-semibold whitespace-nowrap no-underline',
-                    n.key === section ? 'bg-paper text-wood-dark' : 'text-paper hover:bg-paper/15',
+                    n.key === section ? 'bg-paper text-son' : 'text-paper hover:bg-paper/15',
                   ]}
                 >
                   {n.label}

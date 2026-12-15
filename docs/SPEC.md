@@ -213,7 +213,14 @@ Ba chế độ xem, chuyển bằng tab:
 
 ## 9. Thiết kế
 
-- Phong cách truyền thống, trang nghiêm nhưng sạch sẽ, hiện đại: nền giấy dó ngà (#FBF7EF), màu chính đỏ son/đỏ đô (#8B1E1E), phụ nâu gỗ (#5B3A29), điểm nhấn vàng đồng (#B8860B). Kiểm tra độ tương phản WCAG AA.
+- Phong cách truyền thống, trang nghiêm nhưng sạch sẽ, hiện đại, theo bản mẫu Figma đã duyệt (góp ý mục 9). Bảng màu (token trong `src/styles/global.css`):
+  - Nền giấy #F6F0E3, nền thẻ #FBF8F0, nền phụ #EBE0CB, lụa #E4D6BB.
+  - Chữ mực #1F1915, chữ phụ #4C3F35, chữ mờ #756556 (không đặt trên nền #EBE0CB: 4,28:1).
+  - Đỏ son #96261D (đậm #6F1912) cho nút chính, trạng thái đang chọn, ngày giỗ.
+  - Vàng thếp #B5893E (sáng #D9B872, nhạt #EFE0BC) chỉ dùng cho viền/hoạ tiết; chữ Hán nhỏ màu vàng trên nền sáng dùng #87672D (4,6:1).
+  - Ngọc bích #36574F (nhạt #E5EEE9, dịu #5F7D74) cho sự kiện và thẻ dâu/rể; sơn mài #1B1310 (vừa #2C1F19) cho hero trang chủ và chân trang.
+  - Góc bo 2px, thẻ viền vàng mảnh + bóng trong. Kiểm tra độ tương phản WCAG AA.
+- Chữ Hán trang trí (ấn triện, nhãn mục, menu, nhãn đời trên phả đồ) dùng phông subset `Han Trang Tri` tự host (`pnpm fonts:han`), `aria-hidden` khi chỉ để trang trí.
 - Tiêu đề serif (Noto Serif hoặc tương đương có đủ dấu tiếng Việt), thân bài sans dễ đọc. Cỡ chữ thân bài tối thiểu 17px trên mobile; vùng chạm tối thiểu 44×44px.
 - Hoạ tiết trang trí (hoa văn, viền) vẽ bằng SVG tự tạo, dùng tiết chế.
 - Hỗ trợ bàn phím và trình đọc màn hình cho các thành phần tương tác (menu, tab, lightbox, phả đồ có chế độ Thư mục làm phương án thay thế dễ tiếp cận).

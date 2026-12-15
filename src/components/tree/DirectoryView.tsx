@@ -23,7 +23,7 @@ function Row({
     <li>
       <div
         data-person={p.id}
-        className={`flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1.5 ${highlightId === p.id ? 'bg-gold-light/60' : ''}`}
+        className={`flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1.5 ${highlightId === p.id ? 'bg-gold-pale' : ''}`}
       >
         {node.hasChildren ? (
           <button
@@ -33,7 +33,7 @@ function Row({
             aria-label={
               node.expanded ? `Thu gọn con cháu của ${p.name}` : `Mở con cháu của ${p.name}`
             }
-            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-wood/40 text-lg text-son"
+            className="flex size-9 shrink-0 items-center justify-center rounded-[2px] border border-gold/60 bg-card text-lg text-son"
           >
             {node.expanded ? '▾' : '▸'}
           </button>
@@ -41,7 +41,7 @@ function Row({
           <span className="size-9 shrink-0" aria-hidden="true" />
         )}
         <span
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-son text-sm font-bold text-paper"
+          className="flex size-8 shrink-0 items-center justify-center rounded-[2px] bg-son text-sm font-bold text-card"
           title={`Đời ${p.generation}`}
         >
           <span className="sr-only">Đời </span>
@@ -84,10 +84,7 @@ function Row({
 
 export default function DirectoryView({ view, highlightId, onToggle }: Props) {
   return (
-    <ul
-      className="rounded-xl border border-gold/40 bg-white/60 p-2 sm:p-4"
-      aria-label="Phả đồ dạng thư mục"
-    >
+    <ul className="card p-2 sm:p-4" aria-label="Phả đồ dạng thư mục">
       {view.roots.map((r) => (
         <Row key={r.person.id} node={r} highlightId={highlightId} onToggle={onToggle} />
       ))}

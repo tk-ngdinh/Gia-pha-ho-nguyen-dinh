@@ -1,0 +1,16 @@
+---
+// Ô thay ảnh cho bài không có ảnh: nền sơn mài, chữ Hán vàng (theme Figma). Trang trí.
+import { HAN } from '~/lib/han-decor';
+
+interface Props {
+  /** Tỉ lệ khung, khớp với ảnh của các thẻ bên cạnh */
+  aspect?: string;
+}
+const { aspect = 'aspect-[3/2]' } = Astro.props;
+---
+
+<div class:list={['flex w-full items-center justify-center bg-lacquer', aspect]} aria-hidden="true">
+  <span class="han text-[1.75rem] tracking-[0.3em] text-gold-light" lang="zh-Hant">
+    {HAN.noCover}
+  </span>
+</div>

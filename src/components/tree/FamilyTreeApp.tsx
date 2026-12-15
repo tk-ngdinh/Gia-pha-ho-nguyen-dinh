@@ -140,7 +140,7 @@ export default function FamilyTreeApp({ json }: { json: string }) {
     <div
       role="dialog"
       aria-label={`Thông tin ${selected.name}`}
-      className="fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border-t-4 border-son bg-paper p-4 shadow-2xl sm:absolute sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-auto sm:w-96 sm:rounded-2xl sm:border-4"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-4 border-son bg-card p-4 shadow-2xl sm:absolute sm:inset-x-auto sm:top-3 sm:right-16 sm:bottom-auto sm:w-96 sm:border sm:border-t-4 sm:border-x-gold/55 sm:border-b-gold/55"
     >
       <div className="mb-3 flex items-start gap-3">
         <Avatar person={selected} className="size-14" />
@@ -156,7 +156,7 @@ export default function FamilyTreeApp({ json }: { json: string }) {
           type="button"
           onClick={() => setSelectedId(null)}
           aria-label="Đóng"
-          className="flex size-11 items-center justify-center rounded-full text-2xl text-wood hover:bg-paper-dark"
+          className="flex size-11 items-center justify-center rounded-[2px] text-2xl text-wood hover:bg-paper-dark"
         >
           ×
         </button>
@@ -191,12 +191,16 @@ export default function FamilyTreeApp({ json }: { json: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <SearchBox entries={entries} onPick={focusPerson} initialQuery={initialQuery} />
+      <div className="card p-4">
+        <div className="max-w-[35rem]">
+          <SearchBox entries={entries} onPick={focusPerson} initialQuery={initialQuery} />
+        </div>
+      </div>
 
       <div
         role="tablist"
         aria-label="Chế độ xem"
-        className="inline-flex self-start rounded-xl border-2 border-son p-1"
+        className="inline-flex gap-0.5 self-start border border-gold/55 bg-card p-1"
       >
         {TABS.map((t) => (
           <button
@@ -205,7 +209,7 @@ export default function FamilyTreeApp({ json }: { json: string }) {
             role="tab"
             aria-selected={state.view === t.id}
             onClick={() => update({ view: t.id })}
-            className={`min-h-11 rounded-lg px-4 font-semibold ${state.view === t.id ? 'bg-son text-paper' : 'text-son'}`}
+            className={`min-h-11 px-[18px] font-semibold ${state.view === t.id ? 'bg-son text-card' : 'text-wood hover:text-son'}`}
           >
             {t.label}
           </button>
@@ -213,7 +217,7 @@ export default function FamilyTreeApp({ json }: { json: string }) {
       </div>
 
       {rootPerson && (
-        <p className="flex flex-wrap items-center gap-3 rounded-xl bg-gold-light/40 px-4 py-2">
+        <p className="flex flex-wrap items-center gap-3 border border-gold/45 bg-gold-pale/60 px-4 py-2">
           Đang xem đời sau của <strong>{rootPerson.name}</strong>
           <button
             type="button"

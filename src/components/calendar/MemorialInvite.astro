@@ -11,7 +11,7 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3';
 
 {variant === 'full' ? (
   <section
-    class="mx-auto max-w-2xl rounded-2xl border-2 border-dashed border-gold/60 bg-paper-dark/60 px-6 py-8 text-center"
+    class="mx-auto max-w-2xl border border-dashed border-gold/60 bg-card px-6 py-8 text-center"
     data-testid="memorial-invite"
   >
     <svg viewBox="0 0 64 64" class="mx-auto mb-3 size-14" aria-hidden="true" focusable="false">
@@ -38,7 +38,10 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3';
     </a>
   </section>
 ) : (
-  <p class="rounded-xl bg-paper-dark/70 px-4 py-3 text-wood" data-testid="memorial-invite">
+  <p
+    class="border border-dashed border-gold/60 bg-card px-4 py-3 text-[0.9375rem] text-wood"
+    data-testid="memorial-invite"
+  >
     Chưa có ngày giỗ nào được ghi lại. Gia đình nào còn giữ ngày giỗ của các cụ, xin{' '}
     <a href="/#lien-he" class="font-semibold underline">
       gửi cho Ban tộc biểu qua mục Liên hệ

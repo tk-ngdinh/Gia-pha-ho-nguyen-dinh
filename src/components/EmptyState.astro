@@ -10,7 +10,7 @@ const { title, description, adminHint } = Astro.props;
 ---
 
 <section
-  class="mx-auto my-8 max-w-2xl rounded-2xl border-2 border-dashed border-gold/60 bg-paper-dark/60 px-6 py-10 text-center"
+  class="mx-auto my-8 max-w-2xl border border-dashed border-gold/60 bg-card px-6 py-10 text-center"
   data-testid="empty-state"
 >
   <svg viewBox="0 0 64 64" class="mx-auto mb-4 size-16" aria-hidden="true" focusable="false">
@@ -20,7 +20,7 @@ const { title, description, adminHint } = Astro.props;
       width="40"
       height="48"
       rx="3"
-      fill="var(--color-paper)"
+      fill="var(--color-card)"
       stroke="var(--color-gold)"
       stroke-width="2"
     ></rect>

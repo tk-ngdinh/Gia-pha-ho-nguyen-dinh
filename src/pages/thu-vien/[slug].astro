@@ -1,12 +1,13 @@
 ---
 // Trang album (SPEC 5.5): mô tả, lưới thumbnail lazy-load, bấm mở PhotoSwipe kèm chú thích.
 import 'photoswipe/style.css';
-
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { loadAlbum } from '~/lib/content.server';
 import { OCCASION_LABELS, thumbSize } from '~/lib/labels';
 import { mediaUrl } from '~/lib/media';
 import { formatPartialSolar, formatStoredLunar } from '~/lib/person-profile';
+import SealMark from '~/components/decor/SealMark.astro';
+import { SECTION_HAN } from '~/lib/han-decor';
 
 const data = await loadAlbum(Astro.params.slug ?? '');
 if (!data) {
@@ -33,17 +34,20 @@ const lunar = formatStoredLunar(album.dateLunar, false);
     <span>{album.title}</span>
   </nav>
 
-  <header class="mb-6">
-    <p class="text-sm font-semibold tracking-wide text-wood uppercase">
-      {OCCASION_LABELS[album.occasion]} · {photos.length} ảnh
-    </p>
-    <h1 class="mt-1 text-3xl font-bold sm:text-4xl">{album.title}</h1>
-    {(solar || lunar || album.location) && (
-      <p class="mt-2 text-lg text-wood">
-        {[solar, lunar && `âm lịch: ${lunar}`, album.location].filter(Boolean).join(' · ')}
+  <header class="mb-6 flex items-start gap-4 border-b border-gold/35 pb-4">
+    <SealMark text={SECTION_HAN.library} class="mt-1 hidden sm:inline-flex" />
+    <div>
+      <p class="text-xs font-semibold tracking-[0.22em] text-gold-text uppercase">
+        {OCCASION_LABELS[album.occasion]} · {photos.length} ảnh
       </p>
-    )}
-    {album.description && <p class="mt-3 max-w-prose text-lg">{album.description}</p>}
+      <h1 class="mt-1 text-3xl font-bold sm:text-4xl">{album.title}</h1>
+      {(solar || lunar || album.location) && (
+        <p class="mt-2 text-lg text-wood">
+          {[solar, lunar && `âm lịch: ${lunar}`, album.location].filter(Boolean).join(' · ')}
+        </p>
+      )}
+      {album.description && <p class="mt-3 max-w-prose text-lg">{album.description}</p>}
+    </div>
   </header>
 
   {photos.length === 0 ? (
@@ -60,7 +64,7 @@ const lunar = formatStoredLunar(album.dateLunar, false);
                 data-pswp-width={p.width ?? 1600}
                 data-pswp-height={p.height ?? 1067}
                 data-caption={p.caption ?? ''}
-                class="block overflow-hidden rounded-lg"
+                class="block overflow-hidden border border-gold/45 bg-card p-1"
                 aria-label={`Xem ảnh lớn ${i + 1}/${photos.length}${p.caption ? `: ${p.caption}` : ''}`}
               >
                 <img

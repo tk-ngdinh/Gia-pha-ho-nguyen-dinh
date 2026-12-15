@@ -5,9 +5,10 @@ import 'd3-transition';
 
 import { select } from 'd3-selection';
 import { zoom, type ZoomBehavior, zoomIdentity, type ZoomTransform } from 'd3-zoom';
-import { memo, useLayoutEffect, useRef } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { formatLifeYears } from '~/lib/family-tree';
+import { generationHan } from '~/lib/han-decor';
 import {
   AVATAR_SIZE,
   CARD_H,
@@ -37,42 +38,50 @@ interface Props {
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Thẻ kiểu "phả cách" (theme Figma): dải màu 4px trên đầu — đỏ son = thủy tổ (gốc cây đang xem)
+// hoặc đang chọn, vàng thếp = người trong họ, ngọc bích nhạt = dâu/rể (nền thẻ ngả màu lụa).
+// Kích thước, đệm, vị trí ảnh giữ nguyên như góp ý mục 7 (tree-layout.ts).
 const Card = memo(function Card({
   card,
+  isRoot,
   selected,
   highlighted,
   onSelect,
 }: {
   card: CardBox;
+  isRoot: boolean;
   selected: boolean;
   highlighted: boolean;
   onSelect: (id: string) => void;
 }) {
   const p = card.person;
   const years = formatLifeYears(p);
-  const tone = card.isSpouse
-    ? 'border-wood/40 bg-paper-dark'
-    : p.gender === 'female'
-      ? 'border-wood/60 bg-white'
-      : 'border-son/60 bg-white';
+  const accent = isRoot || selected;
+  const strip = accent ? 'bg-son' : card.isSpouse ? 'bg-jade-soft' : 'bg-gold';
+  const tone = card.isSpouse ? 'bg-[#f3ede0]' : 'bg-card';
+  const edge = accent
+    ? 'border-son shadow-[inset_0_0_0_1px_var(--color-son),0_2px_6px_rgb(31_25_21/0.1)]'
+    : 'border-gold/60 shadow-[0_2px_6px_rgb(31_25_21/0.1)]';
   return (
     <button
       type="button"
       data-person={p.id}
+      data-highlighted={highlighted || undefined}
       onClick={() => onSelect(p.id)}
       // Tên đọc bằng trình đọc màn hình = đúng chữ hiển thị (WCAG 2.5.3), thêm dấu phẩy ẩn để ngắt
       // Thẻ dọc: ảnh ở trên, tên ở giữa (tối đa 2 dòng, ngắt giữa các từ, dài quá thì "…" — chữ
       // đầy đủ vẫn nằm trong DOM cho trình đọc màn hình, rê chuột thấy qua `title`).
-      className={`absolute flex flex-col items-center rounded-xl border-2 px-1.5 text-center shadow-sm transition-shadow hover:shadow-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-son ${tone} ${selected ? 'ring-4 ring-gold' : ''} ${highlighted ? 'ring-4 ring-son' : ''}`}
+      className={`absolute flex flex-col items-center overflow-hidden rounded-[2px] border px-1.5 text-center transition-shadow hover:shadow-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-son ${tone} ${edge} ${highlighted ? 'ring-4 ring-gold' : ''}`}
       style={{
         left: card.x,
         top: card.y,
         width: CARD_W,
         height: CARD_H,
-        // viền 2px nằm trong thẻ → trừ ra để ảnh cách mép trên đúng CARD_PAD_TOP
-        paddingTop: CARD_PAD_TOP - 2,
+        // viền 1px nằm trong thẻ → trừ ra để ảnh cách mép trên đúng CARD_PAD_TOP
+        paddingTop: CARD_PAD_TOP - 1,
       }}
     >
+      <span className={`absolute inset-x-0 top-0 h-1 ${strip}`} aria-hidden="true" />
       <Avatar person={p} style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }} />
       <span className="mt-1 flex w-full min-w-0 flex-col leading-tight">
         <span
@@ -88,8 +97,12 @@ const Card = memo(function Card({
             {years}
           </span>
         )}
-        <span className="block text-[0.75rem] text-wood">
+        <span className="block text-[0.75rem] text-son">
           <span className="sr-only">, </span>
+          <span className="han" lang="zh-Hant" aria-hidden="true">
+            {generationHan(p.generation)}
+          </span>
+          <span aria-hidden="true"> · </span>
           Đời {p.generation}
         </span>
       </span>
@@ -181,6 +194,16 @@ export default function TreeCanvas({ layout, command, selectedId, highlightId, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout, command.nonce]);
 
+  // Nhãn đời chữ Hán (世一, 世二…) ở lề trái mỗi hàng, nằm trong khoảng đệm 48px của bố cục
+  // Thủy tổ = người trong họ ở hàng trên cùng của cây đang xem
+  const topY = layout.cards.reduce((m, c) => Math.min(m, c.y), Infinity);
+  const rows = useMemo(() => {
+    const byY = new Map<number, number>();
+    for (const c of layout.cards)
+      if (!c.isSpouse && !byY.has(c.y)) byY.set(c.y, c.person.generation);
+    return [...byY].map(([y, generation]) => ({ y, generation }));
+  }, [layout]);
+
   const zoomBy = (factor: number) => {
     const z = zoomRef.current;
     if (!z) return;
@@ -193,7 +216,7 @@ export default function TreeCanvas({ layout, command, selectedId, highlightId, o
     <div className="relative">
       <div
         ref={containerRef}
-        className="tree-canvas relative h-[70dvh] min-h-[420px] touch-none overflow-hidden rounded-xl border border-gold/40 bg-paper select-none"
+        className="tree-canvas relative h-[70dvh] min-h-[420px] touch-none overflow-hidden rounded-[2px] border border-gold/55 tree-bg select-none"
         aria-label="Cây phả đồ. Kéo để di chuyển, cuộn hoặc chụm hai ngón tay để phóng to."
         role="group"
       >
@@ -213,17 +236,29 @@ export default function TreeCanvas({ layout, command, selectedId, highlightId, o
                 key={l.key}
                 d={l.d}
                 fill="none"
-                // Cha–con: nâu gỗ (tương phản ~10:1 với nền giấy), 2px; vợ–chồng: vàng đồng, 3.5px
-                stroke={l.kind === 'spouse' ? '#b8860b' : '#5b3a29'}
+                // Cha–con: nâu gỗ (tương phản ~7:1 với nền khung cây), 2px; vợ–chồng: vàng thếp, 3.5px
+                stroke={l.kind === 'spouse' ? '#b5893e' : '#6b4f3a'}
                 strokeWidth={l.kind === 'spouse' ? 3.5 : 2}
                 strokeLinejoin="round"
               />
             ))}
           </svg>
+          {rows.map((r) => (
+            <span
+              key={r.y}
+              className="absolute left-1.5 han text-[13px] tracking-[0.1em] whitespace-nowrap text-gold-text"
+              style={{ top: r.y + CARD_H / 2 - 10 }}
+              lang="zh-Hant"
+              aria-hidden="true"
+            >
+              {generationHan(r.generation)}
+            </span>
+          ))}
           {layout.cards.map((c) => (
             <Card
               key={`${c.ownerId}:${c.person.id}`}
               card={c}
+              isRoot={!c.isSpouse && c.y === topY}
               selected={selectedId === c.person.id}
               highlighted={highlightId === c.person.id}
               onSelect={onSelect}
@@ -231,7 +266,24 @@ export default function TreeCanvas({ layout, command, selectedId, highlightId, o
           ))}
         </div>
       </div>
-      <div className="absolute right-3 bottom-3 flex flex-col gap-2">
+      <div
+        className="pointer-events-none absolute bottom-3 left-3 hidden flex-wrap items-center gap-x-4 gap-y-1 border border-gold/45 bg-card/95 px-3 py-2 text-sm text-wood sm:flex"
+        aria-hidden="true"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-3.5 bg-son" />
+          Thủy tổ / đang chọn
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-3.5 bg-gold" />
+          Người trong họ
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-3.5 bg-jade-soft" />
+          Dâu / rể
+        </span>
+      </div>
+      <div className="absolute top-3 right-3 flex flex-col gap-1.5">
         <button
           type="button"
           className="tree-ctl"

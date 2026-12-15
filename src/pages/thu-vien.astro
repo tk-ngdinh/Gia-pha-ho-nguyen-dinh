@@ -6,6 +6,8 @@ import { ALBUM_OCCASIONS, type AlbumOccasion } from '~/db/schema';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { type AlbumListItem, loadAlbumList } from '~/lib/content.server';
 import { OCCASION_LABELS } from '~/lib/labels';
+import PageHeading from '~/components/decor/PageHeading.astro';
+import { SECTION_HAN } from '~/lib/han-decor';
 
 let albums: AlbumListItem[] = [];
 try {
@@ -22,8 +24,12 @@ const years = [...new Set(shown.map((a) => a.year))].sort((a, b) => b - a);
 ---
 
 <BaseLayout title="Thư viện ảnh" description="Ảnh giỗ Tổ, tảo mộ, họp họ, khuyến học qua các năm.">
-  <h1 class="mb-2 text-3xl font-bold">Thư viện ảnh</h1>
-  <p class="mb-6 text-wood">Ảnh các dịp giỗ Tổ, Thanh Minh, họp họ, khuyến học qua từng năm.</p>
+  <PageHeading
+    title="Thư viện ảnh"
+    han={SECTION_HAN.library}
+    eyebrow="Ảnh nhà thờ họ"
+    description="Ảnh các dịp giỗ Tổ, Thanh Minh, họp họ, khuyến học qua từng năm."
+  />
 
   {albums.length === 0 ? (
     <EmptyState
@@ -42,10 +48,10 @@ const years = [...new Set(shown.map((a) => a.year))].sort((a, b) => b - a);
                   href={o ? `/thu-vien?dip=${o}` : '/thu-vien'}
                   aria-current={o === occasion ? 'page' : undefined}
                   class:list={[
-                    'inline-flex min-h-11 items-center rounded-full border-2 px-4 font-semibold no-underline',
+                    'inline-flex min-h-11 items-center border px-5 text-[0.9375rem] font-semibold no-underline',
                     o === occasion
-                      ? 'border-son bg-son text-paper'
-                      : 'border-son/40 bg-white text-son hover:border-son',
+                      ? 'border-son bg-son text-card hover:text-card'
+                      : 'border-gold/50 bg-card text-wood hover:border-son hover:text-son',
                   ]}
                 >
                   {o ? OCCASION_LABELS[o] : 'Tất cả'}
@@ -58,10 +64,10 @@ const years = [...new Set(shown.map((a) => a.year))].sort((a, b) => b - a);
       <div class="flex flex-col gap-10">
         {years.map((year, yi) => (
           <section aria-labelledby={`nam-${year}`}>
-            <h2 id={`nam-${year}`} class="mb-4 text-2xl font-bold">
+            <h2 id={`nam-${year}`} class="mb-5 border-b border-gold/35 pb-3 text-2xl font-bold">
               Năm {year}
             </h2>
-            <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {shown
                 .filter((a) => a.year === year)
                 .map((a, i) => (

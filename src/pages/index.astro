@@ -4,12 +4,16 @@ import AlbumCard from '~/components/AlbumCard.astro';
 import MemorialInvite from '~/components/calendar/MemorialInvite.astro';
 import UpcomingList from '~/components/calendar/UpcomingList.astro';
 import EmptyState from '~/components/EmptyState.astro';
+import NoCover from '~/components/decor/NoCover.astro';
+import SealMark from '~/components/decor/SealMark.astro';
+import SectionHeading from '~/components/decor/SectionHeading.astro';
 import ContactSection from '~/components/home/ContactSection.astro';
 import Hero from '~/components/home/Hero.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { addYears, occurrencesBetween } from '~/lib/calendar';
 import { isContactStatus } from '~/lib/contact';
 import { type HomeData, loadHomeData } from '~/lib/content.server';
+import { SECTION_HAN } from '~/lib/han-decor';
 import { categoryHref, formatPostDate } from '~/lib/labels';
 import { todayInVietnam } from '~/lib/lunar';
 import { mediaUrl } from '~/lib/media';
@@ -39,27 +43,29 @@ const contactStatus = isContactStatus(statusParam) ? statusParam : null;
 // Góp ý mục 6: chỉ 2 ô — số đời, số thành viên
 const stats = home
   ? [
-      { value: home.stats.generations, label: 'đời' },
-      { value: home.stats.members, label: 'thành viên' },
+      { value: home.stats.generations, label: 'đời', han: SECTION_HAN.stats.generations },
+      { value: home.stats.members, label: 'thành viên', han: SECTION_HAN.stats.members },
     ]
   : [];
 const hasMembers = (home?.stats.members ?? 0) > 0;
 const hasContent =
   !!home && (hasMembers || home.poems.length > 0 || !!home.latestAlbum || home.news.length > 0);
-const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
 ---
 
 <BaseLayout>
   <Hero settings={settings} />
 
-  <div class="mt-10 flex flex-col gap-14">
+  <div class="mt-12 flex flex-col gap-14">
     {hasMembers && (
       <section aria-label="Số liệu dòng họ" data-testid="home-stats">
-        <dl class="mx-auto grid max-w-md grid-cols-2 gap-3 sm:gap-5">
+        <dl class="mx-auto grid max-w-[32.5rem] grid-cols-2 gap-4 sm:gap-6">
           {stats.map((s) => (
-            <div class="card flex flex-col items-center px-3 py-5 text-center">
-              <dt class="order-2 text-lg text-wood">{s.label}</dt>
-              <dd class="order-1 font-serif text-4xl font-bold text-son sm:text-5xl">
+            <div class="card flex flex-col items-center px-4 py-6 text-center">
+              <span class="han-label order-1" lang="zh-Hant" aria-hidden="true">
+                {s.han}
+              </span>
+              <dt class="order-3 mt-1.5 text-[1.0625rem] text-wood">{s.label}</dt>
+              <dd class="order-2 mt-1 font-serif text-[2.5rem] leading-[1.1] font-bold text-son sm:text-[3.125rem]">
                 {s.value.toLocaleString('vi-VN')}
               </dd>
             </div>
@@ -77,28 +83,48 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
     )}
 
     {home?.intro && (
-      <section aria-labelledby="gioi-thieu" class="card p-6 sm:p-8">
-        <h2 id="gioi-thieu" class="mb-3 text-3xl font-bold">
-          Giới thiệu dòng họ
-        </h2>
-        <p class="mb-1 font-serif text-xl">{home.intro.title}</p>
-        {home.intro.excerpt && <p class="mb-5 max-w-prose text-lg">{home.intro.excerpt}</p>}
-        <a href={`/bai-viet/${home.intro.slug}`} class="btn-outline">
-          Xem thêm
-        </a>
+      <section aria-labelledby="gioi-thieu" class="card flex items-start gap-6 p-6 sm:p-8">
+        <SealMark text={SECTION_HAN.intro} class="hidden sm:inline-flex" />
+        <div class="flex flex-col gap-2.5">
+          <h2 id="gioi-thieu" class="text-[1.75rem] leading-tight font-bold">
+            Giới thiệu dòng họ
+          </h2>
+          <p class="font-serif text-xl">{home.intro.title}</p>
+          {home.intro.excerpt && (
+            <p class="max-w-[45rem] text-[1.0625rem] leading-relaxed text-wood">
+              {home.intro.excerpt}
+            </p>
+          )}
+          <a
+            href={`/bai-viet/${home.intro.slug}`}
+            class="btn-outline mt-1 min-h-11 self-start px-[18px]"
+          >
+            Xem thêm
+          </a>
+        </div>
       </section>
     )}
 
     {hasMembers && (
-      <section aria-labelledby="tra-cuu" class="rounded-2xl bg-wood-dark p-6 text-paper sm:p-8">
-        <h2 id="tra-cuu" class="mb-2 text-3xl font-bold text-gold-light">
-          Tra cứu phả đồ
-        </h2>
-        <p class="mb-4 text-lg">
-          {home!.stats.members.toLocaleString('vi-VN')} thành viên qua {home!.stats.generations}{' '}
-          đời. Gõ tên (không dấu cũng được) để tìm ông bà, cô chú, anh chị em.
-        </p>
-        <form action="/pha-do" method="get" role="search" class="flex flex-col gap-3 sm:flex-row">
+      <section aria-labelledby="tra-cuu" class="card flex flex-col gap-4 px-6 py-7 sm:px-8">
+        <div class="flex items-center gap-3.5">
+          <SealMark text={SECTION_HAN.search} variant="solid" class="size-10 text-xs" />
+          <div>
+            <h2 id="tra-cuu" class="text-[1.75rem] leading-tight font-bold">
+              Tra cứu phả đồ
+            </h2>
+            <p class="mt-0.5 text-base text-wood">
+              {home!.stats.members.toLocaleString('vi-VN')} thành viên qua {home!.stats.generations}{' '}
+              đời. Gõ tên (không dấu cũng được) để tìm ông bà, cô chú, anh chị em.
+            </p>
+          </div>
+        </div>
+        <form
+          action="/pha-do"
+          method="get"
+          role="search"
+          class="flex flex-col gap-3 sm:flex-row sm:flex-wrap"
+        >
           <label for="home-q" class="sr-only">
             Họ tên cần tìm
           </label>
@@ -108,43 +134,40 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
             type="search"
             placeholder="Ví dụ: nguyen dinh an"
             maxlength="100"
-            class="min-h-12 flex-1 rounded-lg border-2 border-gold-light bg-white px-4 text-lg text-ink"
+            class="field flex-[1_1_20rem]"
           />
-          <button type="submit" class="btn-primary ring-2 ring-gold-light/60">
+          <button type="submit" class="btn-primary">
             Tìm trên phả đồ
           </button>
         </form>
-        <a
-          href="/pha-do"
-          class="mt-4 inline-flex min-h-11 items-center font-semibold text-gold-light underline"
-        >
-          Mở toàn bộ phả đồ
+        <a href="/pha-do" class="inline-flex min-h-11 items-center self-start font-semibold">
+          Mở toàn bộ phả đồ <span aria-hidden="true">&nbsp;→</span>
         </a>
       </section>
     )}
 
     {(home?.poems.length ?? 0) > 0 && (
       <section aria-labelledby="van-tho-noi-bat">
-        <div class={sectionTitle}>
-          <h2 id="van-tho-noi-bat" class="text-3xl font-bold">
-            Văn thơ truyền đời
-          </h2>
-          <a href={categoryHref('van-tho')} class="font-semibold underline">
-            Tất cả văn thơ
-          </a>
-        </div>
-        <ul class="grid gap-4 md:grid-cols-3">
+        <SectionHeading
+          id="van-tho-noi-bat"
+          han={SECTION_HAN.poems}
+          link={{ href: categoryHref('van-tho'), label: 'Tất cả văn thơ' }}
+          class="mb-5"
+        >
+          Văn thơ truyền đời
+        </SectionHeading>
+        <ul class="grid gap-6 md:grid-cols-3">
           {home!.poems.map((p) => (
-            <li class="card relative flex flex-col gap-2 p-5">
+            <li class="card relative flex flex-col gap-2 p-[1.375rem]">
               <h3 class="text-xl font-bold">
                 <a
                   href={`/bai-viet/${p.slug}`}
-                  class="no-underline after:absolute after:inset-0 hover:underline"
+                  class="text-ink no-underline after:absolute after:inset-0 hover:text-son hover:underline"
                 >
                   {p.title}
                 </a>
               </h3>
-              {p.excerpt && <p class="font-serif text-ink/90 italic">{p.excerpt}</p>}
+              {p.excerpt && <p class="font-serif leading-relaxed text-wood italic">{p.excerpt}</p>}
             </li>
           ))}
         </ul>
@@ -152,14 +175,14 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
     )}
 
     <section aria-labelledby="lich-gio-sap-toi" data-testid="home-calendar">
-      <div class={sectionTitle}>
-        <h2 id="lich-gio-sap-toi" class="text-3xl font-bold">
-          Lịch giỗ &amp; sự kiện sắp tới
-        </h2>
-        <a href="/su-kien" class="font-semibold underline">
-          Xem lịch đầy đủ
-        </a>
-      </div>
+      <SectionHeading
+        id="lich-gio-sap-toi"
+        han={SECTION_HAN.calendar}
+        link={{ href: '/su-kien', label: 'Xem lịch đầy đủ' }}
+        class="mb-5"
+      >
+        Lịch giỗ &amp; sự kiện sắp tới
+      </SectionHeading>
       {upcoming.length > 0 ? (
         <div class="flex flex-col gap-4">
           <UpcomingList entries={upcoming} today={today} compact />
@@ -172,15 +195,15 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
 
     {home?.latestAlbum && (
       <section aria-labelledby="album-moi">
-        <div class={sectionTitle}>
-          <h2 id="album-moi" class="text-3xl font-bold">
-            Album mới nhất
-          </h2>
-          <a href="/thu-vien" class="font-semibold underline">
-            Thư viện ảnh
-          </a>
-        </div>
-        <div class="max-w-xl">
+        <SectionHeading
+          id="album-moi"
+          han={SECTION_HAN.albums}
+          link={{ href: '/thu-vien', label: 'Thư viện ảnh' }}
+          class="mb-5"
+        >
+          Album mới nhất
+        </SectionHeading>
+        <div class="max-w-[35rem]">
           <AlbumCard album={home.latestAlbum} />
         </div>
       </section>
@@ -188,18 +211,18 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
 
     {(home?.news.length ?? 0) > 0 && (
       <section aria-labelledby="tin-moi">
-        <div class={sectionTitle}>
-          <h2 id="tin-moi" class="text-3xl font-bold">
-            Tin tức mới nhất
-          </h2>
-          <a href="/tin-tuc" class="font-semibold underline">
-            Tất cả tin tức
-          </a>
-        </div>
-        <ul class="grid gap-4 md:grid-cols-3">
+        <SectionHeading
+          id="tin-moi"
+          han={SECTION_HAN.news}
+          link={{ href: '/tin-tuc', label: 'Tất cả tin tức' }}
+          class="mb-5"
+        >
+          Tin tức mới nhất
+        </SectionHeading>
+        <ul class="grid gap-6 md:grid-cols-3">
           {home!.news.map((n) => (
             <li class="card relative flex flex-col overflow-hidden">
-              {n.coverKey && (
+              {n.coverKey ? (
                 <img
                   src={mediaUrl(smallImageKey(n.coverKey))}
                   alt=""
@@ -209,18 +232,20 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
                   decoding="async"
                   class="aspect-[3/2] w-full bg-paper-dark object-cover"
                 />
+              ) : (
+                <NoCover />
               )}
-              <div class="p-5">
-                <p class="text-sm text-wood">{formatPostDate(n.publishedAt)}</p>
-                <h3 class="text-xl font-bold">
+              <div class="flex flex-col gap-1.5 px-5 py-[1.125rem]">
+                <p class="text-sm text-muted">{formatPostDate(n.publishedAt)}</p>
+                <h3 class="text-[1.1875rem] leading-snug font-bold">
                   <a
                     href={`/bai-viet/${n.slug}`}
-                    class="no-underline after:absolute after:inset-0 hover:underline"
+                    class="text-ink no-underline after:absolute after:inset-0 hover:text-son hover:underline"
                   >
                     {n.title}
                   </a>
                 </h3>
-                {n.excerpt && <p class="mt-1">{n.excerpt}</p>}
+                {n.excerpt && <p class="text-[0.9375rem] leading-normal text-wood">{n.excerpt}</p>}
               </div>
             </li>
           ))}

@@ -141,7 +141,7 @@ export default function PersonPicker({
             <ul
               id={listId}
               role="listbox"
-              className="absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-lg border-2 border-wood/40 bg-white font-normal shadow-lg"
+              className="absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-lg border-2 border-wood/40 bg-card font-normal shadow-lg"
             >
               {items.map((i, idx) => (
                 <li

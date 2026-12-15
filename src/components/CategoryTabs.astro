@@ -10,15 +10,17 @@ const { current: category } = Astro.props;
 ---
 
 <nav aria-label="Chuyên mục" class="mb-6">
-  <ul class="grid grid-cols-4 border-b-2 border-gold/40 sm:flex sm:flex-wrap sm:gap-x-2">
+  <ul class="grid grid-cols-2 gap-1.5 min-[480px]:grid-cols-4 sm:flex sm:flex-wrap">
     {POST_CATEGORIES.map((c) => (
       <li>
         <a
           href={categoryHref(c)}
           aria-current={c === category ? 'page' : undefined}
           class:list={[
-            '-mb-0.5 flex h-full min-h-12 items-center justify-center border-b-4 px-1 text-center leading-tight font-semibold no-underline sm:px-4 sm:text-lg',
-            c === category ? 'border-son text-son' : 'border-transparent text-wood hover:text-son',
+            'flex h-full min-h-11 items-center justify-center border px-2 text-center text-[0.9375rem] leading-tight font-semibold no-underline sm:px-5',
+            c === category
+              ? 'border-son bg-son text-card hover:text-card'
+              : 'border-gold/50 bg-card text-wood hover:border-son hover:text-son',
           ]}
         >
           {CATEGORY_LABELS[c]}

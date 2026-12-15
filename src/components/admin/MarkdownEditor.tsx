@@ -209,7 +209,7 @@ export default function MarkdownEditor({
         </p>
       )}
       {tab === 'preview' && (
-        <div className="min-h-40 rounded-lg border-2 border-dashed border-gold/60 bg-white p-4">
+        <div className="min-h-40 rounded-lg border-2 border-dashed border-gold/60 bg-card p-4">
           {error ? (
             <p role="alert">{error}</p>
           ) : html ? (

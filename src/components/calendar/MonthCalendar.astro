@@ -60,7 +60,7 @@ const lunarFull = (c: MonthCell) =>
               class:list={[
                 'h-16 border border-gold/30 p-0.5 align-top sm:h-24 sm:p-1',
                 // Ngày ngoài tháng: nền đậm hơn để phân biệt, chữ vẫn đủ tương phản (WCAG AA)
-                c.inMonth ? 'bg-white' : 'bg-paper-dark text-wood',
+                c.inMonth ? 'bg-card' : 'bg-paper-dark text-wood',
                 { 'ring-2 ring-son ring-inset': c.isToday },
               ]}
               aria-current={c.isToday ? 'date' : undefined}
@@ -85,9 +85,7 @@ const lunarFull = (c: MonthCell) =>
                     <li
                       class:list={[
                         'truncate rounded px-1 text-[0.7rem] leading-5 sm:text-xs',
-                        e.kind === 'memorial'
-                          ? 'bg-son text-paper'
-                          : 'bg-gold-light text-wood-dark',
+                        e.kind === 'memorial' ? 'bg-son text-card' : 'bg-jade text-card',
                       ]}
                       title={e.title}
                     >
@@ -113,7 +111,7 @@ const lunarFull = (c: MonthCell) =>
       <span class="inline-block size-3 rounded bg-son align-middle"></span> Ngày giỗ
     </span>
     <span>
-      <span class="inline-block size-3 rounded bg-gold-light align-middle"></span> Sự kiện
+      <span class="inline-block size-3 rounded bg-jade align-middle"></span> Sự kiện
     </span>
     <span>Số nhỏ bên phải: ngày âm lịch (1/M là mùng 1 tháng M)</span>
   </p>

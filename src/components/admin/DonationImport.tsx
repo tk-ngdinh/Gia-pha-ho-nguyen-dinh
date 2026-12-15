@@ -131,7 +131,7 @@ export default function DonationImport({ batchId, initialTitle = '' }: Props) {
         </p>
       )}
       {error && (
-        <div role="alert" className="rounded-lg border-2 border-son bg-white p-4 text-son">
+        <div role="alert" className="rounded-lg border-2 border-son bg-card p-4 text-son">
           <p className="font-semibold">{error}</p>
           {serverErrors.length > 0 && (
             <ul className="mt-2 list-disc pl-6">
@@ -156,7 +156,7 @@ export default function DonationImport({ batchId, initialTitle = '' }: Props) {
               ` · dòng tiêu đề cột: dòng ${sheet.headerLine}`}
           </p>
           {sheet.errors.length > 0 && (
-            <div role="alert" className="rounded-lg border-2 border-son bg-white p-4">
+            <div role="alert" className="rounded-lg border-2 border-son bg-card p-4">
               <p className="font-semibold text-son">
                 Có {sheet.errors.length} lỗi — sửa trong Excel rồi chọn lại file:
               </p>

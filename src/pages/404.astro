@@ -1,13 +1,17 @@
 ---
 import BaseLayout from '~/layouts/BaseLayout.astro';
+import SealMark from '~/components/decor/SealMark.astro';
+import { SECTION_HAN } from '~/lib/han-decor';
+
 Astro.response.status = 404;
 ---
 
 <BaseLayout title="Không tìm thấy trang">
-  <section class="mx-auto max-w-xl py-12 text-center">
-    <p class="mb-2 font-serif text-6xl font-bold text-gold">404</p>
+  <section class="card mx-auto my-6 flex max-w-xl flex-col items-center px-6 py-10 text-center">
+    <SealMark text={SECTION_HAN.notFound} variant="solid" class="mb-4" />
+    <p class="mb-2 font-serif text-6xl font-bold text-son">404</p>
     <h1 class="mb-4 text-3xl font-bold">Không tìm thấy trang</h1>
-    <p class="mb-8 text-lg">
+    <p class="mb-8 text-lg text-wood">
       Đường dẫn có thể đã thay đổi hoặc gõ nhầm. Mời quay về trang chủ, hoặc tìm người trong phả đồ.
     </p>
     <div class="flex flex-wrap justify-center gap-3">

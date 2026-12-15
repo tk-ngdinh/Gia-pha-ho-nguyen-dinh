@@ -39,7 +39,7 @@ export default function ListView({ entries, branches }: Props) {
       );
   }, [entries, gen, branch, text]);
 
-  const select = 'h-12 rounded-lg border-2 border-wood/40 bg-white px-3 text-base';
+  const select = 'field h-12 px-3 text-base';
   return (
     <section aria-label="Danh sách thành viên">
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -105,7 +105,7 @@ export default function ListView({ entries, branches }: Props) {
             <li key={e.person.id}>
               <a
                 href={`/thanh-vien/${e.person.id}`}
-                className="flex min-h-20 items-center gap-3 rounded-xl border border-gold/40 bg-white p-3 hover:border-son"
+                className="flex min-h-20 items-center gap-3 border border-gold/45 bg-card p-3 shadow-[0_2px_6px_rgb(31_25_21/0.06)] hover:border-son"
               >
                 <Avatar person={e.person} className="size-12" />
                 <span className="leading-tight">

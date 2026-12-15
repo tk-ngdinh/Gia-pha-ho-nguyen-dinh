@@ -1,0 +1,31 @@
+---
+// Ấn triện 阮氏家譜: ô vuông đỏ son, chữ ngà xếp 2×2 (家 阮 / 譜 氏), viền sáng bên trong.
+// Thay cho logo tròn cũ. Chỉ để trang trí → aria-hidden.
+import { SEAL_GRID } from '~/lib/han-decor';
+
+interface Props {
+  class?: string;
+}
+const { class: className = '' } = Astro.props;
+---
+
+<span
+  aria-hidden="true"
+  lang="zh-Hant"
+  class:list={[
+    'han-seal han inline-grid size-11 flex-none grid-cols-2 place-items-center rounded-[3px] border border-son-dark/70 bg-son p-[3px] text-[14px] leading-none font-bold text-card',
+    className,
+  ]}
+>
+  {SEAL_GRID.map((ch) => (
+    <span>{ch}</span>
+  ))}
+</span>
+
+<style>
+  .han-seal {
+    box-shadow:
+      inset 0 0 0 1.5px rgb(251 248 240 / 0.35),
+      0 2px 6px rgb(111 25 18 / 0.22);
+  }
+</style>

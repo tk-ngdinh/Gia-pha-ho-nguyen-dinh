@@ -9,8 +9,10 @@ interface Props {
   batches: DonationBatchView[];
 }
 const { batches } = Astro.props;
-const th = 'border-b-2 border-gold/60 px-3 py-2 text-left font-semibold whitespace-nowrap';
-const td = 'border-b border-gold/30 px-3 py-2 align-top';
+// Bảng theo bản mẫu: đầu bảng nền phụ #ebe0cb, dòng tổng nền giấy #f6f0e3
+const th =
+  'border-b border-gold/30 bg-paper-dark px-3.5 py-3 text-left font-semibold whitespace-nowrap text-ink';
+const td = 'border-b border-gold/30 px-3.5 py-3 align-top';
 ---
 
 <section aria-labelledby="dot-cong-duc" class="mb-10 flex flex-col gap-4">
@@ -28,7 +30,7 @@ const td = 'border-b border-gold/30 px-3 py-2 align-top';
             ▸
           </span>
           <span class="flex flex-col gap-1">
-            <span class="font-serif text-xl font-bold text-son">{b.title}</span>
+            <span class="font-serif text-xl font-bold text-ink">{b.title}</span>
             <span class="text-wood">
               {b.rowCount.toLocaleString('vi-VN')} lượt · tổng {formatVnd(b.totalAmount)} đồng · cập
               nhật {formatPostDate(b.createdAt)}
@@ -74,7 +76,7 @@ const td = 'border-b border-gold/30 px-3 py-2 align-top';
               {b.rows.map((r, n) => (
                 <tr>
                   <td class={`${td} text-right tabular-nums`}>{r.stt ?? n + 1}</td>
-                  <td class={`${td} font-semibold whitespace-nowrap`}>{r.fullName}</td>
+                  <td class={`${td} font-serif font-semibold whitespace-nowrap`}>{r.fullName}</td>
                   {hasBranch && <td class={`${td} min-w-40`}>{r.branch}</td>}
                   <td class={`${td} text-right whitespace-nowrap tabular-nums`}>
                     {r.amount === null ? '' : formatVnd(r.amount)}
@@ -85,11 +87,11 @@ const td = 'border-b border-gold/30 px-3 py-2 align-top';
               ))}
             </tbody>
             <tfoot>
-              <tr>
-                <th scope="row" colspan={hasBranch ? 3 : 2} class="px-3 py-3 text-right">
+              <tr class="bg-paper">
+                <th scope="row" colspan={hasBranch ? 3 : 2} class="px-3.5 py-3 text-right">
                   Tổng cộng
                 </th>
-                <td class="px-3 py-3 text-right font-bold whitespace-nowrap text-son tabular-nums">
+                <td class="px-3.5 py-3 text-right font-bold whitespace-nowrap text-son tabular-nums">
                   {formatVnd(b.totalAmount)}
                 </td>
                 {hasInKind && <td />}

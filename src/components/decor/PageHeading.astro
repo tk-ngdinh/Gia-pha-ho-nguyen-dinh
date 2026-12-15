@@ -1,0 +1,36 @@
+---
+// Đầu trang con: ấn chữ Hán viền đỏ son + nhãn nhỏ viết hoa (tuỳ chọn) + h1 + mô tả.
+// Slot "aside": phần bên phải (vd. nút chọn chế độ xem của phả đồ).
+import SealMark from '~/components/decor/SealMark.astro';
+
+interface Props {
+  title: string;
+  han: string;
+  eyebrow?: string;
+  description?: string;
+  class?: string;
+}
+const { title, han, eyebrow, description, class: className = '' } = Astro.props;
+---
+
+<div
+  class:list={[
+    'mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-gold/35 pb-4',
+    className,
+  ]}
+>
+  <div class="flex items-start gap-4">
+    <SealMark text={han} />
+    <div>
+      {eyebrow && (
+        <p class="text-xs font-semibold tracking-[0.22em] text-gold-text uppercase">{eyebrow}</p>
+      )}
+      <h1 class:list={['text-3xl leading-tight font-bold sm:text-[2rem]', eyebrow && 'mt-1']}>
+        {title}
+      </h1>
+      {description && <p class="mt-1.5 text-lg text-wood">{description}</p>}
+      <slot name="below" />
+    </div>
+  </div>
+  <slot name="aside" />
+</div>

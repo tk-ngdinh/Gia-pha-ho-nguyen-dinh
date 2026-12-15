@@ -11,6 +11,8 @@ import { CATEGORY_LABELS, categoryHref, formatPostDate } from '~/lib/labels';
 import { markdownToPlainText, renderMarkdown } from '~/lib/markdown';
 import { mediaUrl } from '~/lib/media';
 import { OG_IMAGES } from '~/lib/seo';
+import SealMark from '~/components/decor/SealMark.astro';
+import { SECTION_HAN } from '~/lib/han-decor';
 
 const post = await loadPost(Astro.params.slug ?? '');
 if (!post) {
@@ -21,6 +23,13 @@ const isPoem = post.category === 'van-tho';
 const html = renderMarkdown(post.body, { breaks: isPoem });
 const hasHan = containsHan(post.body) || containsHan(post.title);
 const ogImage = post.coverKey ? mediaUrl(post.coverKey) : isPoem ? OG_IMAGES['van-tho'] : null;
+
+const CATEGORY_SEAL = {
+  'tin-tuc': SECTION_HAN.newsPage,
+  'pha-ky': SECTION_HAN.chronicle,
+  'van-tho': SECTION_HAN.poemsPage,
+  'cong-duc': SECTION_HAN.donations,
+} as const;
 ---
 
 <BaseLayout
@@ -39,12 +48,18 @@ const ogImage = post.coverKey ? mediaUrl(post.coverKey) : isPoem ? OG_IMAGES['va
     <span>{post.title}</span>
   </nav>
 
-  <article class="mx-auto flex max-w-3xl flex-col gap-5">
-    <header>
-      <h1 class="text-3xl font-bold sm:text-4xl">{post.title}</h1>
-      <p class="mt-2 text-wood">
-        <time datetime={post.publishedAt?.toISOString()}>{formatPostDate(post.publishedAt)}</time>
-      </p>
+  <article class="card mx-auto flex max-w-3xl flex-col gap-5 px-5 py-7 sm:px-10 sm:py-9">
+    <header class="flex items-start gap-4 border-b border-gold/35 pb-4">
+      <SealMark text={CATEGORY_SEAL[post.category]} class="mt-1 hidden sm:inline-flex" />
+      <div>
+        <p class="text-xs font-semibold tracking-[0.22em] text-gold-text uppercase">
+          {CATEGORY_LABELS[post.category]}
+        </p>
+        <h1 class="mt-1 text-3xl leading-tight font-bold sm:text-4xl">{post.title}</h1>
+        <p class="mt-2 text-muted">
+          <time datetime={post.publishedAt?.toISOString()}>{formatPostDate(post.publishedAt)}</time>
+        </p>
+      </div>
     </header>
     {post.excerpt && <p class="font-serif text-xl text-wood">{post.excerpt}</p>}
     <div class:list={['md max-w-none', { 'md-tho': isPoem, 'md-han': hasHan }]} set:html={html} />

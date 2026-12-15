@@ -36,14 +36,14 @@ const lunar = formatStoredLunar(album.dateLunar, false);
       Chưa có ảnh
     </div>
   )}
-  <div class="flex flex-1 flex-col gap-1 p-4">
-    <p class="text-sm font-semibold text-wood">
+  <div class="flex flex-1 flex-col gap-1.5 px-5 py-[1.125rem]">
+    <p class="text-sm font-semibold text-muted">
       {OCCASION_LABELS[album.occasion]} · {album.photoCount} ảnh
     </p>
-    <Heading class="text-xl font-bold">
+    <Heading class="text-xl leading-snug font-bold">
       <a
         href={`/thu-vien/${album.slug}`}
-        class="no-underline after:absolute after:inset-0 group-hover:underline"
+        class="text-ink no-underline after:absolute after:inset-0 group-hover:text-son group-hover:underline"
       >
         {album.title}
       </a>

@@ -39,7 +39,22 @@ const is404 = Astro.response.status === 404;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#8b1e1e" />
+    <meta name="theme-color" content="#96261d" />
+    <!-- Phông con chữ Hán trang trí (~20 KiB): có trên mọi trang (ấn triện, menu, chân trang) -->
+    <link
+      rel="preload"
+      href="/fonts/han-trang-tri-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/han-trang-tri-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{fullTitle}</title>
     <meta name="description" content={metaDescription} />
@@ -61,12 +76,12 @@ const is404 = Astro.response.status === 404;
   <body class="flex min-h-dvh flex-col">
     <a
       href="#noi-dung"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-son focus:px-4 focus:py-3 focus:text-paper"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-son focus:px-4 focus:py-3 focus:text-paper"
     >
       Bỏ qua menu, tới nội dung
     </a>
     <Header settings={settings} />
-    <main id="noi-dung" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+    <main id="noi-dung" class="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6">
       <slot />
     </main>
     <Footer settings={settings} />

@@ -1,5 +1,8 @@
 ---
+// Phần đầu trang chủ theo bản mẫu Figma: nền sơn mài + ảnh banner + lớp phủ quầng, viền vàng
+// mảnh bên trong; câu đối chữ Hán dọc hai bên (≥ lg), phiên âm trong hai ô ở giữa.
 import Couplet from '~/components/Couplet.astro';
+import { HAN } from '~/lib/han-decor';
 import { mediaUrl } from '~/lib/media';
 import { clanTitle, type SiteSettings } from '~/lib/site-settings';
 
@@ -13,15 +16,18 @@ const bannerSrcset =
   bannerSrc && settings.bannerSmallKey
     ? `${mediaUrl(settings.bannerSmallKey)} 1000w, ${bannerSrc} 2000w`
     : undefined;
+const first = { han: settings.coupletFirstHan, viet: settings.coupletFirstViet };
+const second = { han: settings.coupletSecondHan, viet: settings.coupletSecondViet };
+const hasCouplet = Boolean(first.han || first.viet || second.han || second.viet);
 ---
 
 <!--
-  Ảnh banner có thể chụp ngược sáng → phủ gradient tối từ dưới lên. Chữ chỉ nằm dưới
-  khoảng đệm phía trên, nơi lớp phủ có độ mờ đục ≥ 0.66: ngay cả trên nền trắng tuyệt đối,
-  chữ trắng vẫn đạt ≈ 5.5:1 (WCAG AA). Tính toán chi tiết: docs/DECISIONS.md.
+  Tương phản: lớp phủ quầng sơn mài #1b1310, độ mờ đục 0.70 ở tâm → 0.82 → 0.94 ở mép. Ngay cả
+  trên vùng ảnh trắng tuyệt đối: chữ ngà ≥ 6.4:1, dòng phụ vàng nhạt ≥ 5.2:1. Chữ vàng sáng chỉ
+  đặt trong ô nền sơn mài 60–70% (≥ 8:1). Tính toán: docs/DECISIONS.md (theme Figma).
 -->
 <section
-  class="hero relative isolate overflow-hidden rounded-2xl bg-wood-dark text-center text-white shadow-lg"
+  class="hero relative isolate overflow-hidden rounded-[2px] border border-gold/55 bg-lacquer text-center text-card"
   aria-labelledby="hero-title"
 >
   {bannerSrc && (
@@ -34,52 +40,121 @@ const bannerSrcset =
       height="1500"
       fetchpriority="high"
       decoding="async"
-      class="absolute inset-x-0 top-0 -z-20 h-[26rem] w-full [mask-image:linear-gradient(to_bottom,black_60%,transparent)] object-cover object-[50%_45%] sm:h-full sm:[mask-image:none]"
+      class="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_45%]"
     />
   )}
-  <div class="hero-overlay absolute inset-0 -z-10" aria-hidden="true"></div>
-  <div class:list={[bannerSrc ? 'h-40 sm:h-56 lg:h-64' : 'h-6']} aria-hidden="true"></div>
+  <div class="hero-vignette absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div
+    class="pointer-events-none absolute inset-2.5 border border-gold-light/35 sm:inset-3.5"
+    aria-hidden="true"
+  ></div>
 
-  <div class="relative px-5 pb-10 sm:px-10">
-    <h1 id="hero-title" class="mb-2 text-3xl font-bold text-white sm:text-5xl">
-      {clanTitle(settings.clanName)}
-    </h1>
-    {settings.motto && (
-      <p class="mb-6 font-serif text-lg text-white sm:text-2xl">{settings.motto}</p>
+  <div class="relative flex items-center justify-between gap-6 px-5 py-12 sm:px-10 sm:py-14 lg:px-12 lg:py-16">
+    {second.han && (
+      <aside class="hero-side hidden lg:flex" aria-hidden="true">
+        <span lang="zh-Hant" class="hero-vert">
+          {second.han}
+        </span>
+      </aside>
     )}
-    <Couplet
-      class="mb-6"
-      first={{ han: settings.coupletFirstHan, viet: settings.coupletFirstViet }}
-      second={{ han: settings.coupletSecondHan, viet: settings.coupletSecondViet }}
-    />
-    {settings.intro && <p class="mx-auto mb-8 max-w-2xl text-lg text-white">{settings.intro}</p>}
-    <div class="flex flex-col justify-center gap-3 sm:flex-row">
-      <a href="/pha-do" class="btn-primary ring-2 ring-gold-light/60">
-        Xem Phả đồ
-      </a>
-      <a
-        href="/su-kien"
-        class="btn border-2 border-white bg-transparent text-white hover:bg-white/10"
+
+    <div class="mx-auto flex max-w-[41rem] flex-1 flex-col items-center">
+      <span
+        class="han border border-gold-light/45 bg-lacquer/70 px-4 py-1.5 text-sm tracking-[0.35em] text-gold-light"
+        lang="zh-Hant"
+        aria-hidden="true"
       >
-        Lịch giỗ &amp; Sự kiện
-      </a>
+        {HAN.heroLabel}
+      </span>
+      <h1
+        id="hero-title"
+        class="mt-4 text-[1.875rem] leading-tight font-bold tracking-[0.04em] text-card uppercase sm:text-[2.625rem]"
+      >
+        {clanTitle(settings.clanName)}
+      </h1>
+      {settings.motto && (
+        <p class="mt-2.5 font-serif text-lg text-gold-pale italic sm:text-xl">{settings.motto}</p>
+      )}
+      <div class="my-5 flex w-full max-w-[26rem] items-center gap-3.5" aria-hidden="true">
+        <span class="h-px flex-1 bg-gold/70"></span>
+        <span class="size-[7px] rotate-45 bg-gold-light"></span>
+        <span class="h-px flex-1 bg-gold/70"></span>
+      </div>
+
+      {hasCouplet && (
+        <>
+          <!-- Điện thoại, máy tính bảng: câu đối ngang như trước (chữ Hán + phiên âm) -->
+          <Couplet class="mb-6 lg:hidden" first={first} second={second} />
+          <!-- Màn hình rộng: chữ Hán dọc ở hai bên, phiên âm trong hai ô -->
+          <figure class="mb-6 hidden w-full grid-cols-2 gap-5 lg:grid" aria-label="Câu đối">
+            {[
+              { ...first, label: 'Vế trên' },
+              { ...second, label: 'Vế dưới' },
+            ].map((l) => (
+              <p class="border border-gold-light/25 bg-lacquer/55 px-4 py-2.5 font-serif text-base text-card italic">
+                <span class="sr-only">{l.label}: </span>
+                {l.han && (
+                  <span class="sr-only" lang="zh-Hant">
+                    {l.han}
+                  </span>
+                )}
+                {l.viet}
+              </p>
+            ))}
+          </figure>
+        </>
+      )}
+
+      {settings.intro && (
+        <p class="mb-7 max-w-[35rem] text-[1.0625rem] leading-relaxed text-card">
+          {settings.intro}
+        </p>
+      )}
+      <div class="flex w-full flex-col justify-center gap-3.5 sm:w-auto sm:flex-row">
+        <a href="/pha-do" class="btn-primary border-gold-light/70">
+          Xem Phả đồ
+        </a>
+        <a href="/su-kien" class="btn-gold">
+          {' '}
+          Lịch giỗ &amp; Sự kiện{' '}
+        </a>
+      </div>
     </div>
+
+    {first.han && (
+      <aside class="hero-side hidden lg:flex" aria-hidden="true">
+        <span lang="zh-Hant" class="hero-vert">
+          {first.han}
+        </span>
+      </aside>
+    )}
   </div>
 </section>
 
 <style>
-  /* Màu phủ #1a0f0a (nâu rất đậm). 10rem đầu: chỉ khoảng đệm, không có chữ. */
-  .hero-overlay {
-    background: linear-gradient(
-      to bottom,
-      rgb(26 15 10 / 0.15) 0,
-      rgb(26 15 10 / 0.66) 10rem,
-      rgb(26 15 10 / 0.8) 60%,
-      rgb(26 15 10 / 0.9) 100%
+  .hero-vignette {
+    background: radial-gradient(
+      ellipse at 50% 42%,
+      rgb(27 19 16 / 0.7) 0%,
+      rgb(27 19 16 / 0.82) 65%,
+      rgb(27 19 16 / 0.94) 100%
     );
   }
-  .hero :global(h1),
-  .hero p {
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  .hero-side {
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    border: 1px solid rgb(217 184 114 / 0.4);
+    background: rgb(27 19 16 / 0.6);
+    padding: 1.5rem 0.875rem;
+  }
+  /* Chữ Hán câu đối (do người dùng nhập): phông Hán đầy đủ đậm, nạp sau sự kiện load (Couplet) */
+  .hero-vert {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-family: var(--font-han);
+    font-size: 1.625rem;
+    letter-spacing: 0.28em;
+    color: var(--color-gold-light);
   }
 </style>
