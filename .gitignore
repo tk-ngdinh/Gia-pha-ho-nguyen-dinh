@@ -43,3 +43,6 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Claude Code: cau hinh ca nhan
+.claude/settings.local.json
