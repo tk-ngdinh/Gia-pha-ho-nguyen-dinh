@@ -34,6 +34,8 @@ const callRoute = (
 
 const ADMIN_PAGES = [
   '/quan-tri',
+  '/quan-tri/cong-duc',
+  '/quan-tri/mau-cong-duc.xlsx',
   '/quan-tri/thanh-vien',
   '/quan-tri/tai-khoan',
   '/quan-tri/nhat-ky',

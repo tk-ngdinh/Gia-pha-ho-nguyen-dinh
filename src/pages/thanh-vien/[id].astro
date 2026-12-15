@@ -25,7 +25,7 @@ if (!profile) {
   Astro.response.status = 404;
   return Astro.rewrite('/404');
 }
-const { person: p, father, mother, spouses, childGroups, poems } = profile;
+const { person: p, father, mother, spouses, childGroups } = profile;
 
 const DEFAULT_AVATAR = {
   male: '/avatar/nam.svg',
@@ -260,26 +260,5 @@ const biographyHtml = renderMarkdown(p.biography);
         </div>
       )}
     </section>
-
-    {poems.length > 0 && (
-      <section aria-labelledby="van-tho">
-        <h2 id="van-tho" class="mb-3 text-2xl font-bold">
-          Văn thơ sáng tác
-        </h2>
-        <ul class="flex flex-col gap-2">
-          {poems.map((x) => (
-            <li>
-              <a
-                class="font-semibold text-son underline underline-offset-4"
-                href={`/van-tho/${x.slug}`}
-              >
-                {x.title}
-              </a>
-              <span class="text-wood"> · {x.genre}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
   </article>
 </BaseLayout>

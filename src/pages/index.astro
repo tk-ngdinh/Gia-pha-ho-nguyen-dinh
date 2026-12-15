@@ -10,8 +10,10 @@ import BaseLayout from '~/layouts/BaseLayout.astro';
 import { addYears, occurrencesBetween } from '~/lib/calendar';
 import { isContactStatus } from '~/lib/contact';
 import { type HomeData, loadHomeData } from '~/lib/content.server';
-import { formatPostDate } from '~/lib/labels';
+import { categoryHref, formatPostDate } from '~/lib/labels';
 import { todayInVietnam } from '~/lib/lunar';
+import { mediaUrl } from '~/lib/media';
+import { smallImageKey } from '~/lib/post-images';
 import { loadSiteSettings } from '~/lib/site-settings.server';
 
 const settings = await loadSiteSettings(Astro.request);
@@ -34,18 +36,16 @@ const upcoming = home
 const hasMemorials = (home?.calendar.memorials.length ?? 0) > 0;
 const statusParam = Astro.url.searchParams.get('lien-he');
 const contactStatus = isContactStatus(statusParam) ? statusParam : null;
+// Góp ý mục 6: chỉ 2 ô — số đời, số thành viên
 const stats = home
   ? [
       { value: home.stats.generations, label: 'đời' },
       { value: home.stats.members, label: 'thành viên' },
-      { value: home.stats.poems, label: 'bài văn thơ' },
-      { value: home.stats.albums, label: 'album' },
-      { value: home.stats.photos, label: 'ảnh' },
     ]
   : [];
+const hasMembers = (home?.stats.members ?? 0) > 0;
 const hasContent =
-  !!home &&
-  (home.stats.members > 0 || home.stats.poems > 0 || home.stats.albums > 0 || home.news.length > 0);
+  !!home && (hasMembers || home.poems.length > 0 || !!home.latestAlbum || home.news.length > 0);
 const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
 ---
 
@@ -53,18 +53,13 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
   <Hero settings={settings} />
 
   <div class="mt-10 flex flex-col gap-14">
-    {hasContent && (
+    {hasMembers && (
       <section aria-label="Số liệu dòng họ" data-testid="home-stats">
-        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {stats.map((s, i) => (
-            <div
-              class:list={[
-                'card flex flex-col items-center px-3 py-4 text-center',
-                { 'col-span-2 sm:col-span-1': i === 0 },
-              ]}
-            >
-              <dt class="order-2 text-wood">{s.label}</dt>
-              <dd class="order-1 font-serif text-4xl font-bold text-son">
+        <dl class="mx-auto grid max-w-md grid-cols-2 gap-3 sm:gap-5">
+          {stats.map((s) => (
+            <div class="card flex flex-col items-center px-3 py-5 text-center">
+              <dt class="order-2 text-lg text-wood">{s.label}</dt>
+              <dd class="order-1 font-serif text-4xl font-bold text-son sm:text-5xl">
                 {s.value.toLocaleString('vi-VN')}
               </dd>
             </div>
@@ -94,7 +89,7 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
       </section>
     )}
 
-    {(home?.stats.members ?? 0) > 0 && (
+    {hasMembers && (
       <section aria-labelledby="tra-cuu" class="rounded-2xl bg-wood-dark p-6 text-paper sm:p-8">
         <h2 id="tra-cuu" class="mb-2 text-3xl font-bold text-gold-light">
           Tra cứu phả đồ
@@ -134,33 +129,22 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
           <h2 id="van-tho-noi-bat" class="text-3xl font-bold">
             Văn thơ truyền đời
           </h2>
-          <a href="/van-tho" class="font-semibold underline">
+          <a href={categoryHref('van-tho')} class="font-semibold underline">
             Tất cả văn thơ
           </a>
         </div>
         <ul class="grid gap-4 md:grid-cols-3">
           {home!.poems.map((p) => (
             <li class="card relative flex flex-col gap-2 p-5">
-              <p class="text-sm font-semibold tracking-wide text-wood uppercase">{p.genre}</p>
               <h3 class="text-xl font-bold">
                 <a
-                  href={`/van-tho/${p.slug}`}
+                  href={`/bai-viet/${p.slug}`}
                   class="no-underline after:absolute after:inset-0 hover:underline"
                 >
                   {p.title}
                 </a>
               </h3>
-              {p.excerpt && (
-                <blockquote class="font-serif whitespace-pre-line text-ink/90 italic">
-                  {p.excerpt}
-                </blockquote>
-              )}
-              {p.authorName && (
-                <p class="mt-auto text-wood">
-                  — {p.authorName}
-                  {p.authorGeneration && `, đời thứ ${p.authorGeneration}`}
-                </p>
-              )}
+              {p.excerpt && <p class="font-serif text-ink/90 italic">{p.excerpt}</p>}
             </li>
           ))}
         </ul>
@@ -214,17 +198,30 @@ const sectionTitle = 'mb-4 flex flex-wrap items-baseline justify-between gap-2';
         </div>
         <ul class="grid gap-4 md:grid-cols-3">
           {home!.news.map((n) => (
-            <li class="card relative p-5">
-              <p class="text-sm text-wood">{formatPostDate(n.publishedAt)}</p>
-              <h3 class="text-xl font-bold">
-                <a
-                  href={`/bai-viet/${n.slug}`}
-                  class="no-underline after:absolute after:inset-0 hover:underline"
-                >
-                  {n.title}
-                </a>
-              </h3>
-              {n.excerpt && <p class="mt-1">{n.excerpt}</p>}
+            <li class="card relative flex flex-col overflow-hidden">
+              {n.coverKey && (
+                <img
+                  src={mediaUrl(smallImageKey(n.coverKey))}
+                  alt=""
+                  width="800"
+                  height="533"
+                  loading="lazy"
+                  decoding="async"
+                  class="aspect-[3/2] w-full bg-paper-dark object-cover"
+                />
+              )}
+              <div class="p-5">
+                <p class="text-sm text-wood">{formatPostDate(n.publishedAt)}</p>
+                <h3 class="text-xl font-bold">
+                  <a
+                    href={`/bai-viet/${n.slug}`}
+                    class="no-underline after:absolute after:inset-0 hover:underline"
+                  >
+                    {n.title}
+                  </a>
+                </h3>
+                {n.excerpt && <p class="mt-1">{n.excerpt}</p>}
+              </div>
             </li>
           ))}
         </ul>

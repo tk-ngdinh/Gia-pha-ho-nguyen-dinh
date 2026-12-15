@@ -1,9 +1,9 @@
 // Đọc hồ sơ một thành viên cho trang công khai. Mọi dữ liệu người đều đi qua
 // toPublicPerson / toTreePerson trước khi trả về (không lộ internal_note, liên lạc ẩn).
-import { and, asc, eq, inArray, or } from 'drizzle-orm';
+import { eq, inArray, or } from 'drizzle-orm';
 
 import { getDb } from '~/db/client';
-import { marriages, persons, poems } from '~/db/schema';
+import { marriages, persons } from '~/db/schema';
 
 import {
   TREE_PERSON_COLUMNS,
@@ -24,7 +24,6 @@ export interface PersonProfile {
   spouses: TreePerson[];
   /** Con theo nhóm người cha/mẹ còn lại (null = chưa rõ) */
   childGroups: { otherParent: TreePerson | null; children: TreePerson[] }[];
-  poems: { slug: string; title: string; genre: string }[];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -35,7 +34,7 @@ export async function loadPersonProfile(id: string): Promise<PersonProfile | nul
   const [row] = await db.select().from(persons).where(eq(persons.id, id)).limit(1);
   if (!row) return null;
 
-  const [marriageRows, childRows, poemRows] = await Promise.all([
+  const [marriageRows, childRows] = await Promise.all([
     db
       .select({ a: marriages.personAId, b: marriages.personBId, order: marriages.marriageOrder })
       .from(marriages)
@@ -44,11 +43,6 @@ export async function loadPersonProfile(id: string): Promise<PersonProfile | nul
       .select(treeColumns)
       .from(persons)
       .where(or(eq(persons.fatherId, id), eq(persons.motherId, id))),
-    db
-      .select({ slug: poems.slug, title: poems.title, genre: poems.genre })
-      .from(poems)
-      .where(and(eq(poems.authorPersonId, id), eq(poems.status, 'published')))
-      .orderBy(asc(poems.sortOrder)),
   ]);
 
   const spouseOrder = new Map(marriageRows.map((m) => [m.a === id ? m.b : m.a, m.order]));
@@ -97,6 +91,5 @@ export async function loadPersonProfile(id: string): Promise<PersonProfile | nul
     mother: row.motherId ? (byId.get(row.motherId) ?? null) : null,
     spouses,
     childGroups,
-    poems: poemRows,
   };
 }

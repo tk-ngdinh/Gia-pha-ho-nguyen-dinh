@@ -1,5 +1,5 @@
 // Smoke test + khả năng tiếp cận (axe-core, WCAG 2.1 A/AA) cho MỌI loại trang công khai, trên
-// dữ liệu HƯ CẤU (pnpm db:reset). Đường dẫn chi tiết (bài thơ, album, bài viết, hồ sơ) lấy từ
+// dữ liệu HƯ CẤU (pnpm db:reset). Đường dẫn chi tiết (album, bài viết, hồ sơ) lấy từ
 // sitemap.xml nên test tự theo dữ liệu mẫu.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, request as pwRequest, test } from '@playwright/test';
@@ -20,12 +20,13 @@ async function samplePaths() {
       '/pha-do',
       '/pha-do?view=dir',
       '/pha-do?view=list',
-      '/van-tho',
       '/thu-vien',
       '/su-kien',
-      '/pha-ky',
       '/tin-tuc',
-      first('/van-tho/'),
+      '/tin-tuc?muc=pha-ky',
+      '/tin-tuc?muc=van-tho',
+      '/tin-tuc?muc=cong-duc',
+      '/bai-viet/to-duc-luu-phuong',
       first('/thu-vien/'),
       first('/bai-viet/'),
       first('/thanh-vien/'),
@@ -38,7 +39,7 @@ test('mọi loại trang công khai: 200, có h1 và thẻ OG, không lỗi cons
 }) => {
   test.setTimeout(180_000);
   const paths = await samplePaths();
-  expect(paths.length).toBeGreaterThanOrEqual(13);
+  expect(paths.length).toBeGreaterThanOrEqual(14);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(`${page.url()}: ${m.text()}`);
@@ -96,10 +97,16 @@ test('đầu trang: tiêu đề "DÒNG HỌ NGUYỄN ĐÌNH", không logo tròn,
   expect(
     await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize)),
   ).toBe(17);
-  // Menu điện thoại vẫn mở/đóng bình thường, không còn khối cỡ chữ
+  // Menu điện thoại vẫn mở/đóng bình thường, không còn khối cỡ chữ; đúng 5 mục (góp ý mục 4)
   await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('link', { name: 'Phả đồ' })).toBeVisible();
+  await expect(dialog.getByRole('navigation').getByRole('link')).toHaveText([
+    'Trang chủ',
+    'Phả đồ',
+    'Thư viện ảnh',
+    'Lịch giỗ & Sự kiện',
+    'Tin tức',
+  ]);
   await expect(dialog.getByText('Cỡ chữ')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Đóng' }).click();
   await expect(dialog).toBeHidden();

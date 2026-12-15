@@ -7,6 +7,9 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const IMAGE_MAX_EDGE = 2000;
 export const THUMB_MAX_EDGE = 480;
 export const IMAGE_QUALITY = 0.82;
+/** Ảnh chèn trong bài viết (góp ý mục 5): bản chính và bản vừa (ảnh bìa ở danh sách/trang chủ) */
+export const POST_IMAGE_EDGE = 1600;
+export const POST_IMAGE_SMALL_EDGE = 800;
 
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export type ImageType = (typeof ALLOWED_IMAGE_TYPES)[number];

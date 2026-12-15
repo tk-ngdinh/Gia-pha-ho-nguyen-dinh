@@ -3,12 +3,10 @@ export interface NavItem {
   label: string;
 }
 
-/** Menu chính (≤ 7 mục) — SPEC mục 5. */
+/** Menu chính — SPEC mục 5. Phả ký và Văn thơ là tab của Tin tức (góp ý mục 4). */
 export const MAIN_NAV: readonly NavItem[] = [
   { href: '/', label: 'Trang chủ' },
   { href: '/pha-do', label: 'Phả đồ' },
-  { href: '/pha-ky', label: 'Phả ký' },
-  { href: '/van-tho', label: 'Văn thơ' },
   { href: '/thu-vien', label: 'Thư viện ảnh' },
   { href: '/su-kien', label: 'Lịch giỗ & Sự kiện' },
   { href: '/tin-tuc', label: 'Tin tức' },

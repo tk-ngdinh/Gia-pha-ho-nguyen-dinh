@@ -15,6 +15,20 @@
       "when": 1797325368097,
       "tag": "0001_cloudflare_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797338106275,
+      "tag": "0002_cong_duc",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797338107392,
+      "tag": "0003_van_tho_thanh_bai_viet",
+      "breakpoints": true
     }
   ]
 }

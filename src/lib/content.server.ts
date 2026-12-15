@@ -1,4 +1,4 @@
-// Đọc nội dung công khai: văn thơ, album/ảnh, bài viết, sự kiện, ngày giỗ.
+// Đọc nội dung công khai: album/ảnh, bài viết (cả văn thơ), công đức, sự kiện, ngày giỗ.
 // Chỉ lấy bản đã xuất bản; chỉ chọn cột cần hiển thị (không bao giờ select persons.*).
 import {
   and,
@@ -18,10 +18,11 @@ import { getDb } from '~/db/client';
 import {
   type AlbumOccasion,
   albums,
+  donationBatches,
+  donations,
   events,
   persons,
   photos,
-  poems,
   type PostCategory,
   posts,
 } from '~/db/schema';
@@ -79,111 +80,6 @@ export async function loadCalendarSources(): Promise<{
         m.day <= 30,
     ),
     events: eventRows,
-  };
-}
-
-// ---------------- Văn thơ ----------------
-
-export interface PoemListItem {
-  slug: string;
-  title: string;
-  genre: string;
-  composedYear: number | null;
-  isFeatured: boolean;
-  authorId: string | null;
-  authorName: string | null;
-  authorGeneration: number | null;
-  /** Vài dòng đầu (phiên âm/dịch nghĩa ưu tiên hơn chữ Hán) */
-  excerpt: string;
-}
-
-const poemListColumns = {
-  slug: poems.slug,
-  title: poems.title,
-  genre: poems.genre,
-  composedYear: poems.composedYear,
-  isFeatured: poems.isFeatured,
-  authorId: poems.authorPersonId,
-  authorText: poems.authorNameText,
-  personName: persons.fullName,
-  authorGeneration: persons.generation,
-  originalText: poems.originalText,
-  transliteration: poems.transliteration,
-  translation: poems.translation,
-};
-
-type PoemListRow = {
-  slug: string;
-  title: string;
-  genre: string;
-  composedYear: number | null;
-  isFeatured: boolean;
-  authorId: string | null;
-  authorText: string | null;
-  personName: string | null;
-  authorGeneration: number | null;
-  originalText: string | null;
-  transliteration: string | null;
-  translation: string | null;
-};
-
-const HAN = /[㐀-鿿豈-﫿\u{20000}-\u{3134f}]/u;
-export const containsHan = (s: string | null | undefined) => !!s && HAN.test(s);
-
-function poemExcerpt(
-  r: Pick<PoemListRow, 'originalText' | 'transliteration' | 'translation'>,
-  lines = 2,
-) {
-  const text = [r.transliteration, r.originalText, r.translation].find(
-    (t) => t?.trim() && !containsHan(t),
-  );
-  return (text ?? '')
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .slice(0, lines)
-    .join('\n');
-}
-
-const toPoemItem = (r: PoemListRow): PoemListItem => ({
-  slug: r.slug,
-  title: r.title,
-  genre: r.genre,
-  composedYear: r.composedYear,
-  isFeatured: r.isFeatured,
-  authorId: r.personName ? r.authorId : null,
-  authorName: r.personName ?? r.authorText,
-  authorGeneration: r.personName ? r.authorGeneration : null,
-  excerpt: poemExcerpt(r),
-});
-
-export async function loadPoemList(): Promise<PoemListItem[]> {
-  const rows = await getDb()
-    .select(poemListColumns)
-    .from(poems)
-    .leftJoin(persons, eq(poems.authorPersonId, persons.id))
-    .where(eq(poems.status, 'published'))
-    .orderBy(asc(poems.sortOrder), asc(poems.title));
-  return rows.map(toPoemItem);
-}
-
-export async function loadPoem(slug: string) {
-  const [row] = await getDb()
-    .select({
-      ...poemListColumns,
-      context: poems.context,
-    })
-    .from(poems)
-    .leftJoin(persons, eq(poems.authorPersonId, persons.id))
-    .where(and(eq(poems.slug, slug), eq(poems.status, 'published')))
-    .limit(1);
-  if (!row) return null;
-  return {
-    ...toPoemItem(row),
-    originalText: row.originalText,
-    transliteration: row.transliteration,
-    translation: row.translation,
-    context: row.context,
   };
 }
 
@@ -317,37 +213,102 @@ export async function loadPost(slug: string) {
   return row ?? null;
 }
 
+// ---------------- Công đức (nhập từ Excel) ----------------
+
+export interface DonationBatchView {
+  id: string;
+  title: string;
+  totalAmount: number;
+  rowCount: number;
+  createdAt: Date;
+  rows: {
+    stt: string | null;
+    fullName: string;
+    branch: string | null;
+    amount: number | null;
+    inKind: string | null;
+    note: string | null;
+  }[];
+}
+
+/** Mọi đợt công đức, mới nhất trước, kèm các dòng (theo thứ tự trong file Excel). */
+export async function loadDonationBatches(): Promise<DonationBatchView[]> {
+  const db = getDb();
+  const batches = await db
+    .select({
+      id: donationBatches.id,
+      title: donationBatches.title,
+      totalAmount: donationBatches.totalAmount,
+      rowCount: donationBatches.rowCount,
+      createdAt: donationBatches.createdAt,
+    })
+    .from(donationBatches)
+    .orderBy(desc(donationBatches.createdAt));
+  if (batches.length === 0) return [];
+  const rows = await db
+    .select({
+      batchId: donations.batchId,
+      stt: donations.stt,
+      fullName: donations.fullName,
+      branch: donations.branch,
+      amount: donations.amount,
+      inKind: donations.inKind,
+      note: donations.note,
+    })
+    .from(donations)
+    .orderBy(asc(donations.batchId), asc(donations.position));
+  const byBatch = new Map<string, DonationBatchView['rows']>();
+  for (const { batchId, ...r } of rows) {
+    if (!byBatch.has(batchId)) byBatch.set(batchId, []);
+    byBatch.get(batchId)!.push(r);
+  }
+  return batches.map((b) => ({ ...b, rows: byBatch.get(b.id) ?? [] }));
+}
+
 // ---------------- Trang chủ (cache 5 phút) ----------------
 
-export const HOME_CACHE_KEY = 'home-v1';
+export const HOME_CACHE_KEY = 'home-v2';
 export const HOME_CACHE_SECONDS = 300;
 
+export interface HomePostCard {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  coverKey: string | null;
+  publishedAt: number | null;
+}
+
 export interface HomeData {
-  stats: { generations: number; members: number; poems: number; albums: number; photos: number };
+  /** Góp ý mục 6: trang chủ chỉ còn 2 ô số liệu */
+  stats: { generations: number; members: number };
   intro: { slug: string; title: string; excerpt: string | null } | null;
-  poems: PoemListItem[];
+  /** Văn thơ nổi bật (bài viết chuyên mục van-tho) */
+  poems: HomePostCard[];
   latestAlbum: AlbumListItem | null;
-  news: { slug: string; title: string; excerpt: string | null; publishedAt: number | null }[];
+  news: HomePostCard[];
   calendar: { memorials: MemorialSource[]; events: EventSource[] };
 }
 
+const cardColumns = {
+  slug: posts.slug,
+  title: posts.title,
+  excerpt: posts.excerpt,
+  coverKey: posts.coverKey,
+  publishedAt: posts.publishedAt,
+};
+
+const toCard = (n: {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  coverKey: string | null;
+  publishedAt: Date | null;
+}): HomePostCard => ({ ...n, publishedAt: n.publishedAt?.getTime() ?? null });
+
 async function queryHomeData(): Promise<HomeData> {
   const db = getDb();
-  const [
-    [personStats],
-    [poemCount],
-    [albumCount],
-    [photoCount],
-    intro,
-    poemRows,
-    albumList,
-    news,
-    calendar,
-  ] = await Promise.all([
+  const [[personStats], intro, poemRows, albumList, news, calendar] = await Promise.all([
     db.select({ members: count(), generations: countDistinct(persons.generation) }).from(persons),
-    db.select({ n: count() }).from(poems).where(eq(poems.status, 'published')),
-    db.select({ n: count() }).from(albums),
-    db.select({ n: count() }).from(photos),
     db
       .select({ slug: posts.slug, title: posts.title, excerpt: posts.excerpt })
       .from(posts)
@@ -355,42 +316,33 @@ async function queryHomeData(): Promise<HomeData> {
       .orderBy(desc(posts.isFeatured), desc(posts.publishedAt))
       .limit(1),
     db
-      .select(poemListColumns)
-      .from(poems)
-      .leftJoin(persons, eq(poems.authorPersonId, persons.id))
-      .where(eq(poems.status, 'published'))
-      .orderBy(desc(poems.isFeatured), asc(poems.sortOrder))
+      .select({ ...cardColumns, isFeatured: posts.isFeatured })
+      .from(posts)
+      .where(and(published, eq(posts.category, 'van-tho')))
+      .orderBy(desc(posts.isFeatured), desc(posts.publishedAt))
       .limit(3),
     loadAlbumList(),
     db
-      .select({
-        slug: posts.slug,
-        title: posts.title,
-        excerpt: posts.excerpt,
-        publishedAt: posts.publishedAt,
-      })
+      .select(cardColumns)
       .from(posts)
       .where(and(published, eq(posts.category, 'tin-tuc')))
       .orderBy(desc(posts.publishedAt))
       .limit(3),
     loadCalendarSources(),
   ]);
-  const featuredPoems = poemRows.map(toPoemItem);
   return {
     stats: {
       generations: personStats?.generations ?? 0,
       members: personStats?.members ?? 0,
-      poems: poemCount?.n ?? 0,
-      albums: albumCount?.n ?? 0,
-      photos: photoCount?.n ?? 0,
     },
     intro: intro[0] ?? null,
-    // Ưu tiên bài nổi bật; nếu không có bài nổi bật nào thì lấy 1 bài đầu
-    poems: featuredPoems.some((p) => p.isFeatured)
-      ? featuredPoems.filter((p) => p.isFeatured)
-      : featuredPoems.slice(0, 1),
+    // Ưu tiên bài nổi bật; nếu không có bài nổi bật nào thì lấy 1 bài mới nhất
+    poems: (poemRows.some((p) => p.isFeatured)
+      ? poemRows.filter((p) => p.isFeatured)
+      : poemRows.slice(0, 1)
+    ).map(({ isFeatured: _f, ...p }) => toCard(p)),
     latestAlbum: albumList[0] ?? null,
-    news: news.map((n) => ({ ...n, publishedAt: n.publishedAt?.getTime() ?? null })),
+    news: news.map(toCard),
     calendar,
   };
 }

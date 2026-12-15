@@ -85,9 +85,7 @@ Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên
 - `id`, `person_a_id`, `person_b_id`, `marriage_order` (vợ cả = 1, vợ thứ = 2…; không đặt tên `order` vì là từ khoá SQL), `note`
 - Con cái nối với cha mẹ qua `father_id`/`mother_id`, từ đó suy ra con thuộc vợ nào.
 
-**poems** — văn thơ
-- `id`, `slug`, `title`, `genre` (thơ, câu đối, gia huấn, văn tế, ca dao…), `author_person_id` (FK nullable), `author_name_text` (khi tác giả không có trong phả hệ)
-- `original_text` (nguyên tác, có thể là chữ Hán – Nôm), `transliteration` (phiên âm), `translation` (dịch nghĩa), `context` (hoàn cảnh sáng tác, markdown), `composed_year`, `sort_order`
+~~**poems** — văn thơ~~ — đã bỏ sau M7 (góp ý mục 4): văn thơ là bài viết chuyên mục `van-tho` trong `posts`; migration `0003` chuyển bài cũ sang `posts` rồi xoá bảng.
 
 **albums** & **photos**
 - albums: `id`, `slug`, `title`, `year`, `occasion` (Giỗ Tổ, Thanh Minh, Họp họ, Khuyến học, Khác), `date_solar`, `date_lunar`, `location`, `description`, `cover_photo_id`
@@ -98,7 +96,12 @@ Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên
 - Ngày giỗ **không** lưu ở đây: sinh tự động từ `persons.memorial_lunar_*`.
 
 **posts** — bài viết
-- `id`, `slug`, `title`, `category` (`pha-ky`, `tin-tuc`, `cong-duc`), `excerpt`, `body` (markdown), `cover_key`, `is_featured`, `published_at`, `status` (`draft`/`published`), `author_user_id`
+- `id`, `slug`, `title`, `category` (`tin-tuc`, `pha-ky`, `van-tho`, `cong-duc` — thứ tự = thứ tự tab), `excerpt`, `body` (markdown), `cover_key`, `is_featured`, `published_at`, `status` (`draft`/`published`), `author_user_id`
+- `cover_key` **tự lấy** từ ảnh `/media/...` đầu tiên trong `body` mỗi lần lưu (không chọn tay); bài không có ảnh dùng ảnh mặc định.
+
+**donation_batches** & **donations** — công đức nhập từ Excel (góp ý mục 5)
+- donation_batches: `id`, `title`, `total_amount` (đồng), `row_count`, `source_file`, `created_by_user_id`
+- donations: `id`, `batch_id` (FK, xoá theo đợt), `position`, `stt`, `full_name`, `branch` (chi/địa chỉ), `amount` (đồng, nullable), `in_kind` (hiện vật), `note`
 
 **contact_messages** — tin nhắn liên hệ (lưu DB, admin đọc trong trang quản trị)
 - `id`, `name`, `contact`, `message`, `is_read`
@@ -113,17 +116,17 @@ Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên
 
 ## 5. Trang công khai
 
-Menu chính (≤ 7 mục): **Trang chủ · Phả đồ · Phả ký · Văn thơ · Thư viện ảnh · Lịch giỗ & Sự kiện · Tin tức**. Trên mobile dùng menu dạng ngăn kéo với nút lớn. Footer: thông tin liên hệ Ban tộc biểu, liên kết nhanh, mục Công đức.
+Menu chính (5 mục, sau góp ý mục 4): **Trang chủ · Phả đồ · Thư viện ảnh · Lịch giỗ & Sự kiện · Tin tức** — Phả ký, Văn thơ, Công đức là tab trong Tin tức. Trên mobile dùng menu dạng ngăn kéo với nút lớn. Footer: thông tin liên hệ Ban tộc biểu, liên kết nhanh.
 
 ### 5.1 Trang chủ `/`
 1. Hero: tên dòng họ, câu khẩu hiệu, giới thiệu ngắn, ảnh banner, hai nút **Xem Phả đồ** và **Lịch giỗ & Sự kiện**.
-2. Dải số liệu tự tính: số đời, số thành viên, số bài thơ, số album, số ảnh.
+2. Số liệu tự tính: **2 ô — số đời, số thành viên** (góp ý mục 6), cùng cỡ, nằm giữa, không giãn hết bề ngang.
 3. Giới thiệu dòng họ (lấy từ bài Phả ký nổi bật, có nút "Xem thêm").
 4. Xem trước phả đồ: ô tìm nhanh theo tên + nút mở phả đồ.
-5. Văn thơ truyền đời: 1–3 bài nổi bật (trích vài câu).
+5. Văn thơ truyền đời: 1–3 bài chuyên mục Văn thơ (ưu tiên bài nổi bật).
 6. Lịch giỗ & sự kiện sắp tới: 4 mục gần nhất, hiện **ngày âm + ngày dương + số ngày còn lại**.
 7. Album mới nhất.
-8. Tin tức mới nhất.
+8. Tin tức mới nhất (có ảnh bìa nếu bài có ảnh).
 9. Liên hệ: thông tin Ban tộc biểu, nút gọi/Zalo (`https://zalo.me/<số>`), form liên hệ, bản đồ (iframe Google Maps nhúng, không cần API key).
 
 ### 5.2 Phả đồ `/pha-do`
@@ -136,11 +139,12 @@ Ba chế độ xem, chuyển bằng tab:
 - URL giữ trạng thái (`?view=tree&focus=<id>`) để gửi link cho nhau.
 
 ### 5.3 Hồ sơ thành viên `/thanh-vien/[id]`
-Ảnh, họ tên, tên húy, tên tự, đời, chi/phái, ngày sinh/mất (dương + âm; người còn sống chỉ hiện năm sinh trừ khi `show_contact = true`), ngày giỗ âm lịch và ngày dương tương ứng năm nay, nơi an táng, tiểu sử, cha mẹ, vợ/chồng, con cái (đều là link), các bài thơ do người này sáng tác. Thông tin liên lạc chỉ hiện khi `show_contact = true`.
+Ảnh, họ tên, tên húy, tên tự, đời, chi/phái, ngày sinh/mất (dương + âm; người còn sống chỉ hiện năm sinh trừ khi `show_contact = true`), ngày giỗ âm lịch và ngày dương tương ứng năm nay, nơi an táng, tiểu sử, cha mẹ, vợ/chồng, con cái (đều là link). (Mục "văn thơ sáng tác" đã bỏ khi văn thơ thành bài viết — chủ dự án chốt.) Thông tin liên lạc chỉ hiện khi `show_contact = true`.
 
-### 5.4 Văn thơ `/van-tho`, `/van-tho/[slug]`
-- Danh sách nhóm theo đời của tác giả (từ cụ thủy tổ xuống), lọc theo thể loại.
-- Trang chi tiết: tiêu đề, tác giả (link hồ sơ) + "đời thứ N", hoàn cảnh sáng tác. Desktop hiển thị **Nguyên tác | Phiên âm | Dịch nghĩa** thành 3 cột; mobile dùng tab. Giữ nguyên xuống dòng của thơ.
+### 5.4 Văn thơ — tab `/tin-tuc?muc=van-tho` (sau góp ý mục 4)
+- Văn thơ là **bài viết chuyên mục `van-tho`**, soạn ở mục Bài viết của trang quản trị, hiện ở tab Văn thơ của `/tin-tuc`, chi tiết ở `/bai-viet/[slug]`. Người soạn tự chia mục (ví dụ `## Nguyên tác`, `## Phiên âm`, `## Dịch nghĩa`).
+- Bài Văn thơ **giữ nguyên xuống dòng** (mỗi dòng thơ một dòng) và dùng phông serif.
+- `/van-tho` → 301 `/tin-tuc?muc=van-tho`; `/van-tho/<slug>` → 301 `/bai-viet/<slug>` (không còn bài thì về tab Văn thơ).
 - Phông: chữ Việt dùng một serif đẹp có đủ dấu (ví dụ Noto Serif); chữ Hán – Nôm dùng phông dự phòng có hỗ trợ CJK Ext (ví dụ Noto Serif TC / Nom Na Tong) — **tự host, chia phần theo `unicode-range`** (ví dụ `@fontsource/noto-serif-tc`) để trình duyệt chỉ tải phần ký tự cần dùng, và chỉ nạp CSS phông khi trang có nội dung Hán – Nôm.
 
 ### 5.5 Thư viện ảnh `/thu-vien`, `/thu-vien/[slug]`
@@ -153,9 +157,10 @@ Ba chế độ xem, chuyển bằng tab:
 - Có xem dạng lịch tháng (âm + dương trong cùng ô).
 - Cung cấp file **.ics** (`/su-kien.ics`) để con cháu thêm vào lịch điện thoại.
 
-### 5.7 Phả ký `/pha-ky`, Tin tức & Công đức `/tin-tuc`
-- Danh sách bài theo chuyên mục (tab: Tin tức · Phả ký · Công đức), bài nổi bật, phân trang. Trang chi tiết bài `/bai-viet/[slug]`.
-- Bài Công đức thường có bảng danh sách đóng góp → markdown phải render bảng đẹp, cuộn ngang được trên mobile.
+### 5.7 Tin tức `/tin-tuc` (tab Tin tức · Phả ký · Văn thơ · Công đức)
+- Một trang, tab chọn bằng `?muc=pha-ky|van-tho|cong-duc` (không có = Tin tức): bài nổi bật, phân trang, ảnh bìa nhỏ. Trang chi tiết bài `/bai-viet/[slug]`. `/pha-ky` → 301 `/tin-tuc?muc=pha-ky`.
+- Tab **Công đức**: các đợt nhập từ Excel (mới nhất ở trên, mở sẵn) dạng bảng có dòng tổng cộng, cuộn ngang được trên mobile; bên dưới là bài viết chuyên mục Công đức (nếu có). Tab này có `noindex` và không vào sitemap (danh sách họ tên + số tiền).
+- Markdown bài viết vẫn render bảng đẹp, cuộn ngang được trên mobile.
 
 ### 5.8 Khác
 - Trang 404 thân thiện; sitemap.xml (hồ sơ thành viên chỉ gồm người **đã mất**; hồ sơ người còn sống hoặc chưa rõ không vào sitemap và có `noindex` — chủ dự án chốt khi phát hành); robots.txt; thẻ Open Graph (ảnh xem trước đẹp khi gửi link qua Zalo/Facebook). Ảnh OG là **ảnh tĩnh theo loại trang** (trang chủ, phả đồ, văn thơ, album…; album/bài viết có thể dùng ảnh bìa sẵn có), **không tạo ảnh động** trên Worker.
@@ -173,9 +178,11 @@ Ba chế độ xem, chuyển bằng tab:
   - `con_song` trống = chưa rõ (`NULL`); nếu có ngày mất/ngày giỗ thì coi là đã mất.
   - Module parse + validate CSV dùng chung (`src/lib/person-csv.ts`) cho script nhập và trang quản trị.
 - **Xuất dữ liệu**: nút xuất toàn bộ thành viên ra CSV và toàn bộ DB ra JSON (sao lưu).
-- **Văn thơ, Bài viết, Sự kiện**: CRUD, soạn markdown có xem trước, trạng thái nháp/xuất bản.
+- **Bài viết, Sự kiện**: CRUD, soạn markdown có xem trước, trạng thái nháp/xuất bản. (Mục Văn thơ riêng đã bỏ — văn thơ là bài viết chuyên mục Văn thơ.)
+  - Ô soạn bài có nút **Chèn ảnh** (và dán / kéo thả): nén ở trình duyệt (cạnh dài ≤ 1600px + bản nhỏ 800px), tải lên R2 qua đúng luồng kiểm tra ảnh, chèn `![](/media/...?w=&h=)` tại con trỏ. Ảnh đầu tiên làm ảnh bìa. Xoá bài (hoặc bỏ ảnh khỏi bài rồi lưu) thì xoá ảnh đó khỏi R2 nếu không bài nào khác dùng.
+- **Công đức**: chỉ nhập file Excel `.xlsx` (nút tải file mẫu; cột `STT, Họ và tên, Chi/Địa chỉ, Số tiền (đồng), Hiện vật, Ghi chú`). Mỗi lần nhập = một đợt (tiêu đề + file). Đọc file **ở trình duyệt**, xem trước, báo lỗi theo dòng; server kiểm tra lại bằng cùng module (`src/lib/donations.ts`). Sửa = nhập lại file thay toàn bộ danh sách đợt; xoá đợt. Ghi `audit_log`.
 - **Album & ảnh**: tạo album, tải nhiều ảnh cùng lúc. **Nén và resize ở trình duyệt trước khi tải** (cạnh dài tối đa 2000px, WebP/JPEG chất lượng ~0.82; thumbnail 480px) để tiết kiệm dung lượng R2. Kéo thả sắp xếp, sửa chú thích, chọn ảnh bìa.
-- **Kiểm tra ảnh tải lên** (mọi chỗ nhận ảnh: album, chân dung, banner): server chỉ nhận **JPEG, PNG, WebP**, kiểm tra **cả** MIME khai báo **lẫn magic bytes** của nội dung (`FF D8 FF`; `89 50 4E 47 0D 0A 1A 0A`; `RIFF....WEBP`), hai bên phải khớp nhau. **Không nhận SVG** (và mọi định dạng khác). Content-Type lưu vào R2 lấy theo magic bytes, không theo khai báo của trình duyệt. Ảnh SVG placeholder của seed hư cấu chỉ có ở local.
+- **Kiểm tra ảnh tải lên** (mọi chỗ nhận ảnh: album, chân dung, banner, ảnh trong bài viết): server chỉ nhận **JPEG, PNG, WebP**, kiểm tra **cả** MIME khai báo **lẫn magic bytes** của nội dung (`FF D8 FF`; `89 50 4E 47 0D 0A 1A 0A`; `RIFF....WEBP`), hai bên phải khớp nhau. **Không nhận SVG** (và mọi định dạng khác). Content-Type lưu vào R2 lấy theo magic bytes, không theo khai báo của trình duyệt. Ảnh SVG placeholder của seed hư cấu chỉ có ở local.
 - **Route `/media/<key>`**: mọi phản hồi (200, 304, 404) đều có `X-Content-Type-Options: nosniff` và CSP chặt `default-src 'none'; style-src 'unsafe-inline'; sandbox`.
 - **Tin nhắn liên hệ**: danh sách, đánh dấu đã đọc.
 - **Cài đặt chung**: các key trong `site_settings`.

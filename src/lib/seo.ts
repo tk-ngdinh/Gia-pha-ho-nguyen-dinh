@@ -4,6 +4,7 @@
 export const OG_IMAGES = {
   'trang-chu': '/og/trang-chu.png',
   'pha-do': '/og/pha-do.png',
+  /** Bài viết chuyên mục Văn thơ không có ảnh (src/pages/bai-viet/[slug].astro) */
   'van-tho': '/og/van-tho.png',
   'thu-vien': '/og/thu-vien.png',
   'su-kien': '/og/su-kien.png',
@@ -16,10 +17,9 @@ export function ogKindFor(pathname: string): OgKind {
   const p = pathname.toLowerCase();
   const under = (prefix: string) => p === prefix || p.startsWith(`${prefix}/`);
   if (under('/pha-do') || under('/thanh-vien')) return 'pha-do';
-  if (under('/van-tho')) return 'van-tho';
   if (under('/thu-vien')) return 'thu-vien';
   if (under('/su-kien')) return 'su-kien';
-  if (under('/tin-tuc') || under('/pha-ky') || under('/bai-viet')) return 'tin-tuc';
+  if (under('/tin-tuc') || under('/bai-viet')) return 'tin-tuc';
   return 'trang-chu';
 }
 

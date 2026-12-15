@@ -14,7 +14,7 @@ const CLAN = 'Dòng họ Nguyễn Đình';
 const PAGES: Record<OgKind, { title: string; line: string; icon: string }> = {
   'trang-chu': {
     title: CLAN,
-    line: 'Uống nước nhớ nguồn · Phả đồ · Văn thơ · Lịch giỗ',
+    line: 'Uống nước nhớ nguồn · Phả đồ · Lịch giỗ · Tin tức',
     icon: 'seal',
   },
   'pha-do': {
@@ -37,7 +37,11 @@ const PAGES: Record<OgKind, { title: string; line: string; icon: string }> = {
     line: 'Ngày giỗ theo âm lịch và dương lịch',
     icon: 'calendar',
   },
-  'tin-tuc': { title: 'Tin tức & Phả ký', line: 'Tin dòng họ, phả ký và công đức', icon: 'scroll' },
+  'tin-tuc': {
+    title: 'Tin tức',
+    line: 'Tin dòng họ, phả ký, văn thơ và công đức',
+    icon: 'scroll',
+  },
 };
 
 const require = createRequire(import.meta.url);

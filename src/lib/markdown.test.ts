@@ -8,7 +8,7 @@ const ALLOWED_TAGS = new Set(
   ),
 );
 const ALLOWED_ATTRS = new Set(
-  'href,src,alt,title,rel,target,loading,decoding,style,class,tabindex,role,aria-label,start'.split(
+  'href,src,alt,title,rel,target,loading,decoding,style,class,tabindex,role,aria-label,start,width,height'.split(
     ',',
   ),
 );

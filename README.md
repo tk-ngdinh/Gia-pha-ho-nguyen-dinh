@@ -1,6 +1,6 @@
 # Gia phả họ Nguyễn Đình
 
-Website lưu giữ phả đồ, văn thơ truyền đời và thư viện ảnh các ngày lễ của dòng họ Nguyễn Đình.
+Website lưu giữ phả đồ, văn thơ truyền đời, thư viện ảnh các ngày lễ và danh sách công đức của dòng họ Nguyễn Đình.
 
 - Đặc tả: [`docs/SPEC.md`](docs/SPEC.md)
 - Nhật ký quyết định: [`docs/DECISIONS.md`](docs/DECISIONS.md)
@@ -47,10 +47,17 @@ ngẫu nhiên (lệnh tạo có trong file). Thiếu `.dev.vars` thì khi chạy
   `pnpm create-admin -- ten@example.com --remote --database-id <uuid>`. Sau khi có một admin, thêm
   người khác ở mục **Tài khoản**.
 
+### Nội dung trong trang quản trị
+
+- **Bài viết** (chuyên mục Tin tức · Phả ký · Văn thơ · Công đức): soạn markdown, nút **Chèn ảnh**
+  (hoặc dán / kéo thả ảnh) — ảnh đầu tiên trong bài tự làm ảnh bìa.
+- **Công đức**: tải file Excel mẫu, điền danh sách, nhập file `.xlsx` (xem trước, báo lỗi theo
+  dòng) → hiện ở tab Công đức của `/tin-tuc`. Sửa một đợt = nhập lại file đã sửa.
+
 ### Dữ liệu mẫu và dữ liệu thật
 
-- `pnpm db:seed` nạp dữ liệu **hư cấu** (họ "Nguyễn Mẫu", 42 người; văn thơ, album ảnh SVG, bài
-  viết, sự kiện mẫu). Dùng cho test và CI.
+- `pnpm db:seed` nạp dữ liệu **hư cấu** (họ "Nguyễn Mẫu", 42 người; album ảnh SVG, bài viết các
+  chuyên mục Tin tức · Phả ký · Văn thơ · Công đức, một đợt công đức mẫu, sự kiện mẫu). Dùng cho test và CI.
 - Dữ liệu thật của dòng họ để trong `data/private/` (đã gitignore, **không bao giờ commit**):
   `pha_do_tieu_chi_III.csv` (mẫu cột: `docs/SPEC.md` mục 6) và `bia_nha_tho_ho.webp` (banner).
   Nạp vào D1/R2 **local** (thay toàn bộ thành viên của dữ liệu mẫu):
@@ -127,3 +134,6 @@ pnpm exec cf deploy --prebuilt             # deploy thật (tạo D1 + R2 lần 
 pnpm exec cf d1 list
 pnpm exec cf d1 migrations apply <uuid-của-gia-pha-db>
 ```
+
+Mỗi bản có migration mới (thư mục `migrations/`) phải chạy lệnh `migrations apply` trên D1 thật
+*trước* khi deploy mã mới (Workers Builds đã gộp sẵn hai bước, xem `docs/DEPLOY.md`).

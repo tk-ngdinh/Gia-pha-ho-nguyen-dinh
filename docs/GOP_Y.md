@@ -31,3 +31,28 @@ Chủ dự án chốt: không mở sẵn 3 đời nữa, vào trang là thấy *
 - [x] Khi mở trang, cây vừa khung (fit) hoặc zoom vào phần gốc cho dễ định hướng; người xem kéo/zoom để xem tiếp. Link có `focus` vẫn zoom tới người đó.
 - [x] Đo lại hiệu năng với dữ liệu thật (418 người) bằng `pnpm perf:tree` và Lighthouse mobile trang /pha-do: Performance và Accessibility >= 90, CLS 0, kéo/zoom vẫn mượt. Nếu không đạt thì báo số liệu và đề xuất cách xử lý, chưa tự đổi mặc định.
 - [x] Cập nhật test e2e, docs/DECISIONS.md.
+
+## 4. Menu: gộp Phả ký và Văn thơ vào Tin tức
+
+- [x] Menu chính chỉ còn 5 mục: **Trang chủ · Phả đồ · Thư viện ảnh · Lịch giỗ & Sự kiện · Tin tức** (`src/lib/nav.ts`; footer, sitemap, 404 cũng sửa theo).
+- [x] Trang `/tin-tuc` có các tab chuyên mục: **Tin tức · Phả ký · Văn thơ · Công đức**. Thêm `van-tho` vào `POST_CATEGORIES` (migration mới), văn thơ từ nay là bài viết thường, soạn ở mục Bài viết.
+- [x] Bỏ module văn thơ riêng (bảng `poems`, trang `/van-tho/*`, admin `/quan-tri/van-tho`). Hiện DB thật chưa có bài văn thơ nào; nếu bảng còn dữ liệu (seed) thì chuyển sang posts trước khi xoá bảng. Bài có chữ Hán – Nôm vẫn nạp phông Hán tự động như trước (HanFont).
+- [x] `/pha-ky`, `/van-tho`, `/van-tho/<slug>` chuyển hướng 301 sang tab tương ứng của `/tin-tuc` (hoặc bài viết tương ứng) để link cũ không chết.
+- [x] Cập nhật seed hư cấu, test, e2e, ảnh OG theo loại trang, SPEC (mục 5.4, 5.7) và DECISIONS.
+
+## 5. Trang quản trị
+
+- [x] Bỏ mục **Văn thơ** khỏi menu quản trị (đi cùng mục 4).
+- [x] Thêm mục **Công đức**: chỉ có chức năng **nhập file Excel (.xlsx)**.
+  - Mỗi lần nhập = một đợt công đức: nhập tiêu đề đợt (ví dụ "Công đức tu bổ nhà thờ họ 2026"), chọn file → xem trước bảng → lưu. Kết quả hiện ở tab Công đức của `/tin-tuc` dạng bảng (cuộn ngang được trên điện thoại), có tổng cộng.
+  - Có nút tải **file Excel mẫu**. Cột mẫu (chủ dự án đã chốt đủ 6 cột): STT, Họ và tên, Chi/Địa chỉ, Số tiền (đồng), Hiện vật, Ghi chú.
+  - Đọc Excel **ở trình duyệt** (không đưa thư viện đọc xlsx vào Worker để giữ bundle nhỏ), gửi JSON lên server; server kiểm tra lại, báo lỗi theo dòng.
+  - Sửa/xoá một đợt = nhập lại file thay thế hoặc xoá đợt đó. Ghi audit_log.
+- [x] Soạn bài viết (mọi chuyên mục): có nút **chèn ảnh** vào nội dung (tải lên R2 qua đúng luồng kiểm tra ảnh hiện có, nén ở trình duyệt, chèn markdown `![](...)` tại con trỏ; hỗ trợ dán/kéo thả ảnh nếu làm được gọn).
+  - **Ảnh đầu tiên trong bài tự làm ảnh bìa** (`posts.cover_key`) hiện ở danh sách tin, trang chủ và thẻ Open Graph. Bài không có ảnh thì dùng ảnh mặc định như hiện nay.
+  - Xoá ảnh khỏi R2 khi bài bị xoá (hoặc ghi rõ cách xử lý ảnh mồ côi trong DECISIONS).
+
+## 6. Trang chủ — ô thống kê
+
+- [x] Chỉ giữ **2 ô: số đời, số thành viên**; bỏ ô bài văn thơ, album, ảnh.
+- [x] Hai ô cùng kích thước, nằm giữa, cân đối với bề ngang trang (không giãn hết chiều rộng); trên điện thoại hai ô nằm cạnh nhau hoặc xếp dọc đều nhau. Kiểm tra bằng ảnh chụp ở ~390px và ~1280px.

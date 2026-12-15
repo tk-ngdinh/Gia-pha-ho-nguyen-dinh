@@ -1,4 +1,4 @@
-// Album, ảnh trong album, ảnh chân dung, ảnh banner. Ảnh đã được nén ở trình duyệt
+// Album, ảnh trong album, ảnh chân dung, ảnh banner, ảnh chèn trong bài viết. Ảnh đã được nén ở trình duyệt
 // (cạnh dài ≤ 2000px, thumbnail 480px); server chỉ kiểm tra định dạng (MIME + magic bytes),
 // dung lượng (≤ 10 MB), đọc kích thước thật từ tệp, rồi lưu R2 với key mới (cache lâu dài được).
 import { and, asc, eq, inArray, max, sql } from 'drizzle-orm';
@@ -6,11 +6,13 @@ import { and, asc, eq, inArray, max, sql } from 'drizzle-orm';
 import { ALBUM_OCCASIONS, albums, persons, photos, siteSettings } from '~/db/schema';
 import { changedFields } from '~/lib/audit.server';
 import { imageSize, readImageField } from '~/lib/image-upload';
+import { mediaUrl } from '~/lib/media';
+import { imageMarkdown, smallImageKey } from '~/lib/post-images';
 import { SITE_SETTING_KEYS } from '~/lib/site-settings';
 
 import type { AdminCtx, AdminHandler } from '../context.server';
 import { FieldErrors, id as idField, int, isUuid, oneOf, slugField, text } from '../form-utils';
-import { done, fail } from '../respond';
+import { done, fail, json } from '../respond';
 
 const MAX_PHOTOS_PER_ALBUM = 500;
 
@@ -335,7 +337,42 @@ const uploadBanner: AdminHandler = async (ctx) => {
   return done(ctx.request, '/quan-tri/cai-dat?tb=da-tai-len');
 };
 
+// ---------- Ảnh chèn trong bài viết (góp ý mục 5) ----------
+/**
+ * Form: anh (≤ 1600px) + anh_vua (≤ 800px, cùng định dạng), đã nén ở trình duyệt. Trả về markdown
+ * để chèn vào nội dung tại con trỏ. Bài chưa lưu cũng tải được (ảnh mồ côi nếu bỏ — xem DECISIONS).
+ */
+const uploadPostImage: AdminHandler = async (ctx) => {
+  const form = await ctx.form();
+  const main = await readImageField(form, 'anh');
+  if (!main.ok) return fail(ctx.request, 400, main.message);
+  const small = await readImageField(form, 'anh_vua');
+  if (!small.ok) return fail(ctx.request, 400, `Ảnh cỡ vừa: ${small.message}`);
+  if (small.ext !== main.ext) return fail(ctx.request, 400, 'Hai bản ảnh phải cùng định dạng.');
+  const size = imageSize(main.bytes);
+  if (!size) return fail(ctx.request, 400, 'Không đọc được kích thước ảnh.');
+  const key = `posts/${crypto.randomUUID()}.${main.ext}`;
+  const smallKey = smallImageKey(key);
+  await putImage(ctx, key, main.bytes, main.contentType);
+  await putImage(ctx, smallKey, small.bytes, small.contentType);
+  await ctx.audit({
+    entity: 'post_image',
+    entityId: key,
+    action: 'upload',
+    diff: { key, width: size.width, height: size.height, bytes: main.bytes.length },
+  });
+  return json({
+    ok: true,
+    key,
+    url: mediaUrl(key),
+    width: size.width,
+    height: size.height,
+    markdown: imageMarkdown(key, size.width, size.height),
+  });
+};
+
 export const mediaHandlers = {
+  'bai-viet/anh': uploadPostImage,
   'album/luu': saveAlbum,
   'album/xoa': deleteAlbum,
   'album/anh-bia': setCover,

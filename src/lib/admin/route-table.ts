@@ -28,10 +28,11 @@ export const ADMIN_ROUTES = {
   'xuat/sao-luu.json': { method: 'GET', role: 'editor', label: 'Xuất sao lưu JSON' },
   'sao-luu/tai': { method: 'GET', role: 'editor', label: 'Tải bản sao lưu đã lưu' },
   // Nội dung
-  'van-tho/luu': { method: 'POST', role: 'editor', label: 'Lưu văn thơ' },
-  'van-tho/xoa': { method: 'POST', role: 'editor', label: 'Xoá văn thơ' },
   'bai-viet/luu': { method: 'POST', role: 'editor', label: 'Lưu bài viết' },
   'bai-viet/xoa': { method: 'POST', role: 'editor', label: 'Xoá bài viết' },
+  'bai-viet/anh': { method: 'POST', role: 'editor', label: 'Chèn ảnh vào bài viết' },
+  'cong-duc/luu': { method: 'POST', role: 'editor', label: 'Nhập đợt công đức (Excel)' },
+  'cong-duc/xoa': { method: 'POST', role: 'editor', label: 'Xoá đợt công đức' },
   'su-kien/luu': { method: 'POST', role: 'editor', label: 'Lưu sự kiện' },
   'su-kien/xoa': { method: 'POST', role: 'editor', label: 'Xoá sự kiện' },
   'xem-truoc-markdown': { method: 'POST', role: 'editor', label: 'Xem trước markdown' },

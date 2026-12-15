@@ -20,36 +20,73 @@ export function isSafeUrl(raw: string): boolean {
   return !/^[^/?#]*:/.test(url);
 }
 
-const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false });
-md.validateLink = isSafeUrl;
-
 const isExternal = (href: string) => /^(?:https?:)?\/\//i.test(href);
 
-md.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
-  const token = tokens[idx]!;
-  const href = String(token.attrGet('href') ?? '');
-  if (isExternal(href)) {
-    token.attrSet('rel', 'noopener nofollow');
-    token.attrSet('target', '_blank');
-  }
-  return self.renderToken(tokens, idx, options);
-};
+/** Ảnh trong site có kèm kích thước `?w=1600&h=1067` (nút chèn ảnh tự thêm) → đặt width/height. */
+const SIZE_QUERY = /^\/media\/[^?#]+\?(?:[^#]*&)?w=(\d{1,5})&h=(\d{1,5})(?:[&#]|$)/;
 
-md.renderer.rules.image = (tokens, idx, options, _env, self) => {
-  const token = tokens[idx]!;
-  token.attrSet('loading', 'lazy');
-  token.attrSet('decoding', 'async');
-  return self.renderToken(tokens, idx, options);
-};
+function createMd(breaks: boolean) {
+  const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks });
+  md.validateLink = isSafeUrl;
 
-md.renderer.rules.table_open = () =>
-  '<div class="md-table" tabindex="0" role="region" aria-label="Bảng"><table>\n';
-md.renderer.rules.table_close = () => '</table></div>\n';
+  md.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
+    const token = tokens[idx]!;
+    const href = String(token.attrGet('href') ?? '');
+    if (isExternal(href)) {
+      token.attrSet('rel', 'noopener nofollow');
+      token.attrSet('target', '_blank');
+    }
+    return self.renderToken(tokens, idx, options);
+  };
+
+  md.renderer.rules.image = (tokens, idx, options, _env, self) => {
+    const token = tokens[idx]!;
+    const size = SIZE_QUERY.exec(String(token.attrGet('src') ?? ''));
+    if (size) {
+      token.attrSet('width', size[1]!);
+      token.attrSet('height', size[2]!);
+    }
+    token.attrSet('loading', 'lazy');
+    token.attrSet('decoding', 'async');
+    return self.renderToken(tokens, idx, options);
+  };
+
+  md.renderer.rules.table_open = () =>
+    '<div class="md-table" tabindex="0" role="region" aria-label="Bảng"><table>\n';
+  md.renderer.rules.table_close = () => '</table></div>\n';
+  return md;
+}
+
+const md = createMd(false);
+/** Văn thơ: mỗi lần xuống dòng là một dòng thơ (không cần hai dấu cách cuối dòng). */
+const mdBreaks = createMd(true);
+
+export interface RenderOptions {
+  /** Giữ nguyên xuống dòng (bài văn thơ) */
+  breaks?: boolean;
+}
+
+/** Địa chỉ mọi ảnh trong markdown, theo thứ tự xuất hiện (bỏ ảnh trong khối mã). */
+export function imageSources(source: string | null | undefined): string[] {
+  if (!source?.trim()) return [];
+  const out: string[] = [];
+  const walk = (tokens: ReturnType<typeof md.parse>) => {
+    for (const t of tokens) {
+      if (t.type === 'image') out.push(String(t.attrGet('src') ?? ''));
+      if (t.children) walk(t.children);
+    }
+  };
+  walk(md.parse(source, {}));
+  return out;
+}
 
 /** Markdown → HTML an toàn để chèn bằng `set:html`. */
-export function renderMarkdown(source: string | null | undefined): string {
+export function renderMarkdown(
+  source: string | null | undefined,
+  options: RenderOptions = {},
+): string {
   if (!source?.trim()) return '';
-  return md.render(source);
+  return (options.breaks ? mdBreaks : md).render(source);
 }
 
 /** Văn bản thuần (bỏ cú pháp markdown) để làm đoạn trích/mô tả meta. */

@@ -10,14 +10,13 @@ describe('SEO', () => {
     expect(ogKindFor('/')).toBe('trang-chu');
     expect(ogKindFor('/pha-do')).toBe('pha-do');
     expect(ogKindFor('/thanh-vien/abc')).toBe('pha-do');
-    expect(ogKindFor('/van-tho/bai-1')).toBe('van-tho');
     expect(ogKindFor('/thu-vien')).toBe('thu-vien');
     expect(ogKindFor('/su-kien')).toBe('su-kien');
     expect(ogKindFor('/bai-viet/x')).toBe('tin-tuc');
-    expect(ogKindFor('/pha-ky')).toBe('tin-tuc');
+    expect(ogKindFor('/tin-tuc')).toBe('tin-tuc');
     expect(ogKindFor('/khong-co')).toBe('trang-chu');
     expect(ogKindFor('/pha-do-gia')).toBe('trang-chu');
-    expect(ogImageFor('/van-tho')).toBe('/og/van-tho.png');
+    expect(ogImageFor('/tin-tuc')).toBe('/og/tin-tuc.png');
   });
 
   it('URL tuyệt đối theo origin của request', () => {

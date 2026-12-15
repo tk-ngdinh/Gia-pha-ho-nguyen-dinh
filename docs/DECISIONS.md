@@ -2,6 +2,87 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Sau M7 — góp ý mục 4, 5, 6 (15/12/2026)
+
+Chủ dự án đã chốt: file Excel công đức đủ 6 cột (`STT, Họ và tên, Chi/Địa chỉ, Số tiền (đồng),
+Hiện vật, Ghi chú`); tab Công đức hiện **các đợt Excel + bài viết** chuyên mục Công đức; **bỏ** mục
+"Văn thơ sáng tác" ở hồ sơ thành viên.
+
+### Văn thơ thành bài viết (mục 4)
+
+- Migration mới `0002_cong_duc` (bảng công đức) và `0003_van_tho_thanh_bai_viet` (không sửa
+  migration cũ). `0003` chép từng bài `poems` sang `posts` chuyên mục `van-tho` **trước** khi
+  `DROP TABLE poems`: nội dung ghép thành các mục `## Nguyên tác / Phiên âm / Dịch nghĩa / Hoàn cảnh
+  sáng tác` (mục trống bỏ qua), tóm tắt = thể loại · năm · tác giả. Trùng slug với bài viết sẵn có
+  thì thêm hậu tố `-van-tho`; link cũ `/van-tho/<slug>` tìm cả hai dạng. DB thật chưa có bài văn thơ
+  nên chỉ dữ liệu mẫu đi qua đường này (đã chạy thử trên D1 local).
+- Bài Văn thơ render markdown với `breaks: true` (mỗi dòng thơ một dòng, không cần hai dấu cách cuối
+  dòng) và phông serif; chuyên mục khác giữ markdown thường. Bỏ bố cục 3 cột / tab Nguyên tác –
+  Phiên âm – Dịch nghĩa: bài viết là markdown tự do, người soạn tự chia mục.
+- Phông Hán – Nôm vẫn chỉ nạp khi bài có chữ Hán (`containsHan`, chuyển sang `src/lib/han.ts`).
+- Tab là tham số `?muc=` trên một trang `/tin-tuc` (không tạo `/tin-tuc/van-tho`…), để phân trang
+  và tab dùng chung một route. `/pha-ky`, `/van-tho` → 301 sang tab tương ứng, giữ `?trang=`.
+- Ảnh OG: trang Tin tức đổi dòng phụ ("Tin dòng họ, phả ký, văn thơ và công đức"); bài Văn thơ
+  không có ảnh dùng `/og/van-tho.png`, bài có ảnh dùng ảnh bìa. Sitemap có thêm
+  `/tin-tuc?muc=pha-ky`, `/tin-tuc?muc=van-tho`.
+- Khoá cache trang chủ đổi thành `home-v2` (dữ liệu trang chủ đổi hình dạng).
+
+### Công đức nhập Excel (mục 5)
+
+- **Không dùng thư viện xlsx** (SheetJS ~400 KiB, bản trên npm cũ có lỗ hổng): tự viết
+  `src/lib/xlsx.ts` (~300 dòng) — đọc zip bằng central directory + `DecompressionStream
+  ('deflate-raw')` có sẵn trong trình duyệt, lấy sheet đầu tiên, shared strings / inline string /
+  số. File `.xls` cũ hay file có mật khẩu báo lỗi dễ hiểu ("Lưu lại dạng .xlsx"). File mẫu cũng do
+  module này ghi (zip không nén, có in đậm + cố định dòng tiêu đề). Code đọc chỉ vào bundle trang
+  quản trị, không vào Worker.
+- Kiểm tra dùng chung một hàm thuần `validateDonationSheet` cho xem trước ở trình duyệt và kiểm tra
+  lại ở server (server nhận lưới ô dạng JSON, giới hạn 3 MB / 2.200 dòng / 50 cột / 2.000 ký tự mỗi
+  ô). Dòng tiêu đề được tìm trong 10 dòng đầu (file thật hay có dòng tên đợt ở trên); tên cột so
+  khớp không dấu, có vài tên gọi khác ("Họ tên", "Số tiền"…). Dòng "Tổng cộng" và dòng có tiền mà
+  không có tên được **bỏ qua kèm cảnh báo** — web tự cộng. Số tiền nhận `500000`, `500.000`,
+  `500,000 đ`, `2 000 000 đồng`.
+- Tối đa 2.000 dòng mỗi đợt. Ghi bằng `INSERT … SELECT FROM json_each(?)` (một tham số, tránh giới
+  hạn 100 tham số của D1) trong một `db.batch`: nhập lại = xoá dòng cũ + ghi dòng mới cùng một giao
+  dịch, không có lúc đợt trống.
+- Tổng tiền và số dòng lưu sẵn ở `donation_batches` để danh sách không phải cộng lại.
+- Tab Công đức có `noindex` và **không vào sitemap**: danh sách họ tên + số tiền là để con cháu
+  xem, không cần lên Google.
+- Sao lưu JSON lên `version: 2` (bỏ `poems`, thêm `donationBatches`, `donations`).
+
+### Chèn ảnh khi soạn bài (mục 5)
+
+- Ảnh nén ở trình duyệt: cạnh dài ≤ 1600px (đủ cho cột chữ, màn hình 2x) và bản nhỏ ≤ 800px (hậu tố
+  `-vua`) cho ảnh bìa ở danh sách / trang chủ. Key R2 `posts/<uuid>.<webp|jpg|png>`. Server kiểm tra
+  MIME + magic bytes như mọi chỗ nhận ảnh khác.
+- Markdown chèn vào: `![](/media/posts/<uuid>.webp?w=1200&h=800)` — tham số `w`, `h` thành thuộc
+  tính `width`/`height` của `<img>` (tránh nhảy bố cục); trình render chỉ đọc chúng với link
+  `/media/`. Ảnh chèn thành một đoạn riêng tại con trỏ.
+- **Ảnh bìa = ảnh `/media/` đầu tiên trong bài**, tính lại mỗi lần lưu (bỏ trong khối code). Không
+  có ô chọn ảnh bìa riêng. Trang bài viết không in thêm ảnh bìa ở đầu (ảnh đã nằm trong nội dung).
+- **Dọn ảnh**: xoá bài → xoá khỏi R2 mọi ảnh `posts/…` của bài mà không bài nào khác còn dùng; sửa
+  bài bỏ ảnh đi rồi lưu → cũng xoá ảnh đó. **Ảnh mồ côi còn lại**: ảnh đã tải lên nhưng người soạn
+  rời trang không lưu bài (hoặc chèn vào bài khác rồi bỏ) thì **nằm lại R2** — chấp nhận vì dung
+  lượng nhỏ (~200 KB/ảnh, gói R2 miễn phí 10 GB); chưa làm việc quét dọn định kỳ. Ảnh seed (`seed/…`)
+  và ảnh album không bao giờ bị xoá theo bài.
+
+### Trang chủ — 2 ô thống kê (mục 6)
+
+- Chỉ còn số đời và số thành viên: lưới 2 cột cố định, rộng tối đa `max-w-md`, căn giữa — cạnh nhau
+  cả trên điện thoại 360–390px. Bỏ truy vấn đếm văn thơ / album / ảnh.
+
+### Kiểm tra
+
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm db:reset` + `pnpm test:e2e` (29 test, có axe),
+  `pnpm build` đều đạt. Test e2e mới `e2e/cong-duc-anh-bai-viet.spec.ts`: file mẫu, báo lỗi theo
+  dòng, lưu / nhập lại / xoá đợt, server từ chối dữ liệu sai, nhật ký; chèn ảnh → ảnh bìa → xoá bài
+  xoá ảnh; ảnh giả bị từ chối.
+- Lighthouse mobile (bản `--mode perf`, dữ liệu thật ở local): trang chủ 93, `/tin-tuc` 100,
+  `/pha-do` 96. Trang chủ dao động (lần đo thì 93, có lần 82) do phông Hán của câu đối tải cùng lúc
+  ảnh banner; production hiện tại cũng đo được 88–93 — không phải do thay đổi lần này.
+- Ảnh chụp 390px và 1280px: header, trang chủ, `/tin-tuc` (các tab), tab Công đức, quản trị Công
+  đức, ô soạn bài. Sửa sau khi xem: tab chuyên mục dạng lưới 4 cột trên điện thoại (không rớt dòng),
+  bảng công đức không bóp tên thành từng chữ.
+
 ## Sau M7 — góp ý chủ dự án (15/12/2026)
 
 Theo `docs/GOP_Y.md` (3 mục, chủ dự án đã chốt).

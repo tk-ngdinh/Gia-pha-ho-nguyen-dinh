@@ -5,6 +5,7 @@ import type { APIRoute } from 'astro';
 import { createAdminCtx, type AdminHandler } from '~/lib/admin/context.server';
 import { accountHandlers } from '~/lib/admin/handlers/accounts.server';
 import { contentHandlers } from '~/lib/admin/handlers/content.server';
+import { donationHandlers } from '~/lib/admin/handlers/donations.server';
 import { importExportHandlers } from '~/lib/admin/handlers/import-export.server';
 import { mediaHandlers } from '~/lib/admin/handlers/media.server';
 import { personHandlers } from '~/lib/admin/handlers/persons.server';
@@ -18,6 +19,7 @@ import { SITEMAP_CACHE_KEY } from '~/lib/sitemap';
 const HANDLERS: Record<AdminRouteKey, AdminHandler> = {
   ...accountHandlers,
   ...contentHandlers,
+  ...donationHandlers,
   ...importExportHandlers,
   ...mediaHandlers,
   ...personHandlers,

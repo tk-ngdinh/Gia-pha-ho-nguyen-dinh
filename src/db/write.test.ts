@@ -14,7 +14,7 @@ import { personsToCsv } from '~/lib/person-csv-export';
 import { seedPersonsCsv } from '../../scripts/seed/persons';
 import { bulkInsertStatements, chunkByJsonSize } from './bulk';
 import * as schema from './schema';
-import { marriages, persons, poems } from './schema';
+import { events, marriages, persons } from './schema';
 import { replacePersons, replacePersonsStatements } from './write';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -87,9 +87,9 @@ describe('replacePersons (json_each, một batch)', () => {
     const before = await db.select({ id: persons.id }).from(persons);
     const { statements } = replacePersonsStatements(db, seed());
     // Câu lệnh cuối cố tình lỗi: trùng khoá chính
-    const bad = db.insert(poems).values([
-      { id: 'trung', slug: 'a', title: 'a', genre: 'thơ' },
-      { id: 'trung', slug: 'b', title: 'b', genre: 'thơ' },
+    const bad = db.insert(events).values([
+      { id: 'trung', title: 'a', month: 1, day: 1 },
+      { id: 'trung', title: 'b', month: 1, day: 1 },
     ]);
     await expect(
       db.batch([...statements, bad] as unknown as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]),

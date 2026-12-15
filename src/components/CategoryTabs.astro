@@ -1,0 +1,29 @@
+---
+// Tab chuyên mục của /tin-tuc (góp ý mục 4).
+import { POST_CATEGORIES, type PostCategory } from '~/db/schema';
+import { CATEGORY_LABELS, categoryHref } from '~/lib/labels';
+
+interface Props {
+  current: PostCategory;
+}
+const { current: category } = Astro.props;
+---
+
+<nav aria-label="Chuyên mục" class="mb-6">
+  <ul class="grid grid-cols-4 border-b-2 border-gold/40 sm:flex sm:flex-wrap sm:gap-x-2">
+    {POST_CATEGORIES.map((c) => (
+      <li>
+        <a
+          href={categoryHref(c)}
+          aria-current={c === category ? 'page' : undefined}
+          class:list={[
+            '-mb-0.5 flex h-full min-h-12 items-center justify-center border-b-4 px-1 text-center leading-tight font-semibold no-underline sm:px-4 sm:text-lg',
+            c === category ? 'border-son text-son' : 'border-transparent text-wood hover:text-son',
+          ]}
+        >
+          {CATEGORY_LABELS[c]}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>

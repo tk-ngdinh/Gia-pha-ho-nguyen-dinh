@@ -29,12 +29,12 @@ const first = (prefix: string) => all.find((p) => p.startsWith(prefix));
 const paths = [
   '/',
   '/pha-do',
-  '/van-tho',
-  first('/van-tho/'),
   '/thu-vien',
   first('/thu-vien/'),
   '/su-kien',
   '/tin-tuc',
+  '/tin-tuc?muc=van-tho',
+  '/tin-tuc?muc=cong-duc',
   first('/bai-viet/'),
   first('/thanh-vien/'),
 ].filter((p): p is string => Boolean(p));

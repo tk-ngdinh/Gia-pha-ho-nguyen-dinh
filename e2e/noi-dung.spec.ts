@@ -1,11 +1,24 @@
-// M5: văn thơ, thư viện ảnh, lịch giỗ + .ics, bài viết, trang chủ — trên dữ liệu HƯ CẤU.
+// M5 + góp ý 4–6: văn thơ (bài viết), thư viện ảnh, lịch giỗ + .ics, bài viết, công đức, trang chủ
+// — trên dữ liệu HƯ CẤU.
 import { expect, type Page, test } from '@playwright/test';
 
-test('trang chủ: số liệu, lịch giỗ sắp tới có ngày âm + dương + đếm ngược', async ({ page }) => {
+test('trang chủ: đúng 2 ô số liệu (đời, thành viên) cùng cỡ, ở giữa; lịch giỗ sắp tới', async ({
+  page,
+}) => {
   await page.goto('/');
   const stats = page.getByTestId('home-stats');
-  await expect(stats).toContainText('42');
-  await expect(stats).toContainText('thành viên');
+  await expect(stats.locator('dt')).toHaveText(['đời', 'thành viên']);
+  await expect(stats.locator('dd')).toHaveText(['6', '42']);
+  const [a, b] = await stats
+    .locator('dl > div')
+    .evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, w: r.width, h: r.height })),
+    );
+  expect(Math.abs(a!.w - b!.w)).toBeLessThan(1);
+  expect(Math.abs(a!.h - b!.h)).toBeLessThan(1);
+  // Cân giữa trang: khoảng trống hai bên bằng nhau
+  const vw = page.viewportSize()!.width;
+  expect(Math.abs(a!.x - (vw - (b!.x + b!.w)))).toBeLessThan(2);
   const items = page.getByTestId('home-calendar').getByRole('listitem');
   await expect(items).toHaveCount(4);
   await expect(items.first()).toContainText('âm lịch');
@@ -73,47 +86,43 @@ test('lịch giỗ: 12 tháng tới, lịch tháng, file .ics', async ({ page, r
   expect(again.match(/^UID:.*$/gm)).toEqual(body.match(/^UID:.*$/gm));
 });
 
-test('văn thơ chữ Hán: phông Hán chỉ nạp khi có chữ Hán; tab trên điện thoại', async ({ page }) => {
-  await page.goto('/van-tho');
-  await expect(page.locator('link[data-han-font]')).toHaveCount(0);
-  await page.goto('/van-tho/ve-que-gio-to');
-  await expect(page.locator('link[data-han-font]')).toHaveCount(0);
-  await expect(page.getByRole('tablist')).toHaveCount(0);
+test('văn thơ là bài viết: link cũ chuyển hướng 301; giữ dòng thơ; phông Hán chỉ nạp khi có chữ Hán', async ({
+  page,
+  request,
+}) => {
+  const old = await request.get('/van-tho', { maxRedirects: 0 });
+  expect(old.status()).toBe(301);
+  expect(old.headers().location).toBe('/tin-tuc?muc=van-tho');
+  const poem = await request.get('/van-tho/to-duc-luu-phuong', { maxRedirects: 0 });
+  expect(poem.status()).toBe(301);
+  expect(poem.headers().location).toBe('/bai-viet/to-duc-luu-phuong');
+  const gone = await request.get('/van-tho/khong-co-bai-nay', { maxRedirects: 0 });
+  expect(gone.headers().location).toBe('/tin-tuc?muc=van-tho');
+  const phaKy = await request.get('/pha-ky?trang=2', { maxRedirects: 0 });
+  expect(phaKy.status()).toBe(301);
+  expect(phaKy.headers().location).toBe('/tin-tuc?muc=pha-ky&trang=2');
 
-  await page.goto('/van-tho/to-duc-luu-phuong');
-  await expect(page.locator('link[data-han-font]')).toHaveCount(1);
-  const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveText(['Nguyên tác', 'Phiên âm', 'Dịch nghĩa']);
-  await expect(page.locator('#panel-nguyen-tac')).toBeVisible();
-  await expect(page.locator('#panel-phien-am')).toBeHidden();
-  await tabs.nth(1).click();
-  await expect(page.locator('#panel-phien-am')).toBeVisible();
-  await expect(page.locator('#panel-nguyen-tac')).toBeHidden();
-  await page.keyboard.press('ArrowRight');
-  await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#panel-dich-nghia')).toBeVisible();
-  // Phông Hán thật sự được dùng cho nguyên tác
-  const family = await page
-    .locator('#panel-nguyen-tac p[lang="zh-Hant"]')
-    .evaluate((el) => getComputedStyle(el).fontFamily);
-  expect(family).toContain('Noto Serif TC');
-});
-
-test('văn thơ chữ Hán: desktop hiện 3 cột cạnh nhau', async ({ browser }) => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await page.goto('/van-tho/to-duc-luu-phuong');
-  await expect(page.getByRole('tablist')).toBeHidden();
-  const boxes = await Promise.all(
-    ['nguyen-tac', 'phien-am', 'dich-nghia'].map((id) =>
-      page.locator(`#panel-${id}`).boundingBox(),
-    ),
+  await page.goto('/tin-tuc?muc=van-tho');
+  await expect(page.getByRole('link', { name: 'Văn thơ', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
   );
-  expect(boxes.every(Boolean)).toBe(true);
-  expect(boxes[0]!.y).toBe(boxes[1]!.y);
-  expect(boxes[1]!.y).toBe(boxes[2]!.y);
-  expect(boxes[0]!.x).toBeLessThan(boxes[1]!.x);
-  expect(boxes[1]!.x).toBeLessThan(boxes[2]!.x);
-  await page.close();
+  await expect(page.locator('link[data-han-font]')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Về quê giỗ Tổ (bài mẫu)' }).click();
+  await expect(page.locator('link[data-han-font]')).toHaveCount(0);
+  // Mỗi câu thơ một dòng
+  await expect(page.locator('.md-tho p').first().locator('br')).toHaveCount(3);
+
+  await page.goto('/van-tho/to-duc-luu-phuong');
+  await expect(page).toHaveURL(/\/bai-viet\/to-duc-luu-phuong$/);
+  await expect(page.locator('link[data-han-font]')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Phiên âm' })).toBeVisible();
+  const han = page.locator('.md-han p', { hasText: '祖德流芳遠' });
+  await expect(han.locator('br')).toHaveCount(3);
+  expect(await han.evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Noto Serif TC');
+  expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toContain(
+    '/og/van-tho.png',
+  );
 });
 
 /** Vuốt bằng ngón tay thật (sự kiện cảm ứng qua DevTools Protocol), không phải kéo chuột. */
@@ -166,8 +175,48 @@ test('thư viện ảnh: lazy-load có kích thước, PhotoSwipe mở đúng �
   await expect(page.locator('.pswp')).toHaveCount(0);
 });
 
-test('bài viết: bảng công đức cuộn ngang, bài nháp không công khai', async ({ page, request }) => {
+test('tin tức: 4 tab chuyên mục; ảnh đầu tiên trong bài làm ảnh bìa (danh sách, trang chủ, OG)', async ({
+  page,
+}) => {
+  await page.goto('/tin-tuc');
+  await expect(page.getByRole('navigation', { name: 'Chuyên mục' }).getByRole('link')).toHaveText([
+    'Tin tức',
+    'Phả ký',
+    'Văn thơ',
+    'Công đức',
+  ]);
+  const cover = 'seed/albums/gio-to-2025/1.svg';
+  const card = page.getByRole('listitem').filter({ hasText: 'Thông báo lễ Giỗ Tổ' });
+  await expect(card.locator('img')).toHaveAttribute('src', `/media/${cover}`);
+  await page.goto('/');
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Thông báo lễ Giỗ Tổ' }).locator('img'),
+  ).toHaveAttribute('src', `/media/${cover}`);
+  await page.goto('/bai-viet/thong-bao-gio-to-2026');
+  expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toBe(
+    `http://localhost:4321/media/${cover}`,
+  );
+  // Ảnh trong bài có kích thước sẵn (không nhảy bố cục)
+  const img = page.locator('.md img');
+  await expect(img).toHaveAttribute('width', '1600');
+  await expect(img).toHaveAttribute('height', '1067');
+});
+
+test('công đức: bảng nhập từ Excel có tổng cộng, cuộn ngang; tab có noindex; bài nháp không công khai', async ({
+  page,
+  request,
+}) => {
   await page.goto('/tin-tuc?muc=cong-duc');
+  expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex');
+  const batch = page.locator('details', { hasText: 'Công đức tu bổ nhà thờ họ 2025 (mẫu)' });
+  const region = batch.getByRole('region');
+  await expect(region).toBeVisible();
+  expect(await region.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
+  await expect(region.locator('tbody tr')).toHaveCount(6);
+  await expect(region.locator('tfoot')).toContainText('Tổng cộng');
+  await expect(region.locator('tfoot')).toContainText('13.500.000');
+  await expect(region.locator('tbody')).toContainText('100 viên ngói mũi hài');
+  await expect(region.locator('tbody')).not.toContainText('Tổng cộng');
   await page
     .getByRole('link', { name: /Danh sách công đức/ })
     .first()

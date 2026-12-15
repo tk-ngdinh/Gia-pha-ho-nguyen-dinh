@@ -1,12 +1,10 @@
-// Văn thơ, bài viết, sự kiện, tin nhắn liên hệ, cài đặt chung, xem trước markdown.
-import { and, eq, ne, sql } from 'drizzle-orm';
+// Bài viết (cả văn thơ), sự kiện, tin nhắn liên hệ, cài đặt chung, xem trước markdown.
+import { and, eq, like, ne, sql } from 'drizzle-orm';
 
 import {
   CALENDARS,
   contactMessages,
   events,
-  persons,
-  poems,
   POST_CATEGORIES,
   posts,
   PUBLISH_STATUSES,
@@ -14,6 +12,7 @@ import {
 } from '~/db/schema';
 import { changedFields } from '~/lib/audit.server';
 import { renderMarkdown } from '~/lib/markdown';
+import { coverKeyFromBody, uploadedPostImageKeys } from '~/lib/post-images';
 import { SITE_SETTING_KEYS, SITE_SETTING_LABELS, type SiteSettingField } from '~/lib/site-settings';
 
 import type { AdminCtx, AdminHandler } from '../context.server';
@@ -29,7 +28,7 @@ import {
 } from '../form-utils';
 import { done, fail, json } from '../respond';
 
-type Table = typeof poems | typeof posts | typeof events;
+type Table = typeof posts | typeof events;
 
 /** Lưu chung: thêm mới khi chưa có id, sửa khi có; audit kèm trường đổi. */
 async function upsert<T extends Table>(
@@ -43,13 +42,13 @@ async function upsert<T extends Table>(
   if (existingId) {
     const [before] = (await ctx.db
       .select()
-      .from(table as typeof poems)
-      .where(eq((table as typeof poems).id, existingId))) as Record<string, unknown>[];
+      .from(table as typeof posts)
+      .where(eq((table as typeof posts).id, existingId))) as Record<string, unknown>[];
     if (!before) return fail(ctx.request, 404, 'Không tìm thấy mục cần sửa (có thể đã bị xoá).');
     await ctx.db
-      .update(table as typeof poems)
+      .update(table as typeof posts)
       .set(values)
-      .where(eq((table as typeof poems).id, existingId));
+      .where(eq((table as typeof posts).id, existingId));
     await ctx.audit({
       entity,
       entityId: existingId,
@@ -61,8 +60,8 @@ async function upsert<T extends Table>(
   }
   const id = crypto.randomUUID();
   await ctx.db
-    .insert(table as typeof poems)
-    .values({ ...(values as typeof poems.$inferInsert), id });
+    .insert(table as typeof posts)
+    .values({ ...(values as typeof posts.$inferInsert), id });
   await ctx.audit({ entity, entityId: id, action: 'create', diff: values });
   await ctx.refreshPublicCache();
   return done(ctx.request, `${listPath}/${id}?tb=da-tao`);
@@ -70,7 +69,7 @@ async function upsert<T extends Table>(
 
 async function removeRow(ctx: AdminCtx, table: Table, entity: string, listPath: string) {
   const rowId = idField(await ctx.form(), 'id');
-  const t = table as typeof poems;
+  const t = table as typeof posts;
   const [row] = rowId ? await ctx.db.select().from(t).where(eq(t.id, rowId)) : [];
   if (!row) return fail(ctx.request, 404, 'Không tìm thấy mục cần xoá.');
   await ctx.db.delete(t).where(eq(t.id, row.id));
@@ -79,66 +78,30 @@ async function removeRow(ctx: AdminCtx, table: Table, entity: string, listPath: 
   return done(ctx.request, `${listPath}?tb=da-xoa`);
 }
 
-async function slugTaken(
-  ctx: AdminCtx,
-  table: typeof poems | typeof posts,
-  slug: string,
-  exceptId: string | null,
-) {
+async function slugTaken(ctx: AdminCtx, slug: string, exceptId: string | null) {
   const rows = await ctx.db
-    .select({ id: table.id })
-    .from(table)
-    .where(exceptId ? and(eq(table.slug, slug), ne(table.id, exceptId)) : eq(table.slug, slug))
+    .select({ id: posts.id })
+    .from(posts)
+    .where(exceptId ? and(eq(posts.slug, slug), ne(posts.id, exceptId)) : eq(posts.slug, slug))
     .limit(1);
   return rows.length > 0;
 }
 
-// ---------- Văn thơ ----------
-const savePoem: AdminHandler = async (ctx) => {
-  const form = await ctx.form();
-  const e = new FieldErrors();
-  const existingId = idField(form, 'id');
-  const title = text(form, 'tieu_de', e, { label: 'Tiêu đề', max: 200, required: true });
-  const slug = slugField(form, 'slug', title, e);
-  const authorPersonId = idField(form, 'tac_gia_id');
-  const values = {
-    title: title ?? '',
-    slug,
-    genre: text(form, 'the_loai', e, { label: 'Thể loại', max: 60, required: true }) ?? '',
-    authorPersonId,
-    authorNameText: text(form, 'tac_gia_ten', e, { label: 'Tên tác giả', max: 150 }),
-    originalText: text(form, 'nguyen_tac', e, {
-      label: 'Nguyên tác',
-      max: 20_000,
-      multiline: true,
-    }),
-    transliteration: text(form, 'phien_am', e, { label: 'Phiên âm', max: 20_000, multiline: true }),
-    translation: text(form, 'dich_nghia', e, { label: 'Dịch nghĩa', max: 20_000, multiline: true }),
-    context: text(form, 'hoan_canh', e, {
-      label: 'Hoàn cảnh sáng tác',
-      max: 20_000,
-      multiline: true,
-    }),
-    composedYear: int(form, 'nam_sang_tac', e, { label: 'Năm sáng tác', min: 1, max: 2200 }),
-    sortOrder: int(form, 'thu_tu', e, { label: 'Thứ tự', min: 0, max: 100_000 }) ?? 0,
-    isFeatured: checkbox(form, 'noi_bat'),
-    status: oneOf(form, 'trang_thai', PUBLISH_STATUSES, 'draft'),
-  };
-  if (!values.originalText && !values.transliteration && !values.translation) {
-    e.add('Cần ít nhất một trong: nguyên tác, phiên âm, dịch nghĩa.');
-  }
-  if (authorPersonId) {
-    const [p] = await ctx.db
-      .select({ id: persons.id })
-      .from(persons)
-      .where(eq(persons.id, authorPersonId));
-    if (!p) e.add('Không tìm thấy tác giả được chọn trong phả hệ.');
-  }
-  if (slug && (await slugTaken(ctx, poems, slug, existingId)))
-    e.add('Đường dẫn (slug) này đã có bài khác dùng.');
-  if (!e.ok) return fail(ctx.request, 400, e.message);
-  return upsert(ctx, poems, 'poem', existingId, values, '/quan-tri/van-tho');
-};
+/**
+ * Xoá khỏi R2 các ảnh do nút "Chèn ảnh" tải lên mà KHÔNG bài nào khác còn dùng (người soạn có thể
+ * chép cùng một ảnh sang bài khác). Ảnh tải lên rồi bỏ, không lưu bài → mồ côi, xem DECISIONS.
+ */
+async function deleteUnusedPostImages(ctx: AdminCtx, candidates: string[], postId: string) {
+  if (candidates.length === 0) return [];
+  const others = await ctx.db
+    .select({ body: posts.body })
+    .from(posts)
+    .where(and(ne(posts.id, postId), like(posts.body, '%/media/posts/%')));
+  const used = new Set(others.flatMap((o) => uploadedPostImageKeys(o.body)));
+  const stale = candidates.filter((k) => !used.has(k));
+  if (stale.length) await ctx.media.delete(stale).catch(() => undefined);
+  return stale;
+}
 
 // ---------- Bài viết ----------
 const savePost: AdminHandler = async (ctx) => {
@@ -162,10 +125,43 @@ const savePost: AdminHandler = async (ctx) => {
     publishedAt,
     ...(existingId ? {} : { authorUserId: ctx.user.id }),
   };
-  if (slug && (await slugTaken(ctx, posts, slug, existingId)))
+  if (slug && (await slugTaken(ctx, slug, existingId)))
     e.add('Đường dẫn (slug) này đã có bài khác dùng.');
   if (!e.ok) return fail(ctx.request, 400, e.message);
-  return upsert(ctx, posts, 'post', existingId, values, '/quan-tri/bai-viet');
+  const [old] = existingId
+    ? await ctx.db.select({ body: posts.body }).from(posts).where(eq(posts.id, existingId))
+    : [];
+  // Ảnh bìa = ảnh đầu tiên trong bài (góp ý mục 5)
+  const res = await upsert(
+    ctx,
+    posts,
+    'post',
+    existingId,
+    { ...values, coverKey: coverKeyFromBody(values.body) },
+    '/quan-tri/bai-viet',
+  );
+  if (existingId && old && res.status < 400) {
+    const now = new Set(uploadedPostImageKeys(values.body));
+    const removed = uploadedPostImageKeys(old.body).filter((k) => !now.has(k));
+    await deleteUnusedPostImages(ctx, removed, existingId);
+  }
+  return res;
+};
+
+const removePost: AdminHandler = async (ctx) => {
+  const rowId = idField(await ctx.form(), 'id');
+  const [row] = rowId ? await ctx.db.select().from(posts).where(eq(posts.id, rowId)) : [];
+  if (!row) return fail(ctx.request, 404, 'Không tìm thấy bài cần xoá.');
+  await ctx.db.delete(posts).where(eq(posts.id, row.id));
+  const deletedImages = await deleteUnusedPostImages(ctx, uploadedPostImageKeys(row.body), row.id);
+  await ctx.audit({
+    entity: 'post',
+    entityId: row.id,
+    action: 'delete',
+    diff: { ...row, deletedImages },
+  });
+  await ctx.refreshPublicCache();
+  return done(ctx.request, '/quan-tri/bai-viet?tb=da-xoa');
 };
 
 // ---------- Sự kiện ----------
@@ -201,8 +197,13 @@ const saveEvent: AdminHandler = async (ctx) => {
 
 // ---------- Xem trước markdown (dùng cùng bộ render an toàn với trang công khai) ----------
 const previewMarkdown: AdminHandler = async (ctx) => {
-  const source = String((await ctx.form()).get('markdown') ?? '').slice(0, 100_000);
-  return json({ ok: true, html: renderMarkdown(source) });
+  const form = await ctx.form();
+  const source = String(form.get('markdown') ?? '').slice(0, 100_000);
+  // Bài văn thơ giữ nguyên xuống dòng — xem trước đúng như trang công khai
+  return json({
+    ok: true,
+    html: renderMarkdown(source, { breaks: form.get('muc') === 'van-tho' }),
+  });
 };
 
 // ---------- Tin nhắn liên hệ ----------
@@ -293,10 +294,8 @@ const saveSettings: AdminHandler = async (ctx) => {
 };
 
 export const contentHandlers = {
-  'van-tho/luu': savePoem,
-  'van-tho/xoa': (ctx) => removeRow(ctx, poems, 'poem', '/quan-tri/van-tho'),
   'bai-viet/luu': savePost,
-  'bai-viet/xoa': (ctx) => removeRow(ctx, posts, 'post', '/quan-tri/bai-viet'),
+  'bai-viet/xoa': removePost,
   'su-kien/luu': saveEvent,
   'su-kien/xoa': (ctx) => removeRow(ctx, events, 'event', '/quan-tri/su-kien'),
   'xem-truoc-markdown': previewMarkdown,

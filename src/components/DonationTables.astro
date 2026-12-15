@@ -1,0 +1,104 @@
+---
+// Bảng công đức nhập từ Excel (góp ý mục 5): mỗi đợt một bảng, cuộn ngang được trên điện thoại,
+// có dòng tổng cộng. Đợt mới nhất mở sẵn; đợt cũ thu gọn trong <details>.
+import type { DonationBatchView } from '~/lib/content.server';
+import { formatVnd } from '~/lib/donations';
+import { formatPostDate } from '~/lib/labels';
+
+interface Props {
+  batches: DonationBatchView[];
+}
+const { batches } = Astro.props;
+const th = 'border-b-2 border-gold/60 px-3 py-2 text-left font-semibold whitespace-nowrap';
+const td = 'border-b border-gold/30 px-3 py-2 align-top';
+---
+
+<section aria-labelledby="dot-cong-duc" class="mb-10 flex flex-col gap-4">
+  <h2 id="dot-cong-duc" class="text-2xl font-bold">
+    Danh sách công đức
+  </h2>
+  {batches.map((b, i) => {
+    const hasBranch = b.rows.some((r) => r.branch);
+    const hasInKind = b.rows.some((r) => r.inKind);
+    const hasNote = b.rows.some((r) => r.note);
+    return (
+      <details id={`dot-${b.id}`} class="card group" open={i === 0}>
+        <summary class="flex min-h-12 cursor-pointer list-none items-start gap-3 p-4 sm:p-5">
+          <span aria-hidden="true" class="mt-1 text-son transition-transform group-open:rotate-90">
+            ▸
+          </span>
+          <span class="flex flex-col gap-1">
+            <span class="font-serif text-xl font-bold text-son">{b.title}</span>
+            <span class="text-wood">
+              {b.rowCount.toLocaleString('vi-VN')} lượt · tổng {formatVnd(b.totalAmount)} đồng · cập
+              nhật {formatPostDate(b.createdAt)}
+            </span>
+          </span>
+        </summary>
+        <div
+          class="md-table mx-4 mb-4 sm:mx-5"
+          tabindex="0"
+          role="region"
+          aria-label={`Bảng công đức: ${b.title}`}
+        >
+          <table class="w-full border-collapse text-base">
+            <thead>
+              <tr>
+                <th scope="col" class={`${th} text-right`}>
+                  STT
+                </th>
+                <th scope="col" class={th}>
+                  Họ và tên
+                </th>
+                {hasBranch && (
+                  <th scope="col" class={th}>
+                    Chi/Địa chỉ
+                  </th>
+                )}
+                <th scope="col" class={`${th} text-right`}>
+                  Số tiền (đồng)
+                </th>
+                {hasInKind && (
+                  <th scope="col" class={th}>
+                    Hiện vật
+                  </th>
+                )}
+                {hasNote && (
+                  <th scope="col" class={th}>
+                    Ghi chú
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {b.rows.map((r, n) => (
+                <tr>
+                  <td class={`${td} text-right tabular-nums`}>{r.stt ?? n + 1}</td>
+                  <td class={`${td} font-semibold whitespace-nowrap`}>{r.fullName}</td>
+                  {hasBranch && <td class={`${td} min-w-40`}>{r.branch}</td>}
+                  <td class={`${td} text-right whitespace-nowrap tabular-nums`}>
+                    {r.amount === null ? '' : formatVnd(r.amount)}
+                  </td>
+                  {hasInKind && <td class={`${td} min-w-48`}>{r.inKind}</td>}
+                  {hasNote && <td class={`${td} min-w-48`}>{r.note}</td>}
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colspan={hasBranch ? 3 : 2} class="px-3 py-3 text-right">
+                  Tổng cộng
+                </th>
+                <td class="px-3 py-3 text-right font-bold whitespace-nowrap text-son tabular-nums">
+                  {formatVnd(b.totalAmount)}
+                </td>
+                {hasInKind && <td />}
+                {hasNote && <td />}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </details>
+    );
+  })}
+</section>

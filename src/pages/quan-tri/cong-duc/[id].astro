@@ -1,0 +1,96 @@
+---
+// Một đợt công đức: xem danh sách, nhập lại file thay thế, hoặc xoá cả đợt.
+import { asc, eq } from 'drizzle-orm';
+
+import DonationImport from '~/components/admin/DonationImport';
+import { getDb } from '~/db/client';
+import { donationBatches, donations } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { isUuid } from '~/lib/admin/form-utils';
+import { formatVnd } from '~/lib/donations';
+import { formatPostDate } from '~/lib/labels';
+
+const id = Astro.params.id ?? '';
+if (!isUuid(id)) return Astro.redirect('/quan-tri/cong-duc?loi=khong-tim-thay');
+const db = getDb();
+const [batch] = await db.select().from(donationBatches).where(eq(donationBatches.id, id));
+if (!batch) return Astro.redirect('/quan-tri/cong-duc?loi=khong-tim-thay');
+const rows = await db
+  .select()
+  .from(donations)
+  .where(eq(donations.batchId, id))
+  .orderBy(asc(donations.position));
+---
+
+<AdminLayout title={`Công đức: ${batch.title}`} section="cong-duc">
+  <p class="mb-4">
+    <a href="/quan-tri/cong-duc" class="text-son underline">
+      ← Các đợt công đức
+    </a>
+  </p>
+  <h2 class="mb-2 text-2xl font-bold">{batch.title}</h2>
+  <p class="mb-4 text-lg" data-testid="batch-summary">
+    {batch.rowCount.toLocaleString('vi-VN')} dòng · tổng cộng
+    <strong>{formatVnd(batch.totalAmount)} đồng</strong> · cập nhật{' '}
+    {formatPostDate(batch.updatedAt)}
+    {batch.sourceFile && ` · file: ${batch.sourceFile}`}
+  </p>
+  <p class="mb-6">
+    <a href={`/tin-tuc?muc=cong-duc#dot-${batch.id}`} class="underline">
+      Xem trên trang công khai
+    </a>
+  </p>
+
+  <details class="card mb-8">
+    <summary class="min-h-12 cursor-pointer p-4 text-lg font-semibold">
+      Danh sách hiện tại ({rows.length.toLocaleString('vi-VN')} dòng)
+    </summary>
+    <div class="overflow-x-auto">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th scope="col">STT</th>
+            <th scope="col">Họ và tên</th>
+            <th scope="col">Chi/Địa chỉ</th>
+            <th scope="col">Số tiền (đồng)</th>
+            <th scope="col">Hiện vật</th>
+            <th scope="col">Ghi chú</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr>
+              <td>{r.stt ?? r.position}</td>
+              <td>{r.fullName}</td>
+              <td>{r.branch}</td>
+              <td class="text-right whitespace-nowrap">
+                {r.amount === null ? '' : formatVnd(r.amount)}
+              </td>
+              <td>{r.inKind}</td>
+              <td>{r.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <section aria-labelledby="nhap-lai" class="card mb-8 p-5">
+    <h2 id="nhap-lai" class="mb-4 text-2xl font-bold">
+      Sửa đợt này
+    </h2>
+    <DonationImport client:load batchId={batch.id} initialTitle={batch.title} />
+  </section>
+
+  <form
+    method="post"
+    action="/api/quan-tri/cong-duc/xoa"
+    data-ajax
+    data-confirm={`Xoá cả đợt "${batch.title}" (${batch.rowCount} dòng)? Không khôi phục được.`}
+  >
+    <input type="hidden" name="id" value={batch.id} />
+    <button type="submit" class="btn-danger">
+      Xoá đợt công đức này
+    </button>
+  </form>
+</AdminLayout>

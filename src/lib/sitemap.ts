@@ -13,11 +13,12 @@ export const SITEMAP_CACHE_KEY = 'sitemap-entries-v1';
 export const STATIC_PATHS = [
   '/',
   '/pha-do',
-  '/van-tho',
   '/thu-vien',
   '/su-kien',
-  '/pha-ky',
   '/tin-tuc',
+  // Tab chuyên mục (góp ý mục 4). Tab Công đức không đưa vào: có tên người đóng góp (noindex).
+  '/tin-tuc?muc=pha-ky',
+  '/tin-tuc?muc=van-tho',
 ] as const;
 
 const escapeXml = (s: string) =>

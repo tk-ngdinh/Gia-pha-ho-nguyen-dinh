@@ -1,33 +1,38 @@
 ---
 // Chi tiết bài viết (SPEC 5.7). Nội dung markdown render an toàn (src/lib/markdown.ts).
+// Văn thơ (góp ý mục 4): giữ nguyên xuống dòng; có chữ Hán – Nôm thì nạp phông Hán.
+// Ảnh bìa = ảnh đầu tiên trong bài (góp ý mục 5) — đã nằm trong nội dung nên không hiện lặp lại;
+// chỉ dùng cho thẻ Open Graph.
+import HanFont from '~/components/HanFont.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { loadPost } from '~/lib/content.server';
-import { CATEGORY_LABELS, formatPostDate } from '~/lib/labels';
-import { renderMarkdown } from '~/lib/markdown';
+import { containsHan } from '~/lib/han';
+import { CATEGORY_LABELS, categoryHref, formatPostDate } from '~/lib/labels';
+import { markdownToPlainText, renderMarkdown } from '~/lib/markdown';
 import { mediaUrl } from '~/lib/media';
+import { OG_IMAGES } from '~/lib/seo';
 
 const post = await loadPost(Astro.params.slug ?? '');
 if (!post) {
   Astro.response.status = 404;
   return Astro.rewrite('/404');
 }
-const listHref =
-  post.category === 'pha-ky'
-    ? '/pha-ky'
-    : post.category === 'tin-tuc'
-      ? '/tin-tuc'
-      : `/tin-tuc?muc=${post.category}`;
-const html = renderMarkdown(post.body);
+const isPoem = post.category === 'van-tho';
+const html = renderMarkdown(post.body, { breaks: isPoem });
+const hasHan = containsHan(post.body) || containsHan(post.title);
+const ogImage = post.coverKey ? mediaUrl(post.coverKey) : isPoem ? OG_IMAGES['van-tho'] : null;
 ---
 
 <BaseLayout
   title={post.title}
-  description={post.excerpt ?? post.body.slice(0, 300)}
-  image={post.coverKey ? mediaUrl(post.coverKey) : null}
+  description={post.excerpt ?? markdownToPlainText(post.body, 300)}
+  image={ogImage}
   ogType="article"
 >
+  {hasHan && <HanFont slot="head" />}
+
   <nav aria-label="Đường dẫn" class="mb-4 text-wood">
-    <a href={listHref} class="underline underline-offset-4">
+    <a href={categoryHref(post.category)} class="underline underline-offset-4">
       {CATEGORY_LABELS[post.category]}
     </a>
     <span aria-hidden="true"> › </span>
@@ -41,16 +46,7 @@ const html = renderMarkdown(post.body);
         <time datetime={post.publishedAt?.toISOString()}>{formatPostDate(post.publishedAt)}</time>
       </p>
     </header>
-    {post.coverKey && (
-      <img
-        src={mediaUrl(post.coverKey)}
-        alt=""
-        width="1200"
-        height="800"
-        class="aspect-[3/2] w-full rounded-2xl object-cover"
-      />
-    )}
     {post.excerpt && <p class="font-serif text-xl text-wood">{post.excerpt}</p>}
-    <div class="md max-w-none" set:html={html} />
+    <div class:list={['md max-w-none', { 'md-tho': isPoem, 'md-han': hasHan }]} set:html={html} />
   </article>
 </BaseLayout>

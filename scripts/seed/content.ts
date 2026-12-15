@@ -1,91 +1,123 @@
-// Nội dung mẫu HƯ CẤU: văn thơ, album, bài viết, sự kiện. Văn bản do dự án tự viết.
+// Nội dung mẫu HƯ CẤU: album, bài viết (cả văn thơ), công đức, sự kiện. Văn bản do dự án tự viết.
 import type { AlbumOccasion, PostCategory } from '../../src/db/schema';
 
-export interface SeedPoem {
+export interface SeedPost {
   slug: string;
   title: string;
-  genre: string;
-  /** Mã người trong seed phả hệ (scripts/seed/persons.ts) */
-  authorCode?: string;
-  authorNameText?: string;
-  originalText?: string;
-  transliteration?: string;
-  translation?: string;
-  context?: string;
-  composedYear?: number;
+  category: PostCategory;
+  excerpt: string;
+  body: string;
   isFeatured?: boolean;
+  status: 'draft' | 'published';
+  publishedAt?: string;
 }
 
-export const SEED_POEMS: SeedPoem[] = [
+/** Bài văn thơ (từ góp ý mục 4 là bài viết chuyên mục `van-tho`; xuống dòng giữ nguyên). */
+const poem = (sections: [string, string[]][], context?: string) =>
+  [
+    ...sections.map(([h, lines]) => `## ${h}\n\n${lines.join('\n')}`),
+    ...(context ? [`## Hoàn cảnh sáng tác\n\n${context}`] : []),
+  ].join('\n\n');
+
+const SEED_POEM_POSTS: SeedPost[] = [
   {
     slug: 'gia-huan-ca-mau',
     title: 'Gia huấn ca (bài mẫu)',
-    genre: 'gia huấn',
-    authorCode: '1',
-    composedYear: 1838,
+    category: 'van-tho',
     isFeatured: true,
-    originalText: [
-      'Con ơi nhớ lấy lời cha,',
-      'Ở cho trên thuận dưới hòa mới nên.',
-      'Cần cù giữ ruộng giữ đền,',
-      'Học hành cho rộng, chớ quên cội nguồn.',
-      '',
-      'Anh em như thể chân tay,',
-      'Đói no có nhau, đắng cay cùng chia.',
-      'Giỗ ông nhớ đến sớm khuya,',
-      'Hương đèn một nén, chớ lìa nếp xưa.',
-    ].join('\n'),
-    context: 'Bài **mẫu** do dự án tự soạn để minh hoạ cách trình bày gia huấn.',
+    status: 'published',
+    publishedAt: '2024-04-10',
+    excerpt: 'Gia huấn · 1838 · Cụ thủy tổ Nguyễn Mẫu Tổ',
+    body: poem(
+      [
+        [
+          'Nguyên tác',
+          [
+            'Con ơi nhớ lấy lời cha,',
+            'Ở cho trên thuận dưới hòa mới nên.',
+            'Cần cù giữ ruộng giữ đền,',
+            'Học hành cho rộng, chớ quên cội nguồn.',
+            '',
+            'Anh em như thể chân tay,',
+            'Đói no có nhau, đắng cay cùng chia.',
+            'Giỗ ông nhớ đến sớm khuya,',
+            'Hương đèn một nén, chớ lìa nếp xưa.',
+          ],
+        ],
+      ],
+      'Bài **mẫu** do dự án tự soạn để minh hoạ cách trình bày gia huấn.',
+    ),
   },
   {
     slug: 'to-duc-luu-phuong',
     title: 'Tổ đức lưu phương (bài mẫu có chữ Hán)',
-    genre: 'thơ',
-    authorCode: '1.1.1',
-    composedYear: 1930,
+    category: 'van-tho',
     isFeatured: true,
-    originalText: ['祖德流芳遠', '宗功啟後昆', '子孫思本源', '世代永長存'].join('\n'),
-    transliteration: [
-      'Tổ đức lưu phương viễn,',
-      'Tông công khải hậu côn.',
-      'Tử tôn tư bản nguyên,',
-      'Thế đại vĩnh trường tồn.',
-    ].join('\n'),
-    translation: [
-      'Đức tổ tiên thơm lâu muôn thuở,',
-      'Công ông cha mở lối cháu con.',
-      'Cháu con nhớ cội nhớ nguồn,',
-      'Đời đời nối tiếp mãi còn không phai.',
-    ].join('\n'),
-    context: 'Bài **mẫu** do dự án tự soạn, dùng để kiểm tra hiển thị chữ Hán – Nôm ba cột.',
+    status: 'published',
+    publishedAt: '2024-04-11',
+    excerpt: 'Thơ · 1930',
+    body: poem(
+      [
+        ['Nguyên tác', ['祖德流芳遠', '宗功啟後昆', '子孫思本源', '世代永長存']],
+        [
+          'Phiên âm',
+          [
+            'Tổ đức lưu phương viễn,',
+            'Tông công khải hậu côn.',
+            'Tử tôn tư bản nguyên,',
+            'Thế đại vĩnh trường tồn.',
+          ],
+        ],
+        [
+          'Dịch nghĩa',
+          [
+            'Đức tổ tiên thơm lâu muôn thuở,',
+            'Công ông cha mở lối cháu con.',
+            'Cháu con nhớ cội nhớ nguồn,',
+            'Đời đời nối tiếp mãi còn không phai.',
+          ],
+        ],
+      ],
+      'Bài **mẫu** do dự án tự soạn, dùng để kiểm tra hiển thị chữ Hán – Nôm.',
+    ),
   },
   {
     slug: 'cau-doi-nha-tho-mau',
     title: 'Câu đối nhà thờ (bài mẫu)',
-    genre: 'câu đối',
-    authorNameText: 'Khuyết danh',
-    originalText: ['祖宗功德千年盛', '子孝孫賢萬代榮'].join('\n'),
-    transliteration: ['Tổ tông công đức thiên niên thịnh,', 'Tử hiếu tôn hiền vạn đại vinh.'].join(
-      '\n',
+    category: 'van-tho',
+    status: 'published',
+    publishedAt: '2024-04-12',
+    excerpt: 'Câu đối · Khuyết danh',
+    body: poem(
+      [
+        ['Nguyên tác', ['祖宗功德千年盛', '子孝孫賢萬代榮']],
+        ['Phiên âm', ['Tổ tông công đức thiên niên thịnh,', 'Tử hiếu tôn hiền vạn đại vinh.']],
+        ['Dịch nghĩa', ['Công đức tổ tông nghìn năm thịnh,', 'Con hiếu cháu hiền muôn đời vinh.']],
+      ],
+      'Câu đối theo lối quen thuộc ở nhiều nhà thờ họ (mẫu).',
     ),
-    translation: ['Công đức tổ tông nghìn năm thịnh,', 'Con hiếu cháu hiền muôn đời vinh.'].join(
-      '\n',
-    ),
-    context: 'Câu đối theo lối quen thuộc ở nhiều nhà thờ họ (mẫu).',
   },
   {
     slug: 've-que-gio-to',
     title: 'Về quê giỗ Tổ (bài mẫu)',
-    genre: 'thơ',
-    authorCode: '1.1.1.1.1',
-    composedYear: 2010,
-    originalText: [
-      'Tháng Ba về lại làng xưa,',
-      'Mái đình rêu phủ, hàng dừa vẫn xanh.',
-      'Họ hàng xa gần quây quanh,',
-      'Nén hương thắp tỏ ngọn ngành tổ tông.',
-    ].join('\n'),
-    context: 'Bài **mẫu**, viết nhân dịp giỗ Tổ.',
+    category: 'van-tho',
+    status: 'published',
+    publishedAt: '2024-04-13',
+    excerpt: 'Thơ · 2010',
+    body: poem(
+      [
+        [
+          'Bài thơ',
+          [
+            'Tháng Ba về lại làng xưa,',
+            'Mái đình rêu phủ, hàng dừa vẫn xanh.',
+            'Họ hàng xa gần quây quanh,',
+            'Nén hương thắp tỏ ngọn ngành tổ tông.',
+          ],
+        ],
+      ],
+      'Bài **mẫu**, viết nhân dịp giỗ Tổ.',
+    ),
   },
 ];
 
@@ -141,18 +173,8 @@ export const SEED_ALBUMS: SeedAlbum[] = [
   },
 ];
 
-export interface SeedPost {
-  slug: string;
-  title: string;
-  category: PostCategory;
-  excerpt: string;
-  body: string;
-  isFeatured?: boolean;
-  status: 'draft' | 'published';
-  publishedAt?: string;
-}
-
 export const SEED_POSTS: SeedPost[] = [
+  ...SEED_POEM_POSTS,
   {
     slug: 'nguon-goc-dong-ho-mau',
     title: 'Nguồn gốc dòng họ (bài mẫu)',
@@ -181,7 +203,12 @@ export const SEED_POSTS: SeedPost[] = [
     status: 'published',
     publishedAt: '2026-03-01',
     excerpt: 'Ban tộc biểu kính mời con cháu về dự lễ Giỗ Tổ ngày 10 tháng 3 âm lịch.',
-    body: 'Ban tộc biểu kính báo: lễ Giỗ Tổ tổ chức ngày **10 tháng 3 âm lịch** tại nhà thờ họ. Đề nghị các chi cử người tham gia chuẩn bị. (Thông báo mẫu.)',
+    // Ảnh đầu tiên trong bài làm ảnh bìa (góp ý mục 5) — ảnh mẫu SVG của album giỗ Tổ
+    body: [
+      'Ban tộc biểu kính báo: lễ Giỗ Tổ tổ chức ngày **10 tháng 3 âm lịch** tại nhà thờ họ. Đề nghị các chi cử người tham gia chuẩn bị. (Thông báo mẫu.)',
+      '',
+      '![Nhà thờ họ ngày giỗ Tổ năm trước (ảnh mẫu)](/media/seed/albums/gio-to-2025/1.svg?w=1600&h=1067)',
+    ].join('\n'),
   },
   {
     slug: 'khuyen-hoc-2025',
@@ -220,6 +247,29 @@ export const SEED_POSTS: SeedPost[] = [
     status: 'draft',
     excerpt: 'Bản nháp — không hiển thị công khai.',
     body: 'Nội dung đang soạn (bản nháp mẫu).',
+  },
+];
+
+/** Đợt công đức mẫu: lưới ô như đọc từ file Excel (đi qua đúng hàm kiểm tra của trang quản trị). */
+export const SEED_DONATION_BATCHES: {
+  title: string;
+  createdAt: string;
+  grid: (string | number | null)[][];
+}[] = [
+  {
+    title: 'Công đức tu bổ nhà thờ họ 2025 (mẫu)',
+    createdAt: '2025-05-05',
+    grid: [
+      ['DANH SÁCH CÔNG ĐỨC (DỮ LIỆU MẪU)'],
+      ['STT', 'Họ và tên', 'Chi/Địa chỉ', 'Số tiền (đồng)', 'Hiện vật', 'Ghi chú'],
+      [1, 'Nguyễn Mẫu An', 'Chi Cả', 5000000, null, null],
+      [2, 'Nguyễn Mẫu Cường', 'Chi Cả', '3.000.000', null, null],
+      [3, 'Nguyễn Mẫu Định', 'Chi Cả — Hà Nội', 2000000, null, 'Gửi từ xa'],
+      [4, 'Nguyễn Mẫu Hải', 'Chi Cả', 2000000, null, null],
+      [5, 'Gia đình cụ Khang', 'Chi Hai', 1500000, '2 bộ đỉnh đồng', null],
+      [6, 'Nguyễn Thị Mẫu Lan', 'Chi Hai — TP. Hồ Chí Minh', null, '100 viên ngói mũi hài', null],
+      [null, 'Tổng cộng', null, 13500000, null, null],
+    ],
   },
 ];
 

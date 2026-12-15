@@ -103,9 +103,25 @@
   .md code {
     @apply rounded bg-paper-dark px-1;
   }
-  /* Bảng (công đức): cuộn ngang trên điện thoại */
-  .md .md-table {
+  /* Bảng (công đức): cuộn ngang trên điện thoại — cả bảng trong bài viết lẫn bảng nhập từ Excel */
+  .md-table {
     @apply max-w-full overflow-x-auto rounded-lg border border-gold/50 bg-white;
+  }
+  .md-table tbody tr:nth-child(even) {
+    @apply bg-paper/60;
+  }
+  /* Bài văn thơ: chữ có chân, giữ dòng thơ */
+  .md-tho {
+    @apply font-serif;
+  }
+  /* Có chữ Hán – Nôm: phông Hán đứng trước họ phông chung để chữ Hán không rơi về phông hệ thống
+     (phông Latin không có chữ Hán nên trình duyệt tự chuyển sang phông Hán) */
+  .md-han {
+    font-family: 'Be Vietnam Pro', 'Noto Serif TC', 'Noto Serif CJK TC', system-ui, sans-serif;
+  }
+  .md-tho.md-han {
+    font-family:
+      'Noto Serif Variable', 'Noto Serif', 'Noto Serif TC', 'Noto Serif CJK TC', Georgia, serif;
   }
   .md table {
     @apply w-full border-collapse text-base;
@@ -115,9 +131,6 @@
   }
   .md td {
     @apply border-t border-gold/30 px-3 py-2 align-top;
-  }
-  .md tbody tr:nth-child(even) {
-    @apply bg-paper/60;
   }
 }
 

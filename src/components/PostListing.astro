@@ -1,20 +1,21 @@
 ---
-// Danh sách bài theo chuyên mục (SPEC 5.7): tab Tin tức · Phả ký · Công đức, bài nổi bật, phân trang.
+// Danh sách bài theo chuyên mục (SPEC 5.7): tab Tin tức · Phả ký · Văn thơ · Công đức (góp ý mục
+// 4), bài nổi bật, phân trang. Ảnh bìa = ảnh đầu tiên trong bài (bản vừa 800px).
 import EmptyState from '~/components/EmptyState.astro';
 import type { PostCategory } from '~/db/schema';
 import { loadPostPage } from '~/lib/content.server';
 import { CATEGORY_LABELS, formatPostDate } from '~/lib/labels';
 import { mediaUrl } from '~/lib/media';
+import { smallImageKey } from '~/lib/post-images';
 
 interface Props {
   category: PostCategory;
-  /** Đường dẫn trang hiện tại, để tạo link phân trang */
-  basePath: string;
+  /** Ẩn khối "chưa có bài" (tab Công đức: đã có bảng công đức phía trên) */
+  hideEmpty?: boolean;
+  /** Tiêu đề phụ phía trên danh sách bài (h2) */
+  heading?: string;
 }
-const { category, basePath } = Astro.props;
-const TAB_ORDER: PostCategory[] = ['tin-tuc', 'pha-ky', 'cong-duc'];
-const tabHref = (c: PostCategory) =>
-  c === 'pha-ky' ? '/pha-ky' : c === 'tin-tuc' ? '/tin-tuc' : `/tin-tuc?muc=${c}`;
+const { category, hideEmpty = false, heading } = Astro.props;
 
 const pageParam = Number(Astro.url.searchParams.get('trang') ?? '1');
 const page = Number.isInteger(pageParam) && pageParam >= 1 && pageParam <= 1000 ? pageParam : 1;
@@ -34,38 +35,24 @@ const featured = page === 1 ? data.featured : null;
 const items = featured ? data.items.filter((p) => p.slug !== featured.slug) : data.items;
 const pageHref = (n: number) => {
   const params = new URLSearchParams();
-  if (basePath === '/tin-tuc' && category !== 'tin-tuc') params.set('muc', category);
+  if (category !== 'tin-tuc') params.set('muc', category);
   if (n > 1) params.set('trang', String(n));
   const qs = params.toString();
-  return qs ? `${basePath}?${qs}` : basePath;
+  return qs ? `/tin-tuc?${qs}` : '/tin-tuc';
 };
+const H = heading ? 'h3' : 'h2';
 ---
 
-<nav aria-label="Chuyên mục" class="mb-6">
-  <ul class="flex flex-wrap gap-2 border-b-2 border-gold/40">
-    {TAB_ORDER.map((c) => (
-      <li>
-        <a
-          href={tabHref(c)}
-          aria-current={c === category ? 'page' : undefined}
-          class:list={[
-            '-mb-0.5 inline-flex min-h-12 items-center border-b-4 px-4 text-lg font-semibold no-underline',
-            c === category ? 'border-son text-son' : 'border-transparent text-wood hover:text-son',
-          ]}
-        >
-          {CATEGORY_LABELS[c]}
-        </a>
-      </li>
-    ))}
-  </ul>
-</nav>
+{heading && data.total > 0 && <h2 class="mb-4 text-2xl font-bold">{heading}</h2>}
 
 {data.total === 0 ? (
-  <EmptyState
-    title={`Chưa có bài ${CATEGORY_LABELS[category].toLowerCase()}`}
-    description="Bài viết sẽ hiển thị tại đây khi Ban tộc biểu đăng."
-    adminHint="Ban quản trị: viết bài mới trong trang quản trị."
-  />
+  !hideEmpty && (
+    <EmptyState
+      title={`Chưa có bài ${CATEGORY_LABELS[category].toLowerCase()}`}
+      description="Bài viết sẽ hiển thị tại đây khi Ban tộc biểu đăng."
+      adminHint="Ban quản trị: viết bài mới trong trang quản trị."
+    />
+  )
 ) : (
   <div class="flex flex-col gap-6">
     {featured && (
@@ -75,23 +62,23 @@ const pageHref = (n: number) => {
       >
         {featured.coverKey && (
           <img
-            src={mediaUrl(featured.coverKey)}
+            src={mediaUrl(smallImageKey(featured.coverKey))}
             alt=""
             width="800"
             height="533"
-            class="aspect-[3/2] w-full object-cover md:w-2/5"
+            class="aspect-[3/2] w-full bg-paper-dark object-cover md:w-2/5"
           />
         )}
         <div class="flex flex-col gap-2 p-6">
           <p class="text-sm font-semibold tracking-wide text-son uppercase">Bài nổi bật</p>
-          <h2 class="text-2xl font-bold">
+          <H class="text-2xl font-bold">
             <a
               href={`/bai-viet/${featured.slug}`}
               class="no-underline after:absolute after:inset-0 hover:underline"
             >
               {featured.title}
             </a>
-          </h2>
+          </H>
           <p class="text-sm text-wood">{formatPostDate(featured.publishedAt)}</p>
           {featured.excerpt && <p class="text-lg">{featured.excerpt}</p>}
         </div>
@@ -99,17 +86,30 @@ const pageHref = (n: number) => {
     )}
     <ul class="flex flex-col gap-4">
       {items.map((p) => (
-        <li class="card relative p-5">
-          <h2 class="text-xl font-bold">
-            <a
-              href={`/bai-viet/${p.slug}`}
-              class="no-underline after:absolute after:inset-0 hover:underline"
-            >
-              {p.title}
-            </a>
-          </h2>
-          <p class="text-sm text-wood">{formatPostDate(p.publishedAt)}</p>
-          {p.excerpt && <p class="mt-1">{p.excerpt}</p>}
+        <li class="card relative flex gap-4 p-5">
+          {p.coverKey && (
+            <img
+              src={mediaUrl(smallImageKey(p.coverKey))}
+              alt=""
+              width="160"
+              height="107"
+              loading="lazy"
+              decoding="async"
+              class="aspect-[3/2] w-24 shrink-0 self-start rounded-lg bg-paper-dark object-cover sm:w-40"
+            />
+          )}
+          <div class="min-w-0">
+            <H class="text-xl font-bold">
+              <a
+                href={`/bai-viet/${p.slug}`}
+                class="no-underline after:absolute after:inset-0 hover:underline"
+              >
+                {p.title}
+              </a>
+            </H>
+            <p class="text-sm text-wood">{formatPostDate(p.publishedAt)}</p>
+            {p.excerpt && <p class="mt-1">{p.excerpt}</p>}
+          </div>
         </li>
       ))}
     </ul>
