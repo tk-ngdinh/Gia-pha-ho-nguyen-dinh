@@ -50,22 +50,6 @@ export function parseContactForm(form: FormData): ParsedContact {
   return { kind: 'ok', value: { name, contact: contact || null, message } };
 }
 
-/**
- * Mã băm IP để giới hạn tần suất, KHÔNG lưu IP thô. Muối đổi theo ngày (giờ VN) nên mã của cùng
- * một IP không nối được qua nhiều ngày.
- */
-export async function hashIp(ip: string, now = new Date()): Promise<string> {
-  const day = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
-  const bytes = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(`lien-he|${day}|${ip}`),
-  );
-  return [...new Uint8Array(bytes)]
-    .slice(0, 16)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
 export function isContactStatus(v: string | null): v is ContactStatus {
   return v !== null && v in CONTACT_MESSAGES;
 }

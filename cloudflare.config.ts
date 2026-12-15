@@ -20,6 +20,9 @@ export default defineConfig((ctx) => ({
         ...(ctx.mode === 'production' ? {} : { id: LOCAL_D1_ID }),
       }),
       MEDIA: bindings.r2({ name: 'gia-pha-media' }),
+      // Secret: local đọc từ .dev.vars, production đặt bằng `wrangler secret put`
+      IP_HASH_SECRET: bindings.secret(),
+      BETTER_AUTH_SECRET: bindings.secret(),
     },
   },
 }));

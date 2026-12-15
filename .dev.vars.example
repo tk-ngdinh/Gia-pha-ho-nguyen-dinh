@@ -1,8 +1,16 @@
 # Sao chép thành `.dev.vars` (KHÔNG commit file đó). Biến bí mật cho `astro dev`.
-# Khi deploy, đặt các biến này làm secret trên Cloudflare.
+# Khi deploy, đặt các biến này làm secret trên Cloudflare:
+#   npx wrangler secret put IP_HASH_SECRET
+#   npx wrangler secret put BETTER_AUTH_SECRET
+# Thiếu secret ở production → trang báo lỗi rõ ràng. Thiếu khi `astro dev` → dùng giá trị
+# mặc định chỉ dành cho dev, kèm cảnh báo trong terminal.
+#
+# Tạo chuỗi ngẫu nhiên:  node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
 
-# Khóa ký phiên đăng nhập Better Auth (chuỗi ngẫu nhiên ≥ 32 ký tự) — dùng từ Milestone 6.
-# Tạo nhanh:  node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
+# Khoá HMAC để băm địa chỉ IP (giới hạn tần suất form liên hệ, đăng nhập) — ≥ 16 ký tự.
+IP_HASH_SECRET=thay-bang-chuoi-ngau-nhien
+
+# Khoá ký phiên đăng nhập Better Auth — ≥ 32 ký tự.
 BETTER_AUTH_SECRET=thay-bang-chuoi-ngau-nhien
 
 # Địa chỉ gốc của site khi chạy local

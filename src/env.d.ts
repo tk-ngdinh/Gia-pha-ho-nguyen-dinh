@@ -5,6 +5,8 @@ declare namespace Cloudflare {
   interface Env {
     DB: D1Database;
     MEDIA: R2Bucket;
+    IP_HASH_SECRET?: string;
+    BETTER_AUTH_SECRET?: string;
   }
 }
 

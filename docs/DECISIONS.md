@@ -41,8 +41,17 @@ Quyết định nhỏ do agent tự chọn, và quyết định lớn đã đư�
 - Ô tìm ở trang chủ là form GET tới `/pha-do?q=…`; phả đồ mở sẵn danh sách kết quả.
 - Form liên hệ là form HTML thường (không cần JS) → `POST /api/lien-he` → 303 về `/#lien-he`
   kèm trạng thái. Chống spam: ô bẫy (bot điền thì báo "đã gửi" nhưng không lưu) + tối đa 3 tin /
-  10 phút theo **mã băm SHA-256 của IP với muối đổi theo ngày** (không lưu IP thô, không nối được
-  qua các ngày). Bản đồ: iframe Google Maps theo toạ độ trong Cài đặt, `loading="lazy"`.
+  10 phút (cửa sổ trượt) theo mã IP, không lưu IP thô. Bản đồ: iframe Google Maps theo toạ độ
+  trong Cài đặt, `loading="lazy"`.
+- **Sửa sau duyệt M5 — mã IP dùng HMAC-SHA256 với secret `IP_HASH_SECRET`.** Bản đầu băm
+  SHA-256 với muối `lien-he|<ngày>` nằm trong repo công khai → ai có bảng `contact_messages` thử hết
+  2^32 IPv4 là dò ngược được. Nay `HMAC(IP_HASH_SECRET, "<mục đích>|<ip>")`, 16 byte đầu; mục đích
+  (`lien-he`, `dang-nhap`) tách để mã hai tính năng không nối được. Khoá không đổi theo ngày nên
+  cửa sổ 10 phút trượt liên tục, không reset lúc nửa đêm (có test 23:55–00:01). Thiếu secret ở
+  production → lỗi `MissingSecretError` nêu tên secret và cách đặt (và runtime Cloudflare cũng báo
+  thiếu secret bắt buộc); khi `astro dev` → giá trị mặc định chỉ cho dev + cảnh báo. Giá trị mẫu
+  chép nguyên từ `.dev.vars.example` coi như chưa đặt. Đổi secret về sau chỉ làm giới hạn tần suất
+  "quên" các tin trong 10 phút gần nhất, không ảnh hưởng gì khác.
 
 ### Văn thơ
 

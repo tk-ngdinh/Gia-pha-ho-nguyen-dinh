@@ -5,7 +5,10 @@ import { and, count, eq, gt } from 'drizzle-orm';
 
 import { getDb } from '~/db/client';
 import { contactMessages } from '~/db/schema';
-import { CONTACT_RATE, type ContactStatus, hashIp, parseContactForm } from '~/lib/contact';
+import { CONTACT_RATE, type ContactStatus, parseContactForm } from '~/lib/contact';
+import { hashIp, windowStart } from '~/lib/ip-hash';
+import { MissingSecretError } from '~/lib/secret';
+import { getIpHashSecret } from '~/lib/secrets.server';
 
 const back = (status: ContactStatus) =>
   new Response(null, {
@@ -27,9 +30,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   try {
     const ip = request.headers.get('CF-Connecting-IP') ?? clientAddress ?? 'khong-ro';
-    const ipHash = await hashIp(ip);
+    const ipHash = await hashIp(ip, getIpHashSecret(), 'lien-he');
     const db = getDb();
-    const since = new Date(Date.now() - CONTACT_RATE.windowMs);
+    // Cửa sổ trượt 10 phút tính từ lúc này (không theo ngày)
+    const since = windowStart(new Date(), CONTACT_RATE.windowMs);
     const [recent] = await db
       .select({ n: count() })
       .from(contactMessages)
@@ -40,7 +44,12 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   } catch (error) {
     console.error(
       '[lien-he] Không lưu được tin nhắn:',
-      error instanceof Error ? error.name : error,
+      // Lỗi DB có thể chứa giá trị người dùng nhập → chỉ in tên lỗi; lỗi thiếu secret in đủ
+      error instanceof MissingSecretError
+        ? error.message
+        : error instanceof Error
+          ? error.name
+          : error,
     );
     return back('loi');
   }
