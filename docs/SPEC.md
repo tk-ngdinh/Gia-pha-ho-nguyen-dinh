@@ -116,7 +116,7 @@ Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên
 
 ## 5. Trang công khai
 
-Menu chính (5 mục, sau góp ý mục 4): **Trang chủ · Phả đồ · Thư viện ảnh · Lịch giỗ & Sự kiện · Tin tức** — Phả ký, Văn thơ, Công đức là tab trong Tin tức. Trên mobile dùng menu dạng ngăn kéo với nút lớn. Footer: thông tin liên hệ Ban tộc biểu, liên kết nhanh.
+Menu chính (5 mục, sau góp ý mục 4): **Trang chủ · Phả đồ · Tin tức · Lịch giỗ & Sự kiện · Thư viện ảnh** (thứ tự chủ dự án chốt) — Phả ký, Văn thơ, Công đức là tab trong Tin tức. Trên mobile dùng menu dạng ngăn kéo với nút lớn. Footer: thông tin liên hệ Ban tộc biểu, liên kết nhanh.
 
 ### 5.1 Trang chủ `/`
 1. Hero: tên dòng họ, câu khẩu hiệu, giới thiệu ngắn, ảnh banner, hai nút **Xem Phả đồ** và **Lịch giỗ & Sự kiện**.

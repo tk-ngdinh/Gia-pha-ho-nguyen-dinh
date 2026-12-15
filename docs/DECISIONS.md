@@ -8,6 +8,11 @@ Chủ dự án đã chốt: file Excel công đức đủ 6 cột (`STT, Họ v�
 Hiện vật, Ghi chú`); tab Công đức hiện **các đợt Excel + bài viết** chuyên mục Công đức; **bỏ** mục
 "Văn thơ sáng tác" ở hồ sơ thành viên.
 
+### Thứ tự menu (chủ dự án chốt sau khi xem bản mục 4)
+
+- **Trang chủ · Phả đồ · Tin tức · Lịch giỗ & Sự kiện · Thư viện ảnh** — một danh sách `MAIN_NAV`
+  dùng chung cho header (máy tính, ngăn kéo điện thoại) và footer.
+
 ### Văn thơ thành bài viết (mục 4)
 
 - Migration mới `0002_cong_duc` (bảng công đức) và `0003_van_tho_thanh_bai_viet` (không sửa

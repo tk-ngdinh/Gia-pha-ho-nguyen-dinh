@@ -103,9 +103,9 @@ test('đầu trang: tiêu đề "DÒNG HỌ NGUYỄN ĐÌNH", không logo tròn,
   await expect(dialog.getByRole('navigation').getByRole('link')).toHaveText([
     'Trang chủ',
     'Phả đồ',
-    'Thư viện ảnh',
-    'Lịch giỗ & Sự kiện',
     'Tin tức',
+    'Lịch giỗ & Sự kiện',
+    'Thư viện ảnh',
   ]);
   await expect(dialog.getByText('Cỡ chữ')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Đóng' }).click();
