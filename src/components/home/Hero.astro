@@ -1,10 +1,12 @@
 ---
-// Phần đầu trang chủ theo bản mẫu Figma: nền sơn mài + ảnh banner + lớp phủ quầng, viền vàng
-// mảnh bên trong; câu đối chữ Hán dọc hai bên (≥ lg), phiên âm trong hai ô ở giữa.
+// Phần đầu trang chủ theo bản mẫu Figma: nền sơn mài + ảnh banner, viền vàng mảnh bên trong.
+// Màn hình rộng (≥ lg): lớp phủ quầng, câu đối chữ Hán dọc hai bên, phiên âm trong hai ô ở giữa.
+// Điện thoại / máy tính bảng: nửa trên banner gần như trong (thấy mái, nóc), chữ dồn xuống dưới
+// trên lớp tối riêng; câu đối + giới thiệu chuyển xuống thẻ sáng ngay dưới banner để màn hình
+// 390×844 thấy mép khối kế tiếp.
 import Couplet from '~/components/Couplet.astro';
-import { HAN } from '~/lib/han-decor';
 import { mediaUrl } from '~/lib/media';
-import { clanTitle, type SiteSettings } from '~/lib/site-settings';
+import { clanTitle, mottoParts, type SiteSettings } from '~/lib/site-settings';
 
 interface Props {
   settings: SiteSettings;
@@ -19,15 +21,18 @@ const bannerSrcset =
 const first = { han: settings.coupletFirstHan, viet: settings.coupletFirstViet };
 const second = { han: settings.coupletSecondHan, viet: settings.coupletSecondViet };
 const hasCouplet = Boolean(first.han || first.viet || second.han || second.viet);
+const motto = mottoParts(settings.motto);
 ---
 
 <!--
-  Tương phản: lớp phủ quầng sơn mài #1b1310, độ mờ đục 0.70 ở tâm → 0.82 → 0.94 ở mép. Ngay cả
-  trên vùng ảnh trắng tuyệt đối: chữ ngà ≥ 6.4:1, dòng phụ vàng nhạt ≥ 5.2:1. Chữ vàng sáng chỉ
-  đặt trong ô nền sơn mài 60–70% (≥ 8:1). Tính toán: docs/DECISIONS.md (theme Figma).
+  Tương phản (đo trên vùng ảnh trắng tuyệt đối, xem docs/DECISIONS.md):
+  - ≥ lg: quầng sơn mài #1b1310 0.70 ở tâm → 0.82 → 0.94 ở mép: chữ ngà ≥ 6.4:1, vàng nhạt ≥ 5.2:1.
+  - < lg: phủ đều 0.12 (nửa trên gần như trong) + lớp riêng của vùng chữ từ 0 lên 0.72 trong 3rem
+    đệm trên (chữ bắt đầu ở đó) rồi 0.86 ở đáy → độ đục tổng ≥ 0.754: chữ ngà ≥ 7.8:1, khẩu hiệu
+    vàng nhạt ≥ 6.3:1. Chữ vàng sáng chỉ đặt trong ô nền sơn mài.
 -->
 <section
-  class="hero relative isolate overflow-hidden rounded-[2px] border border-gold/55 bg-lacquer text-center text-card"
+  class="hero relative isolate flex flex-col overflow-hidden rounded-[2px] border border-gold/55 bg-lacquer text-center text-card"
   aria-labelledby="hero-title"
 >
   {bannerSrc && (
@@ -40,16 +45,24 @@ const hasCouplet = Boolean(first.han || first.viet || second.han || second.viet)
       height="1500"
       fetchpriority="high"
       decoding="async"
-      class="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_45%]"
+      class="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_20%] lg:object-[50%_45%]"
     />
   )}
-  <div class="hero-vignette absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="hero-vignette absolute inset-0 -z-10 hidden lg:block" aria-hidden="true"></div>
+  <div class="absolute inset-0 -z-10 bg-lacquer/12 lg:hidden" aria-hidden="true"></div>
   <div
-    class="pointer-events-none absolute inset-2.5 border border-gold-light/35 sm:inset-3.5"
+    class="pointer-events-none absolute inset-2.5 z-10 border border-gold-light/35 sm:inset-3.5"
     aria-hidden="true"
   ></div>
 
-  <div class="relative flex items-center justify-between gap-6 px-5 py-12 sm:px-10 sm:py-14 lg:px-12 lg:py-16">
+  {bannerSrc && <div class="h-40 shrink-0 min-[400px]:h-48 sm:h-64 lg:hidden" aria-hidden="true" />}
+
+  <div
+    class:list={[
+      'relative flex items-center justify-between gap-6 px-5 pt-12 pb-9 sm:px-10 sm:pb-12 lg:px-12 lg:py-16',
+      { 'hero-text-shade': bannerSrc },
+    ]}
+  >
     {second.han && (
       <aside class="hero-side hidden lg:flex" aria-hidden="true">
         <span lang="zh-Hant" class="hero-vert">
@@ -59,21 +72,31 @@ const hasCouplet = Boolean(first.han || first.viet || second.han || second.viet)
     )}
 
     <div class="mx-auto flex max-w-[41rem] flex-1 flex-col items-center">
-      <span
-        class="han border border-gold-light/45 bg-lacquer/70 px-4 py-1.5 text-sm tracking-[0.35em] text-gold-light"
-        lang="zh-Hant"
-        aria-hidden="true"
-      >
-        {HAN.heroLabel}
-      </span>
+      {settings.bannerHanText && (
+        <span
+          class="han mb-4 border border-gold-light/45 bg-lacquer/70 px-4 py-1.5 text-sm tracking-[0.35em] text-gold-light"
+          lang="zh-Hant"
+          aria-hidden="true"
+          data-testid="banner-han"
+        >
+          {settings.bannerHanText}
+        </span>
+      )}
       <h1
         id="hero-title"
-        class="mt-4 text-[1.875rem] leading-tight font-bold tracking-[0.04em] text-card uppercase sm:text-[2.625rem]"
+        class="text-[1.875rem] leading-tight font-bold tracking-[0.04em] text-balance text-card uppercase sm:text-[2.625rem]"
       >
         {clanTitle(settings.clanName)}
       </h1>
-      {settings.motto && (
-        <p class="mt-2.5 font-serif text-lg text-gold-pale italic sm:text-xl">{settings.motto}</p>
+      {motto.length > 0 && (
+        <p class="mt-2.5 font-serif text-lg text-balance text-gold-pale italic sm:text-xl">
+          {motto.map((part, i) => (
+            <>
+              {i > 0 && ' '}
+              <span class="inline-block">{part}</span>
+            </>
+          ))}
+        </p>
       )}
       <div class="my-5 flex w-full max-w-[26rem] items-center gap-3.5" aria-hidden="true">
         <span class="h-px flex-1 bg-gold/70"></span>
@@ -82,41 +105,35 @@ const hasCouplet = Boolean(first.han || first.viet || second.han || second.viet)
       </div>
 
       {hasCouplet && (
-        <>
-          <!-- Điện thoại, máy tính bảng: câu đối ngang như trước (chữ Hán + phiên âm) -->
-          <Couplet class="mb-6 lg:hidden" first={first} second={second} />
-          <!-- Màn hình rộng: chữ Hán dọc ở hai bên, phiên âm trong hai ô -->
-          <figure class="mb-6 hidden w-full grid-cols-2 gap-5 lg:grid" aria-label="Câu đối">
-            {[
-              { ...first, label: 'Vế trên' },
-              { ...second, label: 'Vế dưới' },
-            ].map((l) => (
-              <p class="border border-gold-light/25 bg-lacquer/55 px-4 py-2.5 font-serif text-base text-card italic">
-                <span class="sr-only">{l.label}: </span>
-                {l.han && (
-                  <span class="sr-only" lang="zh-Hant">
-                    {l.han}
-                  </span>
-                )}
-                {l.viet}
-              </p>
-            ))}
-          </figure>
-        </>
+        <figure class="mb-6 hidden w-full grid-cols-2 gap-5 lg:grid" aria-label="Câu đối">
+          {[
+            { ...first, label: 'Vế trên' },
+            { ...second, label: 'Vế dưới' },
+          ].map((l) => (
+            <p class="border border-gold-light/25 bg-lacquer/55 px-4 py-2.5 font-serif text-base text-card italic">
+              <span class="sr-only">{l.label}: </span>
+              {l.han && (
+                <span class="sr-only" lang="zh-Hant">
+                  {l.han}
+                </span>
+              )}
+              {l.viet}
+            </p>
+          ))}
+        </figure>
       )}
 
       {settings.intro && (
-        <p class="mb-7 max-w-[35rem] text-[1.0625rem] leading-relaxed text-card">
+        <p class="mb-7 hidden max-w-[35rem] text-[1.0625rem] leading-relaxed text-card lg:block">
           {settings.intro}
         </p>
       )}
-      <div class="flex w-full flex-col justify-center gap-3.5 sm:w-auto sm:flex-row">
+      <div class="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row sm:gap-3.5">
         <a href="/pha-do" class="btn-primary border-gold-light/70">
           Xem Phả đồ
         </a>
         <a href="/su-kien" class="btn-gold">
-          {' '}
-          Lịch giỗ &amp; Sự kiện{' '}
+          Lịch giỗ &amp; Sự kiện
         </a>
       </div>
     </div>
@@ -131,6 +148,20 @@ const hasCouplet = Boolean(first.han || first.viet || second.han || second.viet)
   </div>
 </section>
 
+<!-- Điện thoại, máy tính bảng: câu đối + giới thiệu ngay dưới banner (khối kế tiếp) -->
+{(hasCouplet || settings.intro) && (
+  <section
+    class="card mt-6 flex flex-col items-center gap-5 px-5 py-6 text-center lg:hidden"
+    aria-label="Câu đối và giới thiệu"
+    data-testid="hero-below"
+  >
+    {hasCouplet && <Couplet first={first} second={second} tone="light" />}
+    {settings.intro && (
+      <p class="max-w-[35rem] text-[1.0625rem] leading-relaxed text-wood">{settings.intro}</p>
+    )}
+  </section>
+)}
+
 <style>
   .hero-vignette {
     background: radial-gradient(
@@ -139,6 +170,17 @@ const hasCouplet = Boolean(first.han || first.viet || second.han || second.viet)
       rgb(27 19 16 / 0.82) 65%,
       rgb(27 19 16 / 0.94) 100%
     );
+  }
+  /* < lg: vùng chữ tối dần từ mép trên; chữ bắt đầu sau 3rem đệm (pt-12), nơi độ đục đã 0.72 */
+  @media (width < 64rem) {
+    .hero-text-shade {
+      background: linear-gradient(
+        to bottom,
+        rgb(27 19 16 / 0) 0,
+        rgb(27 19 16 / 0.72) 3rem,
+        rgb(27 19 16 / 0.86) 100%
+      );
+    }
   }
   .hero-side {
     flex: none;

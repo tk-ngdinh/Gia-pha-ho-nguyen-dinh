@@ -11,6 +11,9 @@ export const SEED_SITE_SETTINGS: Omit<
 > = {
   clanName: 'Nguyễn Đình',
   motto: DEFAULT_SITE_SETTINGS.motto,
+  // Chữ Hán tên dòng họ / banner: để trống (chỉ dòng họ xác nhận mới điền) → giao diện ẩn
+  clanHanName: '',
+  bannerHanText: '',
   coupletFirstHan: DEFAULT_SITE_SETTINGS.coupletFirstHan,
   coupletFirstViet: DEFAULT_SITE_SETTINGS.coupletFirstViet,
   coupletSecondHan: DEFAULT_SITE_SETTINGS.coupletSecondHan,

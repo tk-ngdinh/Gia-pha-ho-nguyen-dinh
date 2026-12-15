@@ -4,6 +4,10 @@
 export const SITE_SETTING_KEYS = {
   clanName: 'clan_name',
   motto: 'motto',
+  /** Tên dòng họ bằng chữ Hán (đầu trang, chân trang) do dòng họ xác nhận; trống = ẩn */
+  clanHanName: 'clan_han_name',
+  /** Dòng chữ Hán trong khung trên banner trang chủ; trống = ẩn khung */
+  bannerHanText: 'banner_han_text',
   coupletFirstHan: 'couplet_first_han',
   coupletFirstViet: 'couplet_first_viet',
   coupletSecondHan: 'couplet_second_han',
@@ -43,6 +47,8 @@ export function clanTitle(clanName: string): string {
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   clanName: 'Nguyễn Đình',
   motto: 'Nhân sinh do tổ – Uống nước nhớ nguồn',
+  clanHanName: '',
+  bannerHanText: '',
   coupletFirstHan: '木出千枝由有本',
   coupletFirstViet: 'Mộc xuất thiên chi do hữu bản',
   coupletSecondHan: '水流萬派溯從源',
@@ -63,6 +69,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 export const SITE_SETTING_LABELS: Record<SiteSettingField, string> = {
   clanName: 'Họ của dòng họ (vd. Nguyễn Đình — đầu trang hiện "DÒNG HỌ NGUYỄN ĐÌNH")',
   motto: 'Câu khẩu hiệu',
+  clanHanName: 'Tên dòng họ bằng chữ Hán (đầu và chân trang; để trống thì ẩn)',
+  bannerHanText: 'Dòng chữ Hán trên banner trang chủ (để trống thì ẩn)',
   coupletFirstHan: 'Câu đối – vế trên (chữ Hán)',
   coupletFirstViet: 'Câu đối – vế trên (phiên âm)',
   coupletSecondHan: 'Câu đối – vế dưới (chữ Hán)',
@@ -102,6 +110,17 @@ export function toSiteSettingRows(
   return (Object.entries(settings) as [SiteSettingField, string | undefined][])
     .filter((entry): entry is [SiteSettingField, string] => entry[1] !== undefined)
     .map(([field, value]) => ({ key: SITE_SETTING_KEYS[field], value }));
+}
+
+/**
+ * Tách khẩu hiệu thành các vế theo dấu gạch (– — -) có khoảng trắng hai bên, giữ dấu ở cuối vế
+ * trước: "A – B" → ["A –", "B"]. Mỗi vế hiển thị như một khối để chỉ ngắt dòng sau dấu gạch.
+ */
+export function mottoParts(motto: string): string[] {
+  return motto
+    .split(/(?<=\s[–—-])\s+/u)
+    .map((p) => p.trim())
+    .filter(Boolean);
 }
 
 /** Chỉ giữ chữ số, dùng cho link `tel:` và `https://zalo.me/<số>`. */

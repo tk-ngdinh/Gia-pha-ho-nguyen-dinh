@@ -2,6 +2,27 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Trang chủ trên điện thoại — banner, header, chữ Hán (16/12/2026)
+
+- **Chữ Hán riêng của dòng họ** (阮廷氏族譜, 阮廷宗祠…) bỏ khỏi code: chữ "Đình" chưa được dòng họ
+  xác nhận là 廷 hay 庭. Thêm hai khoá site_settings, để trống thì ẩn: `clan_han_name` (cạnh tên ở
+  đầu trang, chân trang) và `banner_han_text` (khung chữ trên banner). Bỏ luôn 小支三 ở chân trang.
+  Ô thay ảnh bìa dùng 家譜 ("gia phả", chung). Giữ ấn triện 家阮譜氏 (阮 = Nguyễn), nhãn chữ Hán
+  của menu/mục (首頁, 世系…) và 慎終追遠 · 祖德流芳 vì không riêng dòng họ nào. Chữ do admin nhập
+  hiển thị bằng phông Hán đầy đủ/hệ thống (không có trong phông subset trang trí).
+- **Banner dưới `lg`**: phủ đều sơn mài 0,12 (nửa trên gần như trong, ảnh căn `50% 20%` để thấy
+  mái, nóc); khung chữ phía dưới có lớp riêng 0 → 0,72 trong 3rem đệm trên (chữ bắt đầu từ đó)
+  → 0,86 ở đáy. Độ đục tổng tại chữ ≥ 0,754; trên ảnh trắng tuyệt đối: chữ ngà ≥ 7,8:1, khẩu hiệu
+  vàng nhạt ≥ 6,3:1. Màn hình rộng giữ lớp phủ quầng cũ (0,70/0,82/0,94).
+- Để màn hình 390×844 thấy mép khối kế tiếp, **câu đối và giới thiệu chuyển xuống một thẻ sáng
+  ngay dưới banner** trên điện thoại/máy tính bảng (Couplet có `tone="light"`: chữ Hán đỏ son,
+  phiên âm nâu gỗ); trên `lg` vẫn nằm trong banner như cũ. Nội dung không đổi.
+- Tiêu đề và khẩu hiệu `text-wrap: balance`; khẩu hiệu tách vế sau dấu gạch có khoảng trắng hai
+  bên (`mottoParts`), mỗi vế là một khối inline nên chỉ ngắt dòng sau "–".
+- **Header dưới `lg`** một hàng: tên dòng họ cỡ `clamp(13px, 4.1vw, 20px)`, không xuống dòng (tên
+  dài hơn 22 ký tự thì cho cân dòng); nút menu có `aria-label="Mở menu"`, dưới 400px chỉ còn ☰
+  (48×48px). e2e đo ở 390×844 và 360×780.
+
 ## Ảnh chia sẻ (og:image) và biểu tượng trang (16/12/2026)
 
 - **Trang chủ** dùng ảnh nhà thờ họ: khi admin tải banner (Cài đặt chung), `ImageUpload` vẽ thêm

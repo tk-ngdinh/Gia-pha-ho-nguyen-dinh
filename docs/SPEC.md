@@ -106,7 +106,7 @@ Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên
 **contact_messages** — tin nhắn liên hệ (lưu DB, admin đọc trong trang quản trị)
 - `id`, `name`, `contact`, `message`, `is_read`
 
-**site_settings** — key/value: tên dòng họ, câu khẩu hiệu, câu đối (hai vế, mỗi vế có chữ Hán và phiên âm), giới thiệu ngắn, địa chỉ nhà thờ họ, toạ độ bản đồ, số điện thoại/Zalo Ban tộc biểu, ảnh banner (R2 key).
+**site_settings** — key/value: tên dòng họ, câu khẩu hiệu, câu đối (hai vế, mỗi vế có chữ Hán và phiên âm), giới thiệu ngắn, địa chỉ nhà thờ họ, toạ độ bản đồ, số điện thoại/Zalo Ban tộc biểu, ảnh banner (R2 key), tên dòng họ bằng chữ Hán và dòng chữ Hán trên banner (để trống thì ẩn — giao diện không tự đặt chữ Hán riêng của dòng họ).
 - Mặc định: khẩu hiệu "Nhân sinh do tổ – Uống nước nhớ nguồn"; câu đối "Mộc xuất thiên chi do hữu bản (木出千枝由有本) / Thủy lưu vạn phái tố tòng nguyên (水流萬派溯從源)".
 - Ảnh banner: ở local, `pnpm db:import-private` nạp `data/private/bia_nha_tho_ho.webp` vào R2 local; ở production admin tải lên R2 (M6). Ảnh có thể chụp ngược sáng → hero phủ gradient tối từ dưới lên để chữ trắng đạt tương phản AA.
 

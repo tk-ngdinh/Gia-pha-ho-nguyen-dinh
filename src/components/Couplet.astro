@@ -7,8 +7,10 @@ interface Props {
   first: { han: string; viet: string };
   second: { han: string; viet: string };
   class?: string;
+  /** dark: trên nền sơn mài (hero); light: trên thẻ giấy (điện thoại, dưới banner) */
+  tone?: 'dark' | 'light';
 }
-const { first, second, class: className = '' } = Astro.props;
+const { first, second, class: className = '', tone = 'dark' } = Astro.props;
 // Câu đối đọc từ phải sang trái: vế trên bên phải, vế dưới bên trái (trên màn hình rộng).
 const lines = [
   { ...first, label: 'Vế trên' },
@@ -25,13 +27,23 @@ const lines = [
           {l.han && (
             <span
               lang="zh-Hant"
-              class="font-han text-2xl tracking-[0.2em] text-gold-light sm:text-3xl"
+              class:list={[
+                'font-han text-2xl tracking-[0.2em] sm:text-3xl',
+                tone === 'dark' ? 'text-gold-light' : 'text-son',
+              ]}
             >
               {l.han}
             </span>
           )}
           {l.viet && (
-            <span class="font-serif text-base text-white italic sm:text-lg">{l.viet}</span>
+            <span
+              class:list={[
+                'font-serif text-base italic sm:text-lg',
+                tone === 'dark' ? 'text-white' : 'text-wood',
+              ]}
+            >
+              {l.viet}
+            </span>
           )}
         </p>
       ))}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clanTitle,
   DEFAULT_SITE_SETTINGS,
+  mottoParts,
   parseSiteSettings,
   phoneDigits,
   toSiteSettingRows,
@@ -49,5 +50,20 @@ describe('site settings', () => {
   it('phoneDigits', () => {
     expect(phoneDigits('0900 000 000')).toBe('0900000000');
     expect(phoneDigits('+84 (90) 000-000')).toBe('+8490000000');
+  });
+});
+
+describe('mottoParts', () => {
+  it('tách sau dấu gạch có khoảng trắng hai bên, giữ dấu ở cuối vế trước', () => {
+    expect(mottoParts('Nhân sinh do tổ – Uống nước nhớ nguồn')).toEqual([
+      'Nhân sinh do tổ –',
+      'Uống nước nhớ nguồn',
+    ]);
+    expect(mottoParts('A — B - C')).toEqual(['A —', 'B -', 'C']);
+  });
+  it('không tách dấu gạch trong từ, khẩu hiệu một vế giữ nguyên, rỗng → []', () => {
+    expect(mottoParts('Tiên-tổ nhớ ơn')).toEqual(['Tiên-tổ nhớ ơn']);
+    expect(mottoParts('Uống nước nhớ nguồn')).toEqual(['Uống nước nhớ nguồn']);
+    expect(mottoParts('  ')).toEqual([]);
   });
 });

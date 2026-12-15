@@ -7,13 +7,12 @@
 /** Ấn triện 阮氏家譜, đọc theo cột từ phải sang trái; xếp lưới 2×2 theo hàng: 家 阮 / 譜 氏 */
 export const SEAL_GRID = ['家', '阮', '譜', '氏'] as const;
 
+// Chữ Hán riêng của dòng họ (tên họ, tên nhà thờ) KHÔNG đặt cứng ở đây: lấy từ site_settings
+// (clan_han_name, banner_han_text), để trống thì ẩn — chữ "Đình" có thể là 廷 hoặc 庭.
 export const HAN = {
-  clan: '阮廷氏族譜',
-  branch: '小支三',
-  heroLabel: '阮廷宗祠 · 世系典藏',
   footerMotto: '慎終追遠 · 祖德流芳',
-  /** Ô thay ảnh của bài không có ảnh */
-  noCover: '阮廷',
+  /** Ô thay ảnh của bài không có ảnh: "gia phả", không riêng dòng họ nào */
+  noCover: '家譜',
   /** Câu đối mặc định (DEFAULT_SITE_SETTINGS) — có trong subset để chân trang không phải nạp phông đầy đủ */
   coupletFirst: '木出千枝由有本',
   coupletSecond: '水流萬派溯從源',

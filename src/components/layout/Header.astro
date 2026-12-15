@@ -1,7 +1,7 @@
 ---
 import HanSeal from '~/components/decor/HanSeal.astro';
 import PatternBand from '~/components/decor/PatternBand.astro';
-import { HAN, NAV_HAN } from '~/lib/han-decor';
+import { NAV_HAN } from '~/lib/han-decor';
 import { clanTitle, type SiteSettings } from '~/lib/site-settings';
 import { isActive, MAIN_NAV } from '~/lib/nav';
 
@@ -10,28 +10,40 @@ interface Props {
 }
 const { settings } = Astro.props;
 const pathname = Astro.url.pathname;
+const clan = clanTitle(settings.clanName);
+// Tên thường (≤ 22 ký tự) luôn một dòng trên điện thoại, cỡ chữ co theo bề ngang màn hình;
+// tên dài bất thường mới cho xuống dòng (cân dòng) thay vì tràn.
 ---
 
 <header class="border-b border-gold/40 bg-paper/95">
   <PatternBand />
-  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 sm:px-6">
-    <a href="/" class="flex min-h-12 items-center gap-3.5 no-underline" data-testid="site-brand">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-x-3 px-4 py-3 sm:gap-x-4 sm:px-6 sm:py-3.5">
+    <a
+      href="/"
+      class="flex min-h-12 min-w-0 flex-1 items-center gap-3 no-underline sm:gap-3.5 lg:flex-none"
+      data-testid="site-brand"
+    >
       <HanSeal />
-      <span class="flex flex-col gap-0.5">
+      <span class="flex min-w-0 flex-col gap-0.5">
         <span class="flex flex-wrap items-baseline gap-x-3">
           <span
-            class="font-serif text-lg leading-tight font-bold tracking-[0.06em] text-balance text-son uppercase min-[400px]:text-xl sm:text-[1.375rem]"
+            class:list={[
+              'brand-name font-serif leading-tight font-bold tracking-[0.04em] text-son uppercase sm:text-[1.375rem] sm:tracking-[0.06em]',
+              clan.length <= 22 ? 'whitespace-nowrap' : 'text-balance',
+            ]}
             data-testid="clan-name"
           >
-            {clanTitle(settings.clanName)}
+            {clan}
           </span>
-          <span
-            class="han hidden text-sm tracking-[0.2em] text-gold-text min-[480px]:inline"
-            lang="zh-Hant"
-            aria-hidden="true"
-          >
-            {HAN.clan}
-          </span>
+          {settings.clanHanName && (
+            <span
+              class="han hidden text-sm tracking-[0.2em] text-gold-text sm:inline"
+              lang="zh-Hant"
+              aria-hidden="true"
+            >
+              {settings.clanHanName}
+            </span>
+          )}
         </span>
         {settings.motto && (
           <span class="hidden text-sm leading-snug text-wood sm:block" data-testid="motto">
@@ -66,10 +78,12 @@ const pathname = Astro.url.pathname;
       </ul>
     </nav>
 
-    <div class="ml-auto flex items-center gap-2 lg:hidden">
+    <div class="flex shrink-0 items-center lg:hidden">
+      <!-- Dưới 400px chỉ còn biểu tượng ☰ (48×48); tên truy cập luôn là "Mở menu" -->
       <button
         type="button"
-        class="btn-outline px-3"
+        class="btn-outline min-h-12 min-w-12 gap-2 px-0 min-[400px]:px-3"
+        aria-label="Mở menu"
         aria-haspopup="dialog"
         aria-controls="mobile-menu"
         data-menu-open
@@ -82,7 +96,7 @@ const pathname = Astro.url.pathname;
             stroke-linecap="round"
           ></path>
         </svg>
-        <span>Menu</span>
+        <span class="hidden min-[400px]:inline">Menu</span>
       </button>
     </div>
   </div>
@@ -124,6 +138,18 @@ const pathname = Astro.url.pathname;
     </nav>
   </dialog>
 </header>
+
+<style>
+  /* Cỡ tên dòng họ trên điện thoại co theo bề ngang để vừa một dòng cạnh nút menu */
+  .brand-name {
+    font-size: clamp(0.8125rem, 4.1vw, 1.25rem);
+  }
+  @media (width >= 40rem) {
+    .brand-name {
+      font-size: 1.375rem;
+    }
+  }
+</style>
 
 <script>
   const dialog = document.querySelector<HTMLDialogElement>('#mobile-menu');

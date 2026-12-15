@@ -139,7 +139,7 @@ test('đầu trang: tiêu đề "DÒNG HỌ NGUYỄN ĐÌNH", không logo tròn,
     await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize)),
   ).toBe(17);
   // Menu điện thoại vẫn mở/đóng bình thường, không còn khối cỡ chữ; đúng 5 mục (góp ý mục 4)
-  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Mở menu', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('navigation').getByRole('link')).toHaveText([
     'Trang chủ',
@@ -151,6 +151,38 @@ test('đầu trang: tiêu đề "DÒNG HỌ NGUYỄN ĐÌNH", không logo tròn,
   await expect(dialog.getByText('Cỡ chữ')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Đóng' }).click();
   await expect(dialog).toBeHidden();
+});
+
+test('trang chủ trên điện thoại: header một hàng, nút ☰ 48px, thấy mép khối dưới banner, không chữ Hán tự đặt', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [390, 844],
+    [360, 780],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const name = page.getByTestId('clan-name');
+    const button = page.getByRole('banner').getByRole('button', { name: 'Mở menu', exact: true });
+    const [nameBox, buttonBox] = [(await name.boundingBox())!, (await button.boundingBox())!];
+    // Cùng một hàng; tên một dòng (không tràn sang nút)
+    expect(
+      Math.abs(nameBox.y + nameBox.height / 2 - (buttonBox.y + buttonBox.height / 2)),
+    ).toBeLessThan(12);
+    expect(nameBox.height, `${width}`).toBeLessThan(32);
+    expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(buttonBox.x);
+    // Dưới 400px chỉ còn biểu tượng; vùng chạm ≥ 48px
+    expect(buttonBox.width).toBeGreaterThanOrEqual(48);
+    expect(buttonBox.height).toBeGreaterThanOrEqual(48);
+    await expect(button.getByText('Menu', { exact: true })).toBeHidden();
+    // Mép trên khối nội dung kế tiếp nằm trong màn hình đầu
+    const next = page.locator('section.hero + *');
+    const nextTop = (await next.boundingBox())!.y;
+    expect(nextTop, `${width}×${height}`).toBeLessThan(height - 24);
+  }
+  // Chữ Hán riêng của dòng họ chỉ hiện khi có trong cài đặt (dữ liệu mẫu để trống)
+  await expect(page.getByTestId('banner-han')).toHaveCount(0);
+  await expect(page.locator('[lang="zh-Hant"]', { hasText: '廷' })).toHaveCount(0);
 });
 
 test('sitemap + robots: không có trang quản trị; hồ sơ người còn sống / chưa rõ không vào sitemap, có noindex; người đã mất thì có', async ({
