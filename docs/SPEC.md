@@ -10,11 +10,11 @@ Bạn là kỹ sư full-stack, xây website gia phả cho một dòng họ Việ
 
 Thư mục dự án: `D:\GiaPhaGiongHo`. Repo: https://github.com/tk-ngdinh/Gia-pha-ho-nguyen-dinh (công khai, nhánh `main`) → **không bao giờ commit dữ liệu cá nhân thật, file `.dev.vars`, file DB local hay ảnh của dòng họ vào repo**; dữ liệu thật chỉ nằm trong D1/R2.
 
-Môi trường máy chủ dự án (đã kiểm tra 15/12/2026): Windows x64, **Node.js 26.15.0**, npm 11.21.3, **pnpm 12.28.0** (cài global qua npm; Node 26 không còn kèm corepack nên đừng dùng `corepack`), Git 2.55.0, VS Code 1.150. Chưa cài `wrangler` global → thêm `wrangler` làm devDependency và gọi qua `pnpm exec wrangler`. Ghi `"engines": { "node": ">=22" }` và `"packageManager"` tương ứng trong `package.json`. Nếu một thư viện chưa hỗ trợ Node 26, báo lại thay vì tự hạ phiên bản Node.
+Môi trường máy chủ dự án (đã kiểm tra 15/12/2026): Windows x64, **Node.js 26.15.0**, npm 11.21.3, **pnpm 12.28.0** (cài global qua npm; Node 26 không còn kèm corepack nên đừng dùng `corepack`), Git 2.55.0, VS Code 1.150. Không cài CLI Cloudflare global → thêm `cf` làm devDependency, gọi qua script `pnpm db:*` hoặc `pnpm exec cf`. Ghi `"engines": { "node": ">=22.23.4" }` (mức tối thiểu astro yêu cầu) và `"packageManager"` tương ứng trong `package.json`. Nếu một thư viện chưa hỗ trợ Node 26, báo lại thay vì tự hạ phiên bản Node.
 
 Quy tắc làm việc:
 - Làm **lần lượt từng milestone** (mục 8). Hết mỗi milestone: chạy `typecheck`, `lint`, `test`, `build`, sửa lỗi, commit với message rõ ràng, rồi tóm tắt cho chủ dự án những gì đã làm và cách kiểm tra.
-- **Không deploy** lên Cloudflare và **không tạo tài nguyên thật** (D1, R2) trên tài khoản Cloudflare khi chưa được chủ dự án đồng ý. Phát triển hoàn toàn bằng môi trường local (`wrangler` local mode).
+- **Không deploy** lên Cloudflare và **không tạo tài nguyên thật** (D1, R2) trên tài khoản Cloudflare khi chưa được chủ dự án đồng ý. Phát triển hoàn toàn bằng môi trường local (workerd/Miniflare qua `astro dev`, lệnh `cf … --local`).
 - **Không commit bí mật**: dùng `.dev.vars` (đã thêm vào `.gitignore`) và có `.dev.vars.example`.
 - Lệnh và script phải chạy được trên **Windows (PowerShell)**: không dùng `rm -rf`, `cp`, `export VAR=` trong `package.json`; dùng `rimraf`/`cross-env` hoặc script Node nếu cần.
 - Giao diện, nội dung, thông báo lỗi bằng **tiếng Việt có dấu**. Code, tên biến, tên bảng bằng tiếng Anh. Comment ngắn gọn, tiếng Việt hoặc tiếng Anh đều được.
@@ -37,7 +37,8 @@ Hiện **chưa có dữ liệu thật** → mọi trang phải đẹp cả khi t
 
 ## 2. Ràng buộc
 
-- **Chi phí 0đ**: chỉ dùng gói miễn phí của Cloudflare. Chưa có tên miền → chạy trên subdomain miễn phí `*.pages.dev` / `*.workers.dev`; thiết kế để sau gắn tên miền riêng chỉ cần cấu hình.
+- **Chi phí 0đ**: chỉ dùng gói miễn phí của Cloudflare. Deploy lên **Cloudflare Workers** (static assets + SSR), không dùng Pages. Chưa có tên miền → chạy trên subdomain miễn phí `*.workers.dev`; thiết kế để sau gắn tên miền riêng chỉ cần cấu hình.
+- Gói Workers miễn phí giới hạn ~10ms CPU/request và ~3 MB bundle (nén) → tránh tác vụ nặng CPU trong request, theo dõi kích thước bundle sau mỗi lần build (`pnpm bundle-size`).
 - Người xem chủ yếu mở bằng **điện thoại** qua link Zalo, nhiều người lớn tuổi → **mobile-first**, chữ to, nút lớn, độ tương phản cao.
 - Nội dung có thể chứa **chữ Hán – Nôm**.
 
@@ -46,20 +47,20 @@ Hiện **chưa có dữ liệu thật** → mọi trang phải đẹp cả khi t
 | Phần | Lựa chọn |
 |---|---|
 | Framework | **Astro** (bản ổn định mới nhất), `output: 'server'`, adapter `@astrojs/cloudflare` |
-| | Phiên bản ổn định trên npm ngày 15/12/2026 để tham chiếu: astro 7.5.x, @astrojs/cloudflare 15.x, @astrojs/react 7.1.x, tailwindcss 4.3.x (dùng `@tailwindcss/vite`, không dùng `@astrojs/tailwind`), wrangler 4.x, better-auth 1.7.x, drizzle-orm 0.45.x. Luôn đọc tài liệu của đúng phiên bản đã cài trước khi cấu hình. |
+| | Phiên bản ổn định trên npm ngày 15/12/2026 để tham chiếu: astro 7.5.x, @astrojs/cloudflare 15.x, @astrojs/react 7.1.x, tailwindcss 4.3.x (dùng `@tailwindcss/vite`, không dùng `@astrojs/tailwind`), cf 1.x (CLI Cloudflare), better-auth 1.7.x, drizzle-orm 0.45.x. Luôn đọc tài liệu của đúng phiên bản đã cài trước khi cấu hình. |
 | UI tương tác | **React** islands (phả đồ, trang quản trị, lightbox, form) |
 | CSS | **Tailwind CSS** |
 | Ngôn ngữ | **TypeScript** strict |
 | Database | **Cloudflare D1** (SQLite) qua **Drizzle ORM** + drizzle-kit migrations |
 | Lưu ảnh | **Cloudflare R2** (binding), phục vụ ảnh qua route của Worker có cache header dài |
-| Xác thực | **Better Auth** (email + mật khẩu) với Drizzle adapter trên D1. **Không có đăng ký công khai** — chỉ admin tạo tài khoản |
-| Vẽ phả đồ | Thử thư viện `family-chart` trước; nếu không đáp ứng mục 5.2 thì tự viết bằng `d3-hierarchy` + `d3-zoom`. Ghi lý do vào `docs/DECISIONS.md` |
+| Xác thực | **Better Auth** (email + mật khẩu) với Drizzle adapter trên D1. **Không có đăng ký công khai** — chỉ admin tạo tài khoản. Băm mật khẩu bằng **PBKDF2-SHA256 qua Web Crypto, 100.000 vòng** (mức tối đa Workers hỗ trợ), thay scrypt mặc định (vượt giới hạn CPU gói miễn phí). Chuỗi lưu dạng `pbkdf2-sha256$100000$<salt>$<hash>` (base64) để nâng cấp sau. Hàm `hashPassword`/`verifyPassword` đặt chung một module dùng được cả trong Worker và script Node `create-admin`; có unit test hash tạo trên Node verify được bằng code Worker |
+| Vẽ phả đồ | **Ưu tiên tự viết** bằng `d3-hierarchy` + `d3-zoom`. Chỉ thử `family-chart` tối đa nửa ngày ở M4; không đáp ứng nhiều vợ/chồng thì bỏ. Ghi lý do vào `docs/DECISIONS.md` |
 | Lightbox ảnh | PhotoSwipe |
 | Soạn bài viết | Markdown (textarea + xem trước), render bằng thư viện markdown có sanitize |
 | Test | Vitest (unit), Playwright (smoke test vài trang chính) |
 | Package manager | **pnpm** |
 
-Dùng `wrangler` (devDependency) cho D1/R2 local: `wrangler d1 migrations apply --local`, `astro dev` dùng platform proxy để có binding D1/R2 local.
+Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên bản `@astrojs/cloudflare` đã cài**. Với bản 15 (đã kiểm tra ở M1, chi tiết trong `docs/DECISIONS.md`): cấu hình Worker nằm trong **`cloudflare.config.ts`** (adapter không còn đọc `wrangler.jsonc`), `astro dev` chạy trong workerd qua `@cloudflare/vite-plugin`, binding lấy từ `cloudflare:workers`. Lệnh D1 local (migration) chạy bằng CLI **`cf`** (devDependency, thay cho `wrangler` vì Wrangler không đọc `cloudflare.config.ts` cho lệnh `d1`): `pnpm db:migrate` → `cf d1 migrations apply <id> --local`. `astro dev`, `cf --local` và script seed dùng chung trạng thái trong `.cloudflare/state`.
 
 ## 4. Mô hình dữ liệu (Drizzle schema)
 
@@ -69,16 +70,18 @@ Dùng `wrangler` (devDependency) cho D1/R2 local: `wrangler d1 migrations apply 
 - `id`, `full_name` (họ tên thường gọi), `taboo_name` (tên húy), `courtesy_name` (tên tự/hiệu), `gender` (`male`/`female`/`unknown`)
 - `generation` (int, đời thứ mấy, cụ thủy tổ = 1), `branch` (chi/phái, text, nullable)
 - `father_id`, `mother_id` (FK → persons, nullable)
+- `father_relation`, `mother_relation` (enum `biological` | `adopted` | `step`, mặc định `biological`) — quan hệ với cha/mẹ (con đẻ, con nuôi, con riêng của vợ/chồng)
 - `birth_date_solar`, `death_date_solar` (text ISO, cho phép chỉ có năm: lưu `YYYY`, `YYYY-MM` hoặc `YYYY-MM-DD`)
-- `birth_date_lunar`, `death_date_lunar` (text dạng `YYYY-MM-DD` âm lịch, kèm cờ `death_lunar_leap` nếu tháng nhuận)
+- `birth_date_lunar`, `death_date_lunar` (text dạng `YYYY-MM-DD` âm lịch, kèm cờ `birth_lunar_leap` / `death_lunar_leap` nếu tháng nhuận)
 - `memorial_lunar_month`, `memorial_lunar_day` (ngày giỗ âm lịch, int, nullable)
 - `is_living` (bool), `burial_place`, `biography` (markdown), `photo_key` (R2 key)
 - `birth_order` (int, thứ tự con trong nhà, để sắp xếp anh chị em)
 - `is_in_family_line` (bool: người trong họ hay dâu/rể từ họ khác)
 - `show_contact` (bool, mặc định `false`), `phone`, `address` — chỉ hiện công khai khi `show_contact = true`
+- **Quyền riêng tư người còn sống** (`is_living = true`): trang công khai chỉ hiện **năm sinh**; ngày sinh đầy đủ (dương và âm), điện thoại, địa chỉ chỉ hiện khi `show_contact = true`. Lọc ở server, không gửi dữ liệu ẩn xuống trình duyệt.
 
 **marriages** — hôn nhân (một người có thể có nhiều vợ/chồng)
-- `id`, `person_a_id`, `person_b_id`, `order` (vợ cả = 1, vợ thứ = 2…), `note`
+- `id`, `person_a_id`, `person_b_id`, `marriage_order` (vợ cả = 1, vợ thứ = 2…; không đặt tên `order` vì là từ khoá SQL), `note`
 - Con cái nối với cha mẹ qua `father_id`/`mother_id`, từ đó suy ra con thuộc vợ nào.
 
 **poems** — văn thơ
@@ -130,12 +133,12 @@ Ba chế độ xem, chuyển bằng tab:
 - URL giữ trạng thái (`?view=tree&focus=<id>`) để gửi link cho nhau.
 
 ### 5.3 Hồ sơ thành viên `/thanh-vien/[id]`
-Ảnh, họ tên, tên húy, tên tự, đời, chi/phái, ngày sinh/mất (dương + âm), ngày giỗ âm lịch và ngày dương tương ứng năm nay, nơi an táng, tiểu sử, cha mẹ, vợ/chồng, con cái (đều là link), các bài thơ do người này sáng tác. Thông tin liên lạc chỉ hiện khi `show_contact = true`.
+Ảnh, họ tên, tên húy, tên tự, đời, chi/phái, ngày sinh/mất (dương + âm; người còn sống chỉ hiện năm sinh trừ khi `show_contact = true`), ngày giỗ âm lịch và ngày dương tương ứng năm nay, nơi an táng, tiểu sử, cha mẹ, vợ/chồng, con cái (đều là link), các bài thơ do người này sáng tác. Thông tin liên lạc chỉ hiện khi `show_contact = true`.
 
 ### 5.4 Văn thơ `/van-tho`, `/van-tho/[slug]`
 - Danh sách nhóm theo đời của tác giả (từ cụ thủy tổ xuống), lọc theo thể loại.
 - Trang chi tiết: tiêu đề, tác giả (link hồ sơ) + "đời thứ N", hoàn cảnh sáng tác. Desktop hiển thị **Nguyên tác | Phiên âm | Dịch nghĩa** thành 3 cột; mobile dùng tab. Giữ nguyên xuống dòng của thơ.
-- Phông: chữ Việt dùng một serif đẹp có đủ dấu (ví dụ Noto Serif); chữ Hán – Nôm dùng phông dự phòng có hỗ trợ CJK Ext (ví dụ Noto Serif TC / Nom Na Tong — tự host, chỉ tải khi trang có nội dung Hán – Nôm).
+- Phông: chữ Việt dùng một serif đẹp có đủ dấu (ví dụ Noto Serif); chữ Hán – Nôm dùng phông dự phòng có hỗ trợ CJK Ext (ví dụ Noto Serif TC / Nom Na Tong) — **tự host, chia phần theo `unicode-range`** (ví dụ `@fontsource/noto-serif-tc`) để trình duyệt chỉ tải phần ký tự cần dùng, và chỉ nạp CSS phông khi trang có nội dung Hán – Nôm.
 
 ### 5.5 Thư viện ảnh `/thu-vien`, `/thu-vien/[slug]`
 - Album nhóm theo **năm** (mới nhất trước), lọc theo dịp lễ. Mỗi album: ảnh bìa, tên, ngày âm/dương, địa điểm, số ảnh.
@@ -152,7 +155,7 @@ Ba chế độ xem, chuyển bằng tab:
 - Bài Công đức thường có bảng danh sách đóng góp → markdown phải render bảng đẹp, cuộn ngang được trên mobile.
 
 ### 5.8 Khác
-- Trang 404 thân thiện; sitemap.xml; robots.txt; thẻ Open Graph (ảnh xem trước đẹp khi gửi link qua Zalo/Facebook).
+- Trang 404 thân thiện; sitemap.xml; robots.txt; thẻ Open Graph (ảnh xem trước đẹp khi gửi link qua Zalo/Facebook). Ảnh OG là **ảnh tĩnh theo loại trang** (trang chủ, phả đồ, văn thơ, album…; album/bài viết có thể dùng ảnh bìa sẵn có), **không tạo ảnh động** trên Worker.
 - Nút **tăng/giảm cỡ chữ** trên header (lưu vào localStorage, bọc try/catch).
 
 ## 6. Trang quản trị `/quan-tri`
@@ -183,13 +186,13 @@ Ba chế độ xem, chuyển bằng tab:
 
 ## 8. Milestones
 
-1. **Khung dự án**: Astro + React + Tailwind + TS, cấu hình Cloudflare adapter, `wrangler.jsonc` với binding D1 (`DB`) và R2 (`MEDIA`) dùng local, Drizzle schema + migration, ESLint/Prettier, Vitest, layout chung (header/menu mobile/footer), theme màu. Script `pnpm dev`, `pnpm db:migrate`, `pnpm db:seed`.
+1. **Khung dự án**: Astro + React + Tailwind + TS, cấu hình Cloudflare adapter, `cloudflare.config.ts` với binding D1 (`DB`) và R2 (`MEDIA`) dùng local, Drizzle schema + migration, ESLint/Prettier, Vitest, layout chung (header/menu mobile/footer), theme màu, module băm mật khẩu PBKDF2 + test, script báo kích thước bundle. Script `pnpm dev`, `pnpm db:migrate`, `pnpm db:seed`. **Tiêu chí xong**: sau `pnpm db:migrate` và `pnpm db:seed`, `pnpm dev` đọc được `site_settings` vừa seed và hiện trên header/footer.
 2. **Dữ liệu mẫu**: seed ~40 người hư cấu, 6 đời, có trường hợp một người hai vợ, con nuôi, người thiếu năm sinh; 4 bài thơ (1 bài có chữ Hán), 3 album (ảnh placeholder tạo bằng SVG), 5 bài viết, 3 sự kiện.
 3. **Âm lịch** + test.
 4. **Phả đồ** (3 chế độ xem, tìm kiếm, URL state) + hồ sơ thành viên.
 5. **Văn thơ, Thư viện ảnh, Sự kiện (+ .ics), Bài viết, Trang chủ**.
 6. **Xác thực + trang quản trị** (đủ mục 6), audit log, nhập/xuất CSV.
-7. **Hoàn thiện**: SEO/OG, 404, cỡ chữ, kiểm tra Lighthouse mobile (Performance & Accessibility ≥ 90), Playwright smoke test, `README.md` hướng dẫn chạy local và **hướng dẫn deploy từng bước** lên Cloudflare (tạo D1, R2, chạy migration remote, tạo admin, kết nối GitHub để tự deploy). Chỉ deploy khi chủ dự án đồng ý.
+7. **Hoàn thiện**: SEO/OG, 404, cỡ chữ, kiểm tra Lighthouse mobile (Performance & Accessibility ≥ 90), Playwright smoke test, `README.md` hướng dẫn chạy local và **hướng dẫn deploy từng bước** lên Cloudflare Workers (tạo D1, R2, chạy migration remote, tạo admin, kết nối GitHub để tự deploy). Chỉ deploy khi chủ dự án đồng ý.
 
 ## 9. Thiết kế
 
