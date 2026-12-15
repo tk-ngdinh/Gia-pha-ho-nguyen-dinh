@@ -102,9 +102,10 @@ describe('bố cục phả đồ', () => {
     }
     const childLinks = layout.links.filter((l) => l.kind === 'child');
     expect(childLinks).toHaveLength(data.persons.filter((p) => p.fatherId).length);
-    // Thẻ dọc (góp ý mục 7): vạch vợ/chồng nằm ngang tâm ảnh đại diện, trong khe giữa hai thẻ
+    // Thẻ dọc (góp ý mục 7): vạch vợ/chồng nằm ngang giữa chiều cao thẻ, trong khe giữa hai thẻ
     const spouseLinks = layout.links.filter((l) => l.kind === 'spouse');
     expect(spouseLinks.length).toBeGreaterThan(0);
+    expect(SPOUSE_LINK_Y).toBe(CARD_H / 2);
     const cardYs = new Set(layout.cards.map((c) => c.y + SPOUSE_LINK_Y));
     for (const l of spouseLinks) {
       const m = /^M([\d.]+),([\d.]+)H([\d.]+)$/.exec(l.d)!;

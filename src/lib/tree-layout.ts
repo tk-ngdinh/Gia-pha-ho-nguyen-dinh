@@ -8,10 +8,11 @@ import type { TreePerson, ViewNode, ViewTree } from './family-tree';
 // Kích thước phải khớp với thẻ trong TreeCanvas (đệm, cỡ ảnh, số dòng) để d3 tính khoảng cách đúng.
 export const CARD_W = 128;
 export const CARD_H = 136;
-/** Đệm trên của thẻ + cỡ ảnh đại diện (px) — vạch vợ/chồng nối ngang tâm ảnh */
+/** Đệm trên của thẻ + cỡ ảnh đại diện (px) */
 export const CARD_PAD_TOP = 8;
 export const AVATAR_SIZE = 44;
-export const SPOUSE_LINK_Y = CARD_PAD_TOP + AVATAR_SIZE / 2;
+/** Vạch vợ/chồng nối ngang giữa chiều cao thẻ (chủ dự án chốt) */
+export const SPOUSE_LINK_Y = CARD_H / 2;
 export const SPOUSE_GAP = 14;
 const SIBLING_GAP = 24;
 const COUSIN_GAP = 40;

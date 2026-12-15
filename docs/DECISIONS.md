@@ -11,9 +11,10 @@ Quyết định nhỏ do agent tự chọn, và quyết định lớn đã đư�
   qua `title`), dòng năm sinh–mất (nếu có), "Đời N". Kích thước nằm ở `tree-layout.ts`
   (`CARD_W`, `CARD_H`, `CARD_PAD_TOP`, `AVATAR_SIZE`) và thẻ trong `TreeCanvas` đọc lại đúng các
   hằng đó. Chiều cao tính cho trường hợp xấu nhất (tên 2 dòng + năm sinh–mất: chữ kết thúc ở 129px).
-- Nội dung thẻ xếp từ trên xuống (không căn giữa theo chiều dọc) để ảnh đại diện mọi thẻ cùng một
-  độ cao → **vạch vợ/chồng nối ngang tâm ảnh** (`SPOUSE_LINK_Y = 30`); đường con của vợ/chồng thứ k
-  vẫn xuất phát từ khe trước thẻ người đó (quy tắc M4 giữ nguyên, chỉ đổi độ cao điểm xuất phát).
+- Nội dung thẻ xếp từ trên xuống (ảnh đại diện mọi thẻ cùng một độ cao). **Vạch vợ/chồng nối
+  ngang giữa chiều cao thẻ** (`SPOUSE_LINK_Y = CARD_H / 2`; bản đầu nối ngang tâm ảnh, chủ dự án
+  xem ảnh rồi chốt căn giữa). Đường con của vợ/chồng thứ k vẫn xuất phát từ khe trước thẻ người đó
+  (quy tắc M4 giữ nguyên).
 - Đường cha–con: nâu gỗ `#5b3a29` (tương phản ~10:1 với nền giấy), 2px (trước `#8c6d5a`, 1,6px).
   Vạch vợ–chồng: vàng đồng `#b8860b`, 3,5px (trước 3px).
 - Khoảng cách anh em / họ hàng / giữa các đời giữ nguyên (24 / 40 / 72px).
@@ -26,7 +27,7 @@ Quyết định nhỏ do agent tự chọn, và quyết định lớn đã đư�
   khung cây đúng ở khung nhìn ban đầu Lighthouse chấm (thẻ cao hơn nên một hàng rơi vào chỗ nút).
   Chỉ là trùng vị trí, kéo cây là hết; giữ nút nổi như hiện nay (cùng loại với lỗi đã chấp nhận ở
   mục "Hiệu năng" M7). Nếu muốn 100 thì phải đưa hai nút ra ngoài khung cây.
-- Test 500 người không chồng thẻ vẫn qua; thêm kiểm tra vạch vợ/chồng nằm ngang tâm ảnh.
+- Test 500 người không chồng thẻ vẫn qua; thêm kiểm tra vạch vợ/chồng nằm ngang giữa thẻ.
 
 ### Tài khoản — xoá hẳn người đã khoá (mục 8)
 

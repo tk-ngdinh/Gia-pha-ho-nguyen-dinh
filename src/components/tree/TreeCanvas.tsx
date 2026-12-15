@@ -69,7 +69,7 @@ const Card = memo(function Card({
         top: card.y,
         width: CARD_W,
         height: CARD_H,
-        // viền 2px nằm trong thẻ → trừ ra để tâm ảnh đúng SPOUSE_LINK_Y
+        // viền 2px nằm trong thẻ → trừ ra để ảnh cách mép trên đúng CARD_PAD_TOP
         paddingTop: CARD_PAD_TOP - 2,
       }}
     >
