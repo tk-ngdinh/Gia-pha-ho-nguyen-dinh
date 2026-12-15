@@ -32,6 +32,21 @@ pnpm dev          # http://localhost:4321
 
 Nếu muốn có biến bí mật (từ Milestone 6), sao chép `.dev.vars.example` thành `.dev.vars`.
 
+### Dữ liệu mẫu và dữ liệu thật
+
+- `pnpm db:seed` nạp dữ liệu **hư cấu** (họ "Nguyễn Mẫu", 41 người; văn thơ, album ảnh SVG, bài
+  viết, sự kiện mẫu). Dùng cho test và CI.
+- Dữ liệu thật của dòng họ để trong `data/private/` (đã gitignore, **không bao giờ commit**):
+  `pha_do_tieu_chi_III.csv` (mẫu cột: `docs/SPEC.md` mục 6) và `bia_nha_tho_ho.webp` (banner).
+  Nạp vào D1/R2 **local** (thay toàn bộ thành viên của dữ liệu mẫu):
+
+```powershell
+pnpm db:import-private -- --dry-run   # chỉ kiểm tra file, báo lỗi theo số dòng
+pnpm db:import-private
+```
+
+Script dừng nếu không có file hoặc file còn lỗi; chỉ in số lượng, không in họ tên.
+
 ## Lệnh thường dùng
 
 | Lệnh                | Việc làm                                                       |
@@ -47,6 +62,7 @@ Nếu muốn có biến bí mật (từ Milestone 6), sao chép `.dev.vars.examp
 | `pnpm db:migrate`   | Áp migration vào D1 local                                      |
 | `pnpm db:seed`      | Nạp dữ liệu mẫu vào D1 local (chạy lại nhiều lần được)          |
 | `pnpm db:reset`     | Xoá D1 local rồi migrate + seed lại                            |
+| `pnpm db:import-private` | Nạp phả hệ thật từ `data/private/` vào D1 local          |
 | `pnpm bundle-size`  | Báo kích thước bundle Worker so với giới hạn gói Free (3 MiB)  |
 
 Đổi schema: sửa `src/db/schema.ts` → `pnpm db:generate` → `pnpm db:migrate`.

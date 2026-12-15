@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ef6a1d1a-a8db-4912-8415-cd919b0d9993",
+  "id": "d85941e7-9923-40e8-b782-ebdb5d465805",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "account": {
@@ -758,9 +758,8 @@
           "name": "is_living",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
+          "notNull": false,
+          "autoincrement": false
         },
         "burial_place": {
           "name": "burial_place",
@@ -815,6 +814,13 @@
         },
         "address": {
           "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "internal_note": {
+          "name": "internal_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

@@ -1,5 +1,6 @@
 ---
 import EmptyState from '~/components/EmptyState.astro';
+import Hero from '~/components/home/Hero.astro';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { loadSiteSettings } from '~/lib/site-settings.server';
 
@@ -7,27 +8,9 @@ const settings = await loadSiteSettings(Astro.request);
 ---
 
 <BaseLayout>
-  <section
-    class="relative overflow-hidden rounded-2xl border border-gold/50 bg-paper-dark px-6 py-12 text-center sm:px-10"
-    aria-labelledby="hero-title"
-  >
-    <h1 id="hero-title" class="mb-3 text-3xl font-bold sm:text-5xl">
-      {settings.clanName}
-    </h1>
-    {settings.motto && (
-      <p class="mb-4 font-serif text-xl text-wood italic sm:text-2xl">{settings.motto}</p>
-    )}
-    {settings.intro && <p class="mx-auto mb-8 max-w-2xl text-lg">{settings.intro}</p>}
-    <div class="flex flex-col justify-center gap-3 sm:flex-row">
-      <a href="/pha-do" class="btn-primary">
-        Xem Phả đồ
-      </a>
-      <a href="/su-kien" class="btn-outline">
-        Lịch giỗ &amp; Sự kiện
-      </a>
-    </div>
-  </section>
+  <Hero settings={settings} />
 
+  <!-- Các khối số liệu, văn thơ, lịch giỗ, album, tin tức: Milestone 5 -->
   <EmptyState
     title="Gia phả đang được xây dựng"
     description="Phả đồ, văn thơ truyền đời, thư viện ảnh và lịch giỗ sẽ hiển thị tại đây khi ban quản trị cập nhật dữ liệu."

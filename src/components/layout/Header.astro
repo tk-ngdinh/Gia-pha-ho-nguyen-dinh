@@ -24,7 +24,7 @@ const pathname = Astro.url.pathname;
           {settings.clanName}
         </span>
         {settings.motto && (
-          <span class="text-sm leading-snug text-wood" data-testid="motto">
+          <span class="hidden text-sm leading-snug text-wood sm:block" data-testid="motto">
             {settings.motto}
           </span>
         )}

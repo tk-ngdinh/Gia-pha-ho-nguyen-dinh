@@ -1,0 +1,40 @@
+---
+// Câu đối: chữ Hán (phông Noto Serif TC tự host, chia phần theo unicode-range,
+// chỉ tải trên trang có dùng component này) + phiên âm.
+import '@fontsource/noto-serif-tc/700.css';
+
+interface Props {
+  first: { han: string; viet: string };
+  second: { han: string; viet: string };
+  class?: string;
+}
+const { first, second, class: className = '' } = Astro.props;
+// Câu đối đọc từ phải sang trái: vế trên bên phải, vế dưới bên trái (trên màn hình rộng).
+const lines = [
+  { ...first, label: 'Vế trên' },
+  { ...second, label: 'Vế dưới' },
+].filter((l) => l.han || l.viet);
+---
+
+{lines.length > 0 && (
+  <figure class:list={['mx-auto max-w-3xl', className]} aria-label="Câu đối">
+    <div class="flex flex-col gap-4 sm:flex-row-reverse sm:justify-center sm:gap-10">
+      {lines.map((l) => (
+        <p class="flex flex-col items-center gap-1">
+          <span class="sr-only">{l.label}: </span>
+          {l.han && (
+            <span
+              lang="zh-Hant"
+              class="font-han text-2xl tracking-[0.2em] text-gold-light sm:text-3xl"
+            >
+              {l.han}
+            </span>
+          )}
+          {l.viet && (
+            <span class="font-serif text-base text-white italic sm:text-lg">{l.viet}</span>
+          )}
+        </p>
+      ))}
+    </div>
+  </figure>
+)}

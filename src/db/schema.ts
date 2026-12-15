@@ -149,7 +149,8 @@ export const persons = sqliteTable(
     deathLunarLeap: integer('death_lunar_leap', { mode: 'boolean' }).notNull().default(false),
     memorialLunarMonth: integer('memorial_lunar_month'),
     memorialLunarDay: integer('memorial_lunar_day'),
-    isLiving: integer('is_living', { mode: 'boolean' }).notNull().default(true),
+    /** true = còn sống, false = đã mất, null = chưa rõ */
+    isLiving: integer('is_living', { mode: 'boolean' }),
     burialPlace: text('burial_place'),
     biography: text('biography'),
     photoKey: text('photo_key'),
@@ -158,6 +159,8 @@ export const persons = sqliteTable(
     showContact: integer('show_contact', { mode: 'boolean' }).notNull().default(false),
     phone: text('phone'),
     address: text('address'),
+    /** Ghi chú nội bộ — CHỈ hiện trong trang quản trị */
+    internalNote: text('internal_note'),
     ...timestamps(),
   },
   (t) => [

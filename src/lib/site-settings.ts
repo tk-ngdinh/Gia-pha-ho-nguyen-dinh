@@ -4,6 +4,10 @@
 export const SITE_SETTING_KEYS = {
   clanName: 'clan_name',
   motto: 'motto',
+  coupletFirstHan: 'couplet_first_han',
+  coupletFirstViet: 'couplet_first_viet',
+  coupletSecondHan: 'couplet_second_han',
+  coupletSecondViet: 'couplet_second_viet',
   intro: 'intro',
   templeAddress: 'temple_address',
   mapLat: 'map_lat',
@@ -20,7 +24,11 @@ export type SiteSettings = Record<SiteSettingField, string>;
 /** Giá trị dùng khi DB trống (chưa seed / chưa cấu hình). */
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   clanName: 'Gia phả dòng họ',
-  motto: 'Uống nước nhớ nguồn',
+  motto: 'Nhân sinh do tổ – Uống nước nhớ nguồn',
+  coupletFirstHan: '木出千枝由有本',
+  coupletFirstViet: 'Mộc xuất thiên chi do hữu bản',
+  coupletSecondHan: '水流萬派溯從源',
+  coupletSecondViet: 'Thủy lưu vạn phái tố tòng nguyên',
   intro: '',
   templeAddress: '',
   mapLat: '',
@@ -35,6 +43,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 export const SITE_SETTING_LABELS: Record<SiteSettingField, string> = {
   clanName: 'Tên dòng họ',
   motto: 'Câu khẩu hiệu',
+  coupletFirstHan: 'Câu đối – vế trên (chữ Hán)',
+  coupletFirstViet: 'Câu đối – vế trên (phiên âm)',
+  coupletSecondHan: 'Câu đối – vế dưới (chữ Hán)',
+  coupletSecondViet: 'Câu đối – vế dưới (phiên âm)',
   intro: 'Giới thiệu ngắn',
   templeAddress: 'Địa chỉ nhà thờ họ',
   mapLat: 'Vĩ độ (bản đồ)',

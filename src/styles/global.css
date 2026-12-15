@@ -20,6 +20,8 @@
 
   --font-serif: 'Noto Serif Variable', 'Noto Serif', Georgia, serif;
   --font-sans: 'Be Vietnam Pro', system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Chữ Hán – Nôm: CSS phông chỉ nạp ở trang có nội dung Hán (xem Couplet.astro) */
+  --font-han: 'Noto Serif TC', 'Noto Serif CJK TC', 'Nom Na Tong', serif;
 }
 
 @layer base {

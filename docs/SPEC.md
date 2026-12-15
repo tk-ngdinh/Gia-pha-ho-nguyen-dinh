@@ -74,7 +74,8 @@ Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên
 - `birth_date_solar`, `death_date_solar` (text ISO, cho phép chỉ có năm: lưu `YYYY`, `YYYY-MM` hoặc `YYYY-MM-DD`)
 - `birth_date_lunar`, `death_date_lunar` (text dạng `YYYY-MM-DD` âm lịch, kèm cờ `birth_lunar_leap` / `death_lunar_leap` nếu tháng nhuận)
 - `memorial_lunar_month`, `memorial_lunar_day` (ngày giỗ âm lịch, int, nullable)
-- `is_living` (bool), `burial_place`, `biography` (markdown), `photo_key` (R2 key)
+- `is_living` (bool, **cho phép NULL = chưa rõ**), `burial_place`, `biography` (markdown), `photo_key` (R2 key). Giao diện với `is_living = NULL`: hiện "chưa rõ", dùng ảnh đại diện mặc định, **không** tô đen trắng.
+- `internal_note` (text) — ghi chú nội bộ, **chỉ hiện trong trang quản trị**, không bao giờ gửi ra trang công khai.
 - `birth_order` (int, thứ tự con trong nhà, để sắp xếp anh chị em)
 - `is_in_family_line` (bool: người trong họ hay dâu/rể từ họ khác)
 - `show_contact` (bool, mặc định `false`), `phone`, `address` — chỉ hiện công khai khi `show_contact = true`
@@ -102,7 +103,9 @@ Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên
 **contact_messages** — tin nhắn liên hệ (lưu DB, admin đọc trong trang quản trị)
 - `id`, `name`, `contact`, `message`, `is_read`
 
-**site_settings** — key/value: tên dòng họ, câu khẩu hiệu (ví dụ "Uống nước nhớ nguồn"), giới thiệu ngắn, địa chỉ nhà thờ họ, toạ độ bản đồ, số điện thoại/Zalo Ban tộc biểu, ảnh banner.
+**site_settings** — key/value: tên dòng họ, câu khẩu hiệu, câu đối (hai vế, mỗi vế có chữ Hán và phiên âm), giới thiệu ngắn, địa chỉ nhà thờ họ, toạ độ bản đồ, số điện thoại/Zalo Ban tộc biểu, ảnh banner (R2 key).
+- Mặc định: khẩu hiệu "Nhân sinh do tổ – Uống nước nhớ nguồn"; câu đối "Mộc xuất thiên chi do hữu bản (木出千枝由有本) / Thủy lưu vạn phái tố tòng nguyên (水流萬派溯從源)".
+- Ảnh banner: ở local, `pnpm db:import-private` nạp `data/private/bia_nha_tho_ho.webp` vào R2 local; ở production admin tải lên R2 (M6). Ảnh có thể chụp ngược sáng → hero phủ gradient tối từ dưới lên để chữ trắng đạt tương phản AA.
 
 **Bảng của Better Auth** + cột `role` trên user: `admin` (toàn quyền, quản lý tài khoản), `editor` (sửa nội dung, không quản lý tài khoản).
 
@@ -129,7 +132,7 @@ Ba chế độ xem, chuyển bằng tab:
 - **Thư mục**: danh sách lồng nhau thu gọn được, mỗi dòng có số đời trong vòng tròn.
 - **Danh sách**: lưới thẻ thành viên, lọc theo đời, chi/phái, tìm theo tên (bỏ dấu khi tìm: "nguyen van an" khớp "Nguyễn Văn An").
 - Ô **Tìm nhanh** dùng chung: chọn kết quả sẽ cuộn/zoom tới người đó trên cây.
-- Phải mượt với ~100–300 người trên điện thoại tầm trung.
+- Phải mượt với **tối đa 500 người** trên điện thoại tầm trung (dữ liệu thật hiện đã 420 người).
 - URL giữ trạng thái (`?view=tree&focus=<id>`) để gửi link cho nhau.
 
 ### 5.3 Hồ sơ thành viên `/thanh-vien/[id]`
@@ -164,6 +167,11 @@ Ba chế độ xem, chuyển bằng tab:
 - **Tài khoản đầu tiên**: script `pnpm create-admin` (hỏi email, mật khẩu qua prompt, tạo user role `admin`) — chạy được với D1 local và remote.
 - **Thành viên**: bảng có tìm kiếm/lọc theo đời; form thêm/sửa với ô chọn cha, mẹ, vợ/chồng dạng tìm kiếm (combobox); nhập ngày theo dương **hoặc** âm, hệ thống tự quy đổi và hiển thị ngày còn lại để xác nhận; tải ảnh chân dung. Chặn vòng lặp (một người không thể là tổ tiên của chính mình) và cảnh báo khi đời của con ≠ đời cha + 1.
 - **Nhập từ CSV**: tải file CSV theo mẫu (có nút tải mẫu), xem trước, báo lỗi theo dòng, rồi mới ghi. Cột mẫu: `ma, ho_ten, ten_huy, ten_tu, gioi_tinh, doi, chi_phai, ma_cha, ma_me, ma_vo_chong, thu_tu_vo_chong, thu_tu_con, nam_sinh, ngay_sinh, ngay_mat, ngay_mat_am, gio_am_thang, gio_am_ngay, con_song, noi_an_tang, tieu_su`. `ma` là mã tạm trong file để nối quan hệ; nhiều vợ/chồng ngăn cách bằng `;`.
+  - Cột tuỳ chọn: `ghi_chu_noi_bo` → `persons.internal_note`; `quan_he_cha`, `quan_he_me` (`ruột` | `nuôi` | `riêng`, trống = ruột) → `father_relation`, `mother_relation`.
+  - **Quy ước**: quan hệ vợ chồng ghi ở **dòng người vợ** (`ma_vo_chong` + `thu_tu_vo_chong`). Người có `ma_vo_chong` mà không có cha/mẹ trong file là dâu/rể (`is_in_family_line = false`). `ma_me` có thể trống khi cha có nhiều vợ.
+  - Mã `ma` dạng `1.2.3`, `1.2.g1` (con gái), `1.2.v1` (vợ) **chỉ dùng để nối quan hệ lúc nhập**, không lưu làm khoá chính.
+  - `con_song` trống = chưa rõ (`NULL`); nếu có ngày mất/ngày giỗ thì coi là đã mất.
+  - Module parse + validate CSV dùng chung (`src/lib/person-csv.ts`) cho script nhập và trang quản trị.
 - **Xuất dữ liệu**: nút xuất toàn bộ thành viên ra CSV và toàn bộ DB ra JSON (sao lưu).
 - **Văn thơ, Bài viết, Sự kiện**: CRUD, soạn markdown có xem trước, trạng thái nháp/xuất bản.
 - **Album & ảnh**: tạo album, tải nhiều ảnh cùng lúc. **Nén và resize ở trình duyệt trước khi tải** (cạnh dài tối đa 2000px, WebP/JPEG chất lượng ~0.82; thumbnail 480px) để tiết kiệm dung lượng R2. Kéo thả sắp xếp, sửa chú thích, chọn ảnh bìa.
@@ -187,7 +195,7 @@ Ba chế độ xem, chuyển bằng tab:
 ## 8. Milestones
 
 1. **Khung dự án**: Astro + React + Tailwind + TS, cấu hình Cloudflare adapter, `cloudflare.config.ts` với binding D1 (`DB`) và R2 (`MEDIA`) dùng local, Drizzle schema + migration, ESLint/Prettier, Vitest, layout chung (header/menu mobile/footer), theme màu, module băm mật khẩu PBKDF2 + test, script báo kích thước bundle. Script `pnpm dev`, `pnpm db:migrate`, `pnpm db:seed`. **Tiêu chí xong**: sau `pnpm db:migrate` và `pnpm db:seed`, `pnpm dev` đọc được `site_settings` vừa seed và hiện trên header/footer.
-2. **Dữ liệu mẫu**: seed ~40 người hư cấu, 6 đời, có trường hợp một người hai vợ, con nuôi, người thiếu năm sinh; 4 bài thơ (1 bài có chữ Hán), 3 album (ảnh placeholder tạo bằng SVG), 5 bài viết, 3 sự kiện.
+2. **Dữ liệu mẫu**: seed ~40 người hư cấu, 6 đời, có trường hợp một người hai vợ, con nuôi, người thiếu năm sinh; 4 bài thơ (1 bài có chữ Hán), 3 album (ảnh placeholder tạo bằng SVG), 5 bài viết, 3 sự kiện. Seed hư cấu dùng cho test và CI. Module parse + validate CSV dùng chung + unit test; script `pnpm db:import-private` nạp CSV thật trong `data/private/` (gitignore, không commit, không sao chép vào chỗ khác trong repo) vào **D1 local**, dừng nếu không có file. Hero trang chủ có banner + câu đối.
 3. **Âm lịch** + test.
 4. **Phả đồ** (3 chế độ xem, tìm kiếm, URL state) + hồ sơ thành viên.
 5. **Văn thơ, Thư viện ảnh, Sự kiện (+ .ics), Bài viết, Trang chủ**.
