@@ -2,6 +2,33 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Ảnh chia sẻ (og:image) và biểu tượng trang (16/12/2026)
+
+- **Trang chủ** dùng ảnh nhà thờ họ: khi admin tải banner (Cài đặt chung), `ImageUpload` vẽ thêm
+  ảnh 1200×630 JPEG trên canvas của trình duyệt (`src/components/admin/share-image.ts`): cắt giữa,
+  lớp tối phía dưới, tên dòng họ (`clanTitle`, viết hoa) + khẩu hiệu từ site_settings, phông Noto
+  Serif / Be Vietnam Pro đã tự host (nạp đúng phần unicode-range bằng `document.fonts.load` trước
+  khi vẽ). Worker chỉ kiểm tra (JPEG, đúng 1200×630 theo header) và lưu R2 ở
+  `site/og-<16 hex SHA-256>.jpg`, ghi `banner_og_key`. Key theo mã băm nên đổi banner là đổi URL —
+  Zalo/Facebook không giữ ảnh cũ trong cache. Ảnh cũ bị xoá khi thay.
+- Trình duyệt không vẽ được thì vẫn tải banner, bỏ ảnh chia sẻ cũ (vẽ từ banner cũ) → trang chủ
+  dùng ảnh tĩnh. Chưa có banner cũng dùng ảnh tĩnh như trước.
+- Đổi tên dòng họ / khẩu hiệu **không** tự vẽ lại ảnh (Worker không vẽ ảnh): trang Cài đặt có nút
+  "Tạo lại ảnh chia sẻ" (vẽ từ banner hiện tại qua /media, cùng origin nên canvas không bị chặn).
+  Banner nạp bằng `pnpm db:import-private` thì xoá `banner_og_key` để bấm tạo lại.
+- **Ảnh OG tĩnh** (`pnpm og:images`, vẫn bằng Playwright lúc phát triển, không thư viện wasm lúc
+  chạy) không còn ghi tên dòng họ — trước đó ảnh cũ ghi "Gia phả họ Nguyễn Đình", lệch site_name.
+  Mỗi ảnh: ấn triện chữ Hán chung (家譜, 世系, 詩文, 影集, 祭祀, 族誌 — có trong phông subset), tên
+  chuyên mục, một dòng mô tả; màu theo theme Figma. Trang chủ không có banner: "Gia phả dòng họ".
+- **Biểu tượng**: `favicon.svg` vẽ lại theo theme (ấn đỏ son, viền vàng, hình cây phả hệ — không
+  dùng chữ vì SVG favicon không nạp được phông). Cùng script sinh `favicon-32.png` và
+  `apple-touch-icon.png` 180px (nền giấy kín, iOS tự bo góc). Khai báo trong cả BaseLayout và
+  AdminLayout.
+- Test: unit `resolveOgImage` (ảnh riêng > ảnh banner chỉ ở `/` > ảnh tĩnh), kiểm tra ảnh chia sẻ,
+  mọi file `public/og` đúng 1200×630, kích thước biểu tượng; e2e tải banner → og:image trang chủ là
+  `/media/site/og-….jpg` tuyệt đối đúng 1200×630, tạo lại được; API từ chối ảnh sai; smoke: mọi
+  og:image tuyệt đối, tải được, ảnh có khai báo kích thước thì đúng 1200×630.
+
 ## Sau M7 — theme Figma, góp ý mục 9 (16/12/2026)
 
 Chỉ đổi giao diện; không đổi route, dữ liệu, logic phả đồ hay hành vi form.

@@ -49,6 +49,7 @@ export const ADMIN_ROUTES = {
   'lien-he/xoa': { method: 'POST', role: 'editor', label: 'Xoá tin nhắn' },
   'cai-dat/luu': { method: 'POST', role: 'editor', label: 'Lưu cài đặt' },
   'cai-dat/banner': { method: 'POST', role: 'editor', label: 'Tải ảnh banner' },
+  'cai-dat/anh-chia-se': { method: 'POST', role: 'editor', label: 'Tạo lại ảnh chia sẻ' },
   // Tài khoản — CHỈ admin
   'tai-khoan/tao': { method: 'POST', role: 'admin', label: 'Tạo tài khoản' },
   'tai-khoan/khoa': { method: 'POST', role: 'admin', label: 'Khoá tài khoản' },

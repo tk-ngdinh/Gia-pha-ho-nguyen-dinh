@@ -5,7 +5,10 @@ import { DEFAULT_SITE_SETTINGS, type SiteSettings } from '../../src/lib/site-set
  * Không ghi `bannerKey`: banner do `pnpm db:import-private` (local) hoặc admin (M6) đặt,
  * chạy lại seed không xoá mất.
  */
-export const SEED_SITE_SETTINGS: Omit<SiteSettings, 'bannerKey' | 'bannerSmallKey'> = {
+export const SEED_SITE_SETTINGS: Omit<
+  SiteSettings,
+  'bannerKey' | 'bannerSmallKey' | 'bannerOgKey'
+> = {
   clanName: 'Nguyễn Đình',
   motto: DEFAULT_SITE_SETTINGS.motto,
   coupletFirstHan: DEFAULT_SITE_SETTINGS.coupletFirstHan,

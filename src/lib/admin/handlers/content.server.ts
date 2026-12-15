@@ -246,7 +246,7 @@ const deleteMessage: AdminHandler = async (ctx) => {
 
 // ---------- Cài đặt chung ----------
 const EDITABLE_SETTINGS = (Object.keys(SITE_SETTING_KEYS) as SiteSettingField[]).filter(
-  (f) => f !== 'bannerKey' && f !== 'bannerSmallKey',
+  (f) => f !== 'bannerKey' && f !== 'bannerSmallKey' && f !== 'bannerOgKey',
 );
 const LONG_SETTINGS = new Set<SiteSettingField>(['intro']);
 

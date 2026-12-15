@@ -3,7 +3,7 @@ import '~/styles/global.css';
 
 import Footer from '~/components/layout/Footer.astro';
 import Header from '~/components/layout/Header.astro';
-import { absoluteUrl, ogImageFor, truncateDescription } from '~/lib/seo';
+import { absoluteUrl, resolveOgImage, truncateDescription } from '~/lib/seo';
 import { clanTitle } from '~/lib/site-settings';
 import { loadSiteSettings } from '~/lib/site-settings.server';
 
@@ -28,9 +28,12 @@ const metaDescription = truncateDescription(
 // riêng sau này, không phải cấu hình `site`.
 const origin = Astro.url.origin;
 const canonical = absoluteUrl(origin, Astro.url.pathname);
-const og = image
-  ? { url: absoluteUrl(origin, image), width: null, height: null }
-  : { url: absoluteUrl(origin, ogImageFor(Astro.url.pathname)), width: 1200, height: 630 };
+const og = resolveOgImage({
+  origin,
+  pathname: Astro.url.pathname,
+  image,
+  homeShareKey: settings.bannerOgKey,
+});
 const is404 = Astro.response.status === 404;
 ---
 
@@ -56,6 +59,8 @@ const is404 = Astro.response.status === 404;
       crossorigin
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <title>{fullTitle}</title>
     <meta name="description" content={metaDescription} />
     {(noindex || is404) && <meta name="robots" content="noindex" />}

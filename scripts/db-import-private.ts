@@ -94,6 +94,8 @@ try {
     await upsertSettings(db, [
       { key: SITE_SETTING_KEYS.bannerKey, value: key },
       { key: SITE_SETTING_KEYS.bannerSmallKey, value: smallKey },
+      // Ảnh chia sẻ vẽ từ banner cũ không còn đúng: bỏ, admin bấm "Tạo lại ảnh chia sẻ"
+      { key: SITE_SETTING_KEYS.bannerOgKey, value: '' },
     ]);
     console.log(`Đã nạp ảnh banner vào R2 LOCAL (${Math.round(bytes.length / 1024)} KiB).`);
   } else {

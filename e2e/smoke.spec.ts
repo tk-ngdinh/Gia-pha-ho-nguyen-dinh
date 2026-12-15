@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, request as pwRequest, test } from '@playwright/test';
 
 import { SEED_ADMIN } from '../scripts/seed/accounts';
+import { imageSize } from '../src/lib/image-upload';
 
 const BASE = 'http://localhost:4321';
 
@@ -45,6 +46,7 @@ test('mọi loại trang công khai: 200, có h1 và thẻ OG, không lỗi cons
     if (m.type() === 'error') consoleErrors.push(`${page.url()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => consoleErrors.push(`${page.url()}: ${e.message}`));
+  const ogImages = new Map<string, { path: string; width: string | null; height: string | null }>();
 
   for (const path of paths) {
     const res = await page.goto(path);
@@ -55,9 +57,15 @@ test('mọi loại trang công khai: 200, có h1 và thẻ OG, không lỗi cons
       const content = await page.locator(`meta[property="${prop}"]`).getAttribute('content');
       expect(content, `${path} ${prop}`).toBeTruthy();
     }
-    expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toMatch(
-      /^http:\/\/localhost:4321\//,
+    const ogImage = (await page.locator('meta[property="og:image"]').getAttribute('content'))!;
+    expect(ogImage, path).toMatch(/^http:\/\/localhost:4321\//);
+    // Không dùng locator.getAttribute: thẻ kích thước có thể không có, locator sẽ chờ tới hết giờ
+    const [width, height] = await page.evaluate(() =>
+      ['og:image:width', 'og:image:height'].map(
+        (p) => document.querySelector(`meta[property="${p}"]`)?.getAttribute('content') ?? null,
+      ),
     );
+    ogImages.set(ogImage, { path, width: width ?? null, height: height ?? null });
 
     const axe = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -69,6 +77,39 @@ test('mọi loại trang công khai: 200, có h1 và thẻ OG, không lỗi cons
     ).toEqual([]);
   }
   expect(consoleErrors).toEqual([]);
+
+  // Mọi og:image tải được; ảnh site tự tạo (có khai báo kích thước) đúng 1200×630 như khai báo.
+  // Ảnh riêng của trang (bìa album, ảnh trong bài) không khai báo kích thước.
+  for (const [url, meta] of ogImages) {
+    const res = await page.request.get(url);
+    expect(res.status(), `${meta.path} ${url}`).toBe(200);
+    expect(res.headers()['content-type'], url).toMatch(/^image\//);
+    if (meta.width || meta.height) {
+      expect([meta.width, meta.height], url).toEqual(['1200', '630']);
+      expect(imageSize(new Uint8Array(await res.body())), url).toEqual({
+        width: 1200,
+        height: 630,
+      });
+    }
+  }
+  expect([...ogImages.values()].some((m) => m.width === '1200')).toBe(true);
+});
+
+test('biểu tượng trang: favicon SVG + PNG 32px, apple-touch-icon 180px', async ({ page }) => {
+  await page.goto('/');
+  const icons = [
+    ['link[rel="icon"][type="image/svg+xml"]', null],
+    ['link[rel="icon"][type="image/png"][sizes="32x32"]', 32],
+    ['link[rel="apple-touch-icon"]', 180],
+  ] as const;
+  for (const [selector, px] of icons) {
+    const href = await page.locator(selector).getAttribute('href');
+    expect(href, selector).toBeTruthy();
+    const res = await page.request.get(href!);
+    expect(res.status(), href!).toBe(200);
+    if (px)
+      expect(imageSize(new Uint8Array(await res.body())), href!).toEqual({ width: px, height: px });
+  }
 });
 
 test('trang 404: mã 404, noindex, có đường về trang chủ', async ({ page }) => {

@@ -2,6 +2,7 @@
 import { useId, useState } from 'react';
 
 import { checkOriginal, postForm, resizeImage } from './resize-image';
+import { SHARE_IMAGE_FIELD, shareImageFrom, type ShareText } from './share-image';
 
 interface Props {
   endpoint: string;
@@ -11,9 +12,18 @@ interface Props {
   maxEdge?: number;
   /** Gửi thêm bản cỡ vừa (trường `anh_vua`), vd. 1000 cho banner trên điện thoại */
   mediumEdge?: number;
+  /** Banner: vẽ thêm ảnh chia sẻ 1200×630 (trường `anh_chia_se`) với chữ này */
+  shareText?: ShareText;
 }
 
-export default function ImageUpload({ endpoint, fields = {}, label, maxEdge, mediumEdge }: Props) {
+export default function ImageUpload({
+  endpoint,
+  fields = {},
+  label,
+  maxEdge,
+  mediumEdge,
+  shareText,
+}: Props) {
   const uid = useId();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -30,6 +40,11 @@ export default function ImageUpload({ endpoint, fields = {}, label, maxEdge, med
       for (const [k, v] of Object.entries(fields)) data.set(k, v);
       data.set('anh', r.main, `anh.${r.ext}`);
       if (r.medium) data.set('anh_vua', r.medium, `anh-vua.${r.ext}`);
+      if (shareText) {
+        // Không vẽ được thì vẫn tải banner; trang chủ dùng ảnh OG tĩnh
+        const share = await shareImageFrom(file, shareText).catch(() => null);
+        if (share) data.set(SHARE_IMAGE_FIELD, share, 'anh-chia-se.jpg');
+      }
       const res = await postForm(endpoint, data);
       if (res.ok && res.redirect) window.location.assign(res.redirect);
       else setMessage(res.message ?? 'Chưa tải lên được.');

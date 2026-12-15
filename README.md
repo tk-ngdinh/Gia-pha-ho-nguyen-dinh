@@ -91,7 +91,7 @@ Script dừng nếu không có file hoặc file còn lỗi; chỉ in số lượ
 | `pnpm create-admin` | Thêm email + vai trò vào bảng `users` (local / `--remote`)     |
 | `pnpm bundle-size`  | Báo kích thước bundle Worker so với giới hạn gói Free (3 MiB)  |
 | `pnpm lighthouse`   | Chấm Lighthouse mobile các trang chính (cần `pnpm preview` ở cổng 4393, xem dưới) |
-| `pnpm og:images`    | Vẽ lại ảnh chia sẻ mạng xã hội (`public/og/*.png`, 1200×630)   |
+| `pnpm og:images`    | Vẽ lại ảnh chia sẻ tĩnh (`public/og/*.png`, 1200×630) và favicon PNG |
 
 Đổi schema: sửa `src/db/schema.ts` → `pnpm db:generate` → `pnpm db:migrate`.
 

@@ -8,6 +8,12 @@ import { changedFields } from '~/lib/audit.server';
 import { imageSize, readImageField } from '~/lib/image-upload';
 import { mediaUrl } from '~/lib/media';
 import { imageMarkdown, smallImageKey } from '~/lib/post-images';
+import {
+  checkShareImage,
+  SHARE_IMAGE_FIELD,
+  SHARE_IMAGE_PREFIX,
+  shareImageKey,
+} from '~/lib/share-image';
 import { SITE_SETTING_KEYS } from '~/lib/site-settings';
 
 import type { AdminCtx, AdminHandler } from '../context.server';
@@ -287,11 +293,46 @@ const removePortrait: AdminHandler = async (ctx) => {
   return done(ctx.request, `/quan-tri/thanh-vien/${person.id}?tb=da-xoa`);
 };
 
-// ---------- Ảnh banner ----------
+// ---------- Ảnh banner + ảnh chia sẻ (og:image trang chủ) ----------
+/** Đọc ảnh chia sẻ 1200×630 JPEG do trình duyệt vẽ từ banner. null = không gửi. */
+async function readShareImage(
+  form: FormData,
+): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; message: string } | null> {
+  if (!(form.get(SHARE_IMAGE_FIELD) instanceof File)) return null;
+  const img = await readImageField(form, SHARE_IMAGE_FIELD);
+  if (!img.ok) return { ok: false, message: `Ảnh chia sẻ: ${img.message}` };
+  const problem = checkShareImage(img.bytes);
+  return problem ? { ok: false, message: problem } : { ok: true, bytes: img.bytes };
+}
+
+/** Lưu ảnh chia sẻ (hoặc xoá khi bytes = null), ghi site_settings, xoá ảnh cũ. Trả về [cũ, mới]. */
+async function saveShareImage(
+  ctx: AdminCtx,
+  bytes: Uint8Array | null,
+): Promise<[string | null, string | null]> {
+  const key = bytes ? await shareImageKey(bytes) : '';
+  if (bytes) await putImage(ctx, key, bytes, 'image/jpeg');
+  const [old] = await ctx.db
+    .select()
+    .from(siteSettings)
+    .where(eq(siteSettings.key, SITE_SETTING_KEYS.bannerOgKey));
+  await ctx.db
+    .insert(siteSettings)
+    .values({ key: SITE_SETTING_KEYS.bannerOgKey, value: key })
+    .onConflictDoUpdate({ target: siteSettings.key, set: { value: key, updatedAt: new Date() } });
+  const oldKey = old?.value || null;
+  if (oldKey && oldKey !== key && oldKey.startsWith(SHARE_IMAGE_PREFIX)) {
+    await deleteKeys(ctx, [oldKey]);
+  }
+  return [oldKey, key || null];
+}
+
 const uploadBanner: AdminHandler = async (ctx) => {
   const form = await ctx.form();
   const img = await readImageField(form, 'anh');
   if (!img.ok) return fail(ctx.request, 400, img.message);
+  const share = await readShareImage(form);
+  if (share && !share.ok) return fail(ctx.request, 400, share.message);
   // Bản cỡ vừa cho điện thoại (tuỳ chọn): kiểm tra như ảnh chính
   const hasSmall = form.get('anh_vua') instanceof File;
   const small = hasSmall ? await readImageField(form, 'anh_vua') : null;
@@ -327,11 +368,40 @@ const uploadBanner: AdminHandler = async (ctx) => {
     (k): k is string => !!k && k.startsWith('site/banner-') && k !== key && k !== smallKey,
   );
   if (stale.length) await deleteKeys(ctx, stale);
+  // Không gửi ảnh chia sẻ (trình duyệt không vẽ được) → bỏ ảnh cũ vì nó vẽ từ banner cũ;
+  // trang chủ dùng lại ảnh OG tĩnh.
+  const shareDiff = await saveShareImage(ctx, share?.ok ? share.bytes : null);
   await ctx.audit({
     entity: 'site_settings',
     entityId: SITE_SETTING_KEYS.bannerKey,
     action: 'upload',
-    diff: { bannerKey: [oldKey, key], bannerSmallKey: [oldSmall, smallKey || null] },
+    diff: {
+      bannerKey: [oldKey, key],
+      bannerSmallKey: [oldSmall, smallKey || null],
+      bannerOgKey: shareDiff,
+    },
+  });
+  await ctx.refreshPublicCache();
+  return done(ctx.request, '/quan-tri/cai-dat?tb=da-tai-len');
+};
+
+/** Vẽ lại ảnh chia sẻ từ banner hiện tại (sau khi đổi tên dòng họ / khẩu hiệu). */
+const regenerateShareImage: AdminHandler = async (ctx) => {
+  const form = await ctx.form();
+  const [banner] = await ctx.db
+    .select()
+    .from(siteSettings)
+    .where(eq(siteSettings.key, SITE_SETTING_KEYS.bannerKey));
+  if (!banner?.value) return fail(ctx.request, 400, 'Chưa có ảnh banner.');
+  const share = await readShareImage(form);
+  if (!share) return fail(ctx.request, 400, 'Chưa có ảnh chia sẻ.');
+  if (!share.ok) return fail(ctx.request, 400, share.message);
+  const diff = await saveShareImage(ctx, share.bytes);
+  await ctx.audit({
+    entity: 'site_settings',
+    entityId: SITE_SETTING_KEYS.bannerOgKey,
+    action: 'upload',
+    diff: { bannerOgKey: diff },
   });
   await ctx.refreshPublicCache();
   return done(ctx.request, '/quan-tri/cai-dat?tb=da-tai-len');
@@ -383,4 +453,5 @@ export const mediaHandlers = {
   'thanh-vien/anh': uploadPortrait,
   'thanh-vien/xoa-anh': removePortrait,
   'cai-dat/banner': uploadBanner,
+  'cai-dat/anh-chia-se': regenerateShareImage,
 } satisfies Record<string, AdminHandler>;

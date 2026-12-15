@@ -18,6 +18,8 @@ export const SITE_SETTING_KEYS = {
   bannerKey: 'banner_key',
   /** Bản nhỏ (~1000px) của banner cho điện thoại; trống = chỉ có bản lớn */
   bannerSmallKey: 'banner_small_key',
+  /** Ảnh chia sẻ 1200×630 JPEG sinh từ banner (og:image trang chủ); trống = ảnh OG tĩnh */
+  bannerOgKey: 'banner_og_key',
 } as const;
 
 export type SiteSettingField = keyof typeof SITE_SETTING_KEYS;
@@ -54,6 +56,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   zaloPhone: '',
   bannerKey: '',
   bannerSmallKey: '',
+  bannerOgKey: '',
 };
 
 /** Nhãn tiếng Việt cho trang quản trị. */
@@ -73,6 +76,7 @@ export const SITE_SETTING_LABELS: Record<SiteSettingField, string> = {
   zaloPhone: 'Số Zalo Ban tộc biểu',
   bannerKey: 'Ảnh banner (R2 key)',
   bannerSmallKey: 'Ảnh banner bản nhỏ (R2 key)',
+  bannerOgKey: 'Ảnh chia sẻ trang chủ (R2 key)',
 };
 
 const FIELD_BY_KEY = new Map<string, SiteSettingField>(

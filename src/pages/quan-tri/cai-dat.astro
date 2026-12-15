@@ -1,12 +1,14 @@
 ---
 import ImageUpload from '~/components/admin/ImageUpload';
+import ShareImageButton from '~/components/admin/ShareImageButton';
 import AdminLayout from '~/layouts/AdminLayout.astro';
 import { EDITABLE_SETTINGS, LONG_SETTINGS } from '~/lib/admin/handlers/content.server';
 import { mediaUrl } from '~/lib/media';
-import { SITE_SETTING_LABELS } from '~/lib/site-settings';
+import { clanTitle, SITE_SETTING_LABELS } from '~/lib/site-settings';
 import { loadSiteSettings } from '~/lib/site-settings.server';
 
 const settings = await loadSiteSettings(Astro.request);
+const shareText = { title: clanTitle(settings.clanName), motto: settings.motto };
 ---
 
 <AdminLayout title="Cài đặt trang" section="cai-dat">
@@ -52,6 +54,30 @@ const settings = await loadSiteSettings(Astro.request);
       endpoint="/api/quan-tri/cai-dat/banner"
       label="Tải banner mới"
       mediumEdge={1000}
+      shareText={shareText}
     />
+    <h3 class="mt-3 text-xl font-bold">Ảnh khi chia sẻ link trang chủ</h3>
+    {settings.bannerOgKey ? (
+      <img
+        src={mediaUrl(settings.bannerOgKey)}
+        alt="Ảnh chia sẻ hiện tại"
+        width="600"
+        height="315"
+        class="h-auto w-full max-w-xl"
+        data-testid="anh-chia-se"
+      />
+    ) : (
+      <p class="adm-hint">
+        Chưa có — Zalo, Facebook đang hiện ảnh mặc định. Ảnh này được vẽ tự động từ banner kèm tên
+        dòng họ và khẩu hiệu mỗi khi tải banner mới.
+      </p>
+    )}
+    {settings.bannerKey && (
+      <ShareImageButton
+        client:load
+        bannerUrl={mediaUrl(settings.bannerKey)}
+        shareText={shareText}
+      />
+    )}
   </section>
 </AdminLayout>
