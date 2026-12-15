@@ -9,10 +9,7 @@ export const CARD_H = 96;
 export const SPOUSE_GAP = 14;
 const SIBLING_GAP = 24;
 const COUSIN_GAP = 40;
-const LEVEL_GAP_V = 72;
-const LEVEL_GAP_H = 96;
-
-export type Direction = 'vertical' | 'horizontal';
+const LEVEL_GAP = 72;
 
 export interface CardBox {
   person: TreePerson;
@@ -47,8 +44,8 @@ interface Datum {
 
 const PADDING = 48;
 
-export function layoutTree(view: ViewTree, direction: Direction = 'vertical'): TreeLayout {
-  const vertical = direction === 'vertical';
+/** Bố cục cây dọc (đời trên ở trên, anh em xếp ngang). */
+export function layoutTree(view: ViewTree): TreeLayout {
   const toDatum = (n: ViewNode): Datum => ({ node: n, children: n.children.map(toDatum) });
   const rootDatum: Datum =
     view.roots.length === 1
@@ -56,14 +53,14 @@ export function layoutTree(view: ViewTree, direction: Direction = 'vertical'): T
       : { node: null, children: view.roots.map(toDatum) };
 
   const spouseCount = (d: Datum) => d.node?.spouses.length ?? 0;
-  /** Bề rộng khối theo chiều xếp anh em (ngang khi cây dọc, dọc khi cây ngang) */
+  /** Bề rộng khối: người trong họ + các vợ/chồng xếp ngang */
   const breadth = (d: Datum) => {
     const n = spouseCount(d);
-    return vertical ? CARD_W * (1 + n) + SPOUSE_GAP * n : CARD_H * (1 + n) + SPOUSE_GAP * n;
+    return CARD_W * (1 + n) + SPOUSE_GAP * n;
   };
 
   const root = hierarchy(rootDatum);
-  const levelSize = vertical ? CARD_H + LEVEL_GAP_V : CARD_W + LEVEL_GAP_H;
+  const levelSize = CARD_H + LEVEL_GAP;
   tree<Datum>()
     .nodeSize([1, levelSize])
     .separation(
@@ -88,16 +85,15 @@ export function layoutTree(view: ViewTree, direction: Direction = 'vertical'): T
   if (nodes.length === 0) return { cards: [], links: [], toggles: [], width: 0, height: 0 };
 
   /** Toạ độ góc trên-trái của khối */
-  const unitOrigin = (d: (typeof nodes)[number]) => {
-    const b = d.x! - breadth(d.data) / 2 - minB + PADDING;
-    const l = (d.depth - depthOffset) * levelSize + PADDING;
-    return vertical ? { x: b, y: l } : { x: l, y: b };
-  };
+  const unitOrigin = (d: (typeof nodes)[number]) => ({
+    x: d.x! - breadth(d.data) / 2 - minB + PADDING,
+    y: (d.depth - depthOffset) * levelSize + PADDING,
+  });
   /** Vị trí thẻ thứ i trong khối (0 = người trong họ) */
-  const slot = (o: { x: number; y: number }, i: number) =>
-    vertical
-      ? { x: o.x + i * (CARD_W + SPOUSE_GAP), y: o.y }
-      : { x: o.x, y: o.y + i * (CARD_H + SPOUSE_GAP) };
+  const slot = (o: { x: number; y: number }, i: number) => ({
+    x: o.x + i * (CARD_W + SPOUSE_GAP),
+    y: o.y,
+  });
 
   const cards: CardBox[] = [];
   const links: TreeLayout['links'] = [];
@@ -121,21 +117,15 @@ export function layoutTree(view: ViewTree, direction: Direction = 'vertical'): T
       // Nối vợ/chồng: đoạn ngắn qua khe giữa hai thẻ liền kề
       const prev = slot(o, i);
       const key = `s-${node.person.id}-${s.id}`;
-      links.push(
-        vertical
-          ? { key, kind: 'spouse', d: `M${prev.x + CARD_W},${o.y + CARD_H / 2}H${pos.x}` }
-          : { key, kind: 'spouse', d: `M${o.x + CARD_W / 2},${prev.y + CARD_H}V${pos.y}` },
-      );
+      links.push({ key, kind: 'spouse', d: `M${prev.x + CARD_W},${o.y + CARD_H / 2}H${pos.x}` });
     });
 
     if (node.hasChildren) {
       // Nút nằm hẳn ngoài thẻ (tâm cách mép 18px) để không che chữ
-      const t = vertical
-        ? { x: o.x + CARD_W / 2, y: o.y + CARD_H + 18 }
-        : { x: o.x + CARD_W + 18, y: o.y + CARD_H / 2 };
       toggles.push({
         id: node.person.id,
-        ...t,
+        x: o.x + CARD_W / 2,
+        y: o.y + CARD_H + 18,
         expanded: node.expanded,
         hidden: node.hiddenDescendants,
       });
@@ -151,28 +141,18 @@ export function layoutTree(view: ViewTree, direction: Direction = 'vertical'): T
     const co = origins.get(d.data.node!.person.id)!;
     const k = d.data.node!.parentSpouseIndex;
     const key = `c-${parent.person.id}-${d.data.node!.person.id}`;
-    if (vertical) {
-      const sx = k >= 0 ? slot(po, k + 1).x - SPOUSE_GAP / 2 : po.x + CARD_W / 2;
-      const sy = k >= 0 ? po.y + CARD_H / 2 : po.y + CARD_H;
-      const cx = co.x + CARD_W / 2;
-      const midY = co.y - LEVEL_GAP_V / 2 + 6;
-      links.push({ key, kind: 'child', d: `M${sx},${sy}V${midY}H${cx}V${co.y}` });
-    } else {
-      const sy = k >= 0 ? slot(po, k + 1).y - SPOUSE_GAP / 2 : po.y + CARD_H / 2;
-      const sx = k >= 0 ? po.x + CARD_W / 2 : po.x + CARD_W;
-      const cy = co.y + CARD_H / 2;
-      const midX = co.x - LEVEL_GAP_H / 2 + 6;
-      links.push({ key, kind: 'child', d: `M${sx},${sy}H${midX}V${cy}H${co.x}` });
-    }
+    const sx = k >= 0 ? slot(po, k + 1).x - SPOUSE_GAP / 2 : po.x + CARD_W / 2;
+    const sy = k >= 0 ? po.y + CARD_H / 2 : po.y + CARD_H;
+    const cx = co.x + CARD_W / 2;
+    const midY = co.y - LEVEL_GAP / 2 + 6;
+    links.push({ key, kind: 'child', d: `M${sx},${sy}V${midY}H${cx}V${co.y}` });
   }
 
-  const span = maxB - minB + PADDING * 2;
-  const depthSpan = maxDepth * levelSize + (vertical ? CARD_H : CARD_W) + PADDING * 2 + 24;
   return {
     cards,
     links,
     toggles,
-    width: vertical ? span : depthSpan,
-    height: vertical ? depthSpan : span,
+    width: maxB - minB + PADDING * 2,
+    height: maxDepth * levelSize + CARD_H + PADDING * 2 + 24,
   };
 }

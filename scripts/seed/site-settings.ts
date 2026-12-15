@@ -6,7 +6,7 @@ import { DEFAULT_SITE_SETTINGS, type SiteSettings } from '../../src/lib/site-set
  * chạy lại seed không xoá mất.
  */
 export const SEED_SITE_SETTINGS: Omit<SiteSettings, 'bannerKey' | 'bannerSmallKey'> = {
-  clanName: 'Họ Nguyễn Đình',
+  clanName: 'Nguyễn Đình',
   motto: DEFAULT_SITE_SETTINGS.motto,
   coupletFirstHan: DEFAULT_SITE_SETTINGS.coupletFirstHan,
   coupletFirstViet: DEFAULT_SITE_SETTINGS.coupletFirstViet,

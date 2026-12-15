@@ -1,7 +1,7 @@
 ---
 import PatternBand from '~/components/decor/PatternBand.astro';
 import { MAIN_NAV } from '~/lib/nav';
-import { phoneDigits, type SiteSettings } from '~/lib/site-settings';
+import { clanTitle, phoneDigits, type SiteSettings } from '~/lib/site-settings';
 
 interface Props {
   settings: SiteSettings;
@@ -97,6 +97,6 @@ const year = new Date().getFullYear();
   </div>
   <div class="border-t border-paper/20 py-4 text-center text-sm text-paper/85">
     © {year}
-    {settings.clanName}
+    {clanTitle(settings.clanName)}
   </div>
 </footer>

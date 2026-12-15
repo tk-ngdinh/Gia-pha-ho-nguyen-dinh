@@ -128,7 +128,7 @@ Menu chính (≤ 7 mục): **Trang chủ · Phả đồ · Phả ký · Văn th�
 
 ### 5.2 Phả đồ `/pha-do`
 Ba chế độ xem, chuyển bằng tab:
-- **Cây**: kéo để di chuyển, cuộn/chụm ngón tay để phóng to; mỗi người là một thẻ (ảnh, họ tên, năm sinh–mất, đời). Vợ/chồng hiển thị cạnh nhau; người nhiều vợ/chồng thì nối con với đúng mẹ/cha. Nút tròn dưới thẻ để thu gọn/mở rộng nhánh con. Bấm vào thẻ mở panel: **Xem chi tiết**, **Xem đời sau** (chỉ hiện nhánh con của người này), **Về gốc**. Tuỳ chọn: số đời hiển thị, ẩn/hiện vợ chồng, hướng cây dọc/ngang. Người đã mất: ảnh đen trắng (CSS `grayscale`), người còn sống: ảnh màu. Không có ảnh thì dùng avatar mặc định theo giới tính.
+- **Cây**: kéo để di chuyển, cuộn/chụm ngón tay để phóng to; mỗi người là một thẻ (ảnh, họ tên, năm sinh–mất, đời). Vợ/chồng hiển thị cạnh nhau; người nhiều vợ/chồng thì nối con với đúng mẹ/cha. Nút tròn dưới thẻ để thu gọn/mở rộng nhánh con. Bấm vào thẻ mở panel: **Xem chi tiết**, **Xem đời sau** (chỉ hiện nhánh con của người này), **Về gốc**. Không có tuỳ chọn hiển thị (chủ dự án chốt sau M7): luôn hiện con gái và vợ/chồng, cây dọc, mở sẵn 3 đời. Người đã mất: ảnh đen trắng (CSS `grayscale`), người còn sống: ảnh màu. Không có ảnh thì dùng avatar mặc định theo giới tính.
 - **Thư mục**: danh sách lồng nhau thu gọn được, mỗi dòng có số đời trong vòng tròn.
 - **Danh sách**: lưới thẻ thành viên, lọc theo đời, chi/phái, tìm theo tên (bỏ dấu khi tìm: "nguyen van an" khớp "Nguyễn Văn An").
 - Ô **Tìm nhanh** dùng chung: chọn kết quả sẽ cuộn/zoom tới người đó trên cây.
@@ -159,7 +159,7 @@ Ba chế độ xem, chuyển bằng tab:
 
 ### 5.8 Khác
 - Trang 404 thân thiện; sitemap.xml (hồ sơ thành viên chỉ gồm người **đã mất**; hồ sơ người còn sống hoặc chưa rõ không vào sitemap và có `noindex` — chủ dự án chốt khi phát hành); robots.txt; thẻ Open Graph (ảnh xem trước đẹp khi gửi link qua Zalo/Facebook). Ảnh OG là **ảnh tĩnh theo loại trang** (trang chủ, phả đồ, văn thơ, album…; album/bài viết có thể dùng ảnh bìa sẵn có), **không tạo ảnh động** trên Worker.
-- Nút **tăng/giảm cỡ chữ** trên header (lưu vào localStorage, bọc try/catch).
+- ~~Nút tăng/giảm cỡ chữ trên header~~ — đã bỏ sau M7 theo góp ý chủ dự án (máy tính dùng Ctrl + cuộn; điện thoại dùng cỡ mặc định ≥ 17px).
 
 ## 6. Trang quản trị `/quan-tri`
 

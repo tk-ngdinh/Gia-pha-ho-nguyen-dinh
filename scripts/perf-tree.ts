@@ -161,9 +161,8 @@ try {
     `\n[Lần đầu, chưa có cache] byte đầu ${cold.ttfb}, HTML xong ${cold.html}, DOMContentLoaded ${cold.dcl}, hiện cây ${cold.tree} ms`,
   );
 
+  // Phả đồ luôn mở sẵn 3 đời (tuỳ chọn số đời / ẩn con gái đã bỏ theo góp ý chủ dự án)
   await measure(page, '3 đời mở sẵn', '');
-  await measure(page, 'Mở toàn bộ', '?depth=all');
-  await measure(page, 'Mở toàn bộ, ẩn con gái', '?depth=all&daughters=0');
 } catch (error) {
   // Không in chi tiết lỗi của Playwright: nó mô tả phần tử (có thể chứa họ tên thật)
   console.error(`Đo thất bại: ${error instanceof Error ? error.name : 'lỗi không rõ'}`);

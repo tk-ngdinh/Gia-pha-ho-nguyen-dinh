@@ -11,7 +11,7 @@ import {
   buildViewTree,
   describeRelation,
   formatLifeYears,
-  isHideableDaughter,
+  TREE_OPEN_DEPTH,
   type TreeData,
   type TreePerson,
   type ViewNode,
@@ -24,13 +24,7 @@ import ListView from './ListView';
 import { Avatar } from './PersonCard';
 import SearchBox from './SearchBox';
 import TreeCanvas, { type CanvasCommand } from './TreeCanvas';
-import {
-  DEPTH_OPTIONS,
-  parseTreeUrl,
-  serializeTreeUrl,
-  type TreeUrlState,
-  type TreeView,
-} from './url-state';
+import { parseTreeUrl, serializeTreeUrl, type TreeUrlState, type TreeView } from './url-state';
 
 const TABS: { id: TreeView; label: string }[] = [
   { id: 'tree', label: 'Cây' },
@@ -81,19 +75,12 @@ export default function FamilyTreeApp({ json }: { json: string }) {
   }, [state]);
 
   const view = useMemo(
-    () =>
-      buildViewTree(index, {
-        rootId: state.root,
-        depth: state.depth,
-        showDaughters: state.showDaughters,
-        showSpouses: state.showSpouses,
-        overrides,
-      }),
-    [index, state.root, state.depth, state.showDaughters, state.showSpouses, overrides],
+    () => buildViewTree(index, { rootId: state.root, depth: TREE_OPEN_DEPTH, overrides }),
+    [index, state.root, overrides],
   );
   const layout = useMemo(
-    () => (state.view === 'tree' ? layoutTree(view, state.direction) : null),
-    [view, state.view, state.direction],
+    () => (state.view === 'tree' ? layoutTree(view) : null),
+    [view, state.view],
   );
 
   const update = (patch: Partial<TreeUrlState>, cmd: CanvasCommand['kind'] = 'fit') => {
@@ -118,7 +105,6 @@ export default function FamilyTreeApp({ json }: { json: string }) {
     (id: string) => {
       const anchor = anchorOf(index, id);
       const ancestors = ancestorsOf(index, anchor);
-      const person = index.byId.get(id)!;
       setOverrides((prev) => {
         const next = new Map(prev);
         for (const a of ancestors) next.set(a, true);
@@ -129,9 +115,6 @@ export default function FamilyTreeApp({ json }: { json: string }) {
         view: 'tree',
         focus: id,
         root: s.root && (s.root === anchor || ancestors.includes(s.root)) ? s.root : null,
-        showDaughters:
-          s.showDaughters || isHideableDaughter(index, person) ? true : s.showDaughters,
-        showSpouses: s.showSpouses || !person.inLine,
       }));
       setSelectedId(null);
       issue('focus', id);
@@ -141,10 +124,6 @@ export default function FamilyTreeApp({ json }: { json: string }) {
 
   const selected = selectedId ? index.byId.get(selectedId) : undefined;
   const rootPerson = state.root ? index.byId.get(state.root) : undefined;
-  const isHiddenDaughter = useCallback(
-    (id: string) => isHideableDaughter(index, index.byId.get(id)!),
-    [index],
-  );
 
   // Panel khi bấm vào một người: ngăn kéo dưới đáy (mobile), hộp nổi góc phải khung cây (desktop)
   const panel = (selected: TreePerson) => (
@@ -200,90 +179,27 @@ export default function FamilyTreeApp({ json }: { json: string }) {
     </div>
   );
 
-  const checkbox = 'size-5 accent-son';
   return (
     <div className="flex flex-col gap-4">
       <SearchBox entries={entries} onPick={focusPerson} initialQuery={initialQuery} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Chế độ xem"
-          className="inline-flex rounded-xl border-2 border-son p-1"
-        >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={state.view === t.id}
-              onClick={() => update({ view: t.id })}
-              className={`min-h-11 rounded-lg px-4 font-semibold ${state.view === t.id ? 'bg-son text-paper' : 'text-son'}`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <details className="group w-full rounded-xl border border-gold/40 bg-white/70 px-4 py-2 sm:w-auto">
-          <summary className="min-h-10 cursor-pointer py-2 font-semibold text-wood">
-            Tuỳ chọn hiển thị
-          </summary>
-          <div className="flex flex-col gap-3 pb-2">
-            <label className="flex items-center gap-2">
-              Số đời mở sẵn
-              <select
-                className="h-11 rounded-lg border-2 border-wood/40 bg-white px-2"
-                value={state.depth === Infinity ? 'all' : String(state.depth)}
-                onChange={(e) => {
-                  setOverrides(new Map());
-                  update({ depth: e.target.value === 'all' ? Infinity : Number(e.target.value) });
-                }}
-              >
-                {DEPTH_OPTIONS.map((d) => (
-                  <option key={d} value={d === Infinity ? 'all' : d}>
-                    {d === Infinity ? 'Tất cả' : `${d} đời`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                className={checkbox}
-                checked={state.showDaughters}
-                onChange={(e) => update({ showDaughters: e.target.checked }, 'keep')}
-              />
-              Hiện con gái
-            </label>
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                className={checkbox}
-                checked={state.showSpouses}
-                onChange={(e) => update({ showSpouses: e.target.checked }, 'keep')}
-              />
-              Hiện vợ/chồng
-            </label>
-            {state.view === 'tree' && (
-              <fieldset className="flex items-center gap-3">
-                <legend className="sr-only">Hướng cây</legend>
-                <span aria-hidden="true">Hướng cây</span>
-                {(['vertical', 'horizontal'] as const).map((d) => (
-                  <label key={d} className="flex min-h-11 items-center gap-1">
-                    <input
-                      type="radio"
-                      name="tree-direction"
-                      className={checkbox}
-                      checked={state.direction === d}
-                      onChange={() => update({ direction: d })}
-                    />
-                    {d === 'vertical' ? 'Dọc' : 'Ngang'}
-                  </label>
-                ))}
-              </fieldset>
-            )}
-          </div>
-        </details>
+      <div
+        role="tablist"
+        aria-label="Chế độ xem"
+        className="inline-flex self-start rounded-xl border-2 border-son p-1"
+      >
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={state.view === t.id}
+            onClick={() => update({ view: t.id })}
+            className={`min-h-11 rounded-lg px-4 font-semibold ${state.view === t.id ? 'bg-son text-paper' : 'text-son'}`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {rootPerson && (
@@ -319,14 +235,7 @@ export default function FamilyTreeApp({ json }: { json: string }) {
       {state.view === 'dir' && (
         <DirectoryView view={view} highlightId={state.focus} onToggle={toggle} />
       )}
-      {state.view === 'list' && (
-        <ListView
-          entries={entries}
-          branches={branches}
-          showDaughters={state.showDaughters}
-          isHiddenDaughter={isHiddenDaughter}
-        />
-      )}
+      {state.view === 'list' && <ListView entries={entries} branches={branches} />}
     </div>
   );
 }

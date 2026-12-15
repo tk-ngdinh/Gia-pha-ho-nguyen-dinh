@@ -5,6 +5,7 @@ import { addYears, occurrencesBetween } from '~/lib/calendar';
 import { loadCalendarSources } from '~/lib/content.server';
 import { buildIcs } from '~/lib/ics';
 import { todayInVietnam } from '~/lib/lunar';
+import { clanTitle } from '~/lib/site-settings';
 import { loadSiteSettings } from '~/lib/site-settings.server';
 
 export const GET: APIRoute = async ({ request, url }) => {
@@ -16,7 +17,7 @@ export const GET: APIRoute = async ({ request, url }) => {
     const today = todayInVietnam();
     const entries = occurrencesBetween(memorials, events, today, addYears(today, 3));
     const body = buildIcs(entries, {
-      calendarName: `Lịch giỗ – ${settings.clanName}`,
+      calendarName: `Lịch giỗ – ${clanTitle(settings.clanName)}`,
       siteUrl: url.origin,
       now: new Date(),
     });

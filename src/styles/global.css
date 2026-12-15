@@ -32,17 +32,6 @@
     text-size-adjust: 100%;
   }
 
-  /* Cỡ chữ người xem chọn bằng nút A− / A+ (lưu localStorage, xem BaseLayout + Header) */
-  html[data-co-chu='1'] {
-    font-size: 118.75%; /* 19px */
-  }
-  html[data-co-chu='2'] {
-    font-size: 131.25%; /* 21px */
-  }
-  html[data-co-chu='3'] {
-    font-size: 150%; /* 24px */
-  }
-
   body {
     @apply bg-paper font-sans text-ink antialiased;
     line-height: 1.65;

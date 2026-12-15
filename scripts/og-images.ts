@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test';
 
 import { OG_IMAGES, type OgKind } from '../src/lib/seo';
 
-const CLAN = 'Gia phả họ Nguyễn Đình';
+const CLAN = 'Dòng họ Nguyễn Đình';
 const PAGES: Record<OgKind, { title: string; line: string; icon: string }> = {
   'trang-chu': {
     title: CLAN,

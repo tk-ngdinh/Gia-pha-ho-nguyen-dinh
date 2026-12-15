@@ -35,11 +35,12 @@ const generations = new Set(data.persons.map((p) => p.generation)).size;
       </p>
       {/* Truyền chuỗi JSON: gọn hơn nhiều so với cách Astro tự tuần tự hoá mảng đối tượng */}
       <FamilyTreeApp client:only="react" json={JSON.stringify(data)}>
-        {/* Giữ chỗ đúng bằng chiều cao phả đồ (ô tìm + thanh công cụ + khung cây 70dvh) để chân
-            trang không nhảy khi cây hiện ra (CLS). Thanh công cụ xuống 2 dòng trên điện thoại. */}
+        {/* Giữ chỗ đúng bằng chiều cao phả đồ để chân trang không nhảy khi cây hiện ra (CLS):
+            ô tìm 3rem + gap 1rem + hàng tab (2,75rem + p-1 + viền 2×2px) + gap 1rem + khung cây
+            70dvh. Thanh tab một hàng trên mọi khổ màn hình (đã bỏ khung "Tuỳ chọn hiển thị"). */}
         <div
           slot="fallback"
-          class="flex min-h-[calc(max(70dvh,420px)+13rem)] items-center justify-center rounded-xl border border-gold/40 bg-white/60 p-6 text-center text-wood sm:min-h-[calc(max(70dvh,420px)+8.75rem)]"
+          class="flex min-h-[calc(max(70dvh,420px)+8.25rem+4px)] items-center justify-center rounded-xl border border-gold/40 bg-white/60 p-6 text-center text-wood"
         >
           Đang tải phả đồ…
         </div>

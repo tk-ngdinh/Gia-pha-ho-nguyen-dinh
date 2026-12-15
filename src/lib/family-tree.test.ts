@@ -16,6 +16,7 @@ import {
   type TreePerson,
   toTreePerson,
   type ViewNode,
+  TREE_OPEN_DEPTH,
 } from './family-tree';
 
 type PersonRow = typeof persons.$inferSelect;
@@ -83,8 +84,6 @@ const view = (overrides: Partial<Parameters<typeof buildViewTree>[1]> = {}) =>
   buildViewTree(index, {
     rootId: null,
     depth: Infinity,
-    showDaughters: true,
-    showSpouses: true,
     overrides: new Map(),
     ...overrides,
   });
@@ -182,14 +181,15 @@ describe('cây phả đồ', () => {
     expect(index.roots.map((r) => r.id)).toEqual(['to']);
   });
 
-  it('tắt "Hiện con gái": ẩn con gái không có hậu duệ và đếm số đã ẩn', () => {
-    const root = view({ showDaughters: false }).roots[0]!;
-    expect(ids(root.children)).toEqual(['truong', 'thu', 'ut']);
-    expect(root.hiddenDaughters).toBe(2);
+  it('luôn hiện con gái (kể cả không có hậu duệ) và vợ/chồng', () => {
+    const root = view().roots[0]!;
+    expect(root.children).toHaveLength(5);
+    expect(root.children.filter((c) => c.person.gender === 'female')).toHaveLength(2);
+    expect(root.spouses.length).toBeGreaterThan(0);
   });
 
   it('mở mặc định 3 đời: đời thứ 3 thu gọn, đếm hậu duệ ẩn', () => {
-    const tree = view({ depth: 3 });
+    const tree = view({ depth: TREE_OPEN_DEPTH });
     const truong = tree.roots[0]!.children[0]!;
     const minh = truong.children[0]!;
     expect(minh.expanded).toBe(false);
@@ -215,10 +215,6 @@ describe('cây phả đồ', () => {
     const tree = view({ rootId: 'truong' });
     expect(ids(tree.roots)).toEqual(['truong']);
     expect(tree.visibleCount).toBe(3);
-  });
-
-  it('ẩn vợ chồng', () => {
-    expect(view({ showSpouses: false }).roots[0]!.spouses).toEqual([]);
   });
 
   it('tổ tiên và điểm neo của dâu', () => {

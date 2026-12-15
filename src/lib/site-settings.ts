@@ -23,9 +23,23 @@ export const SITE_SETTING_KEYS = {
 export type SiteSettingField = keyof typeof SITE_SETTING_KEYS;
 export type SiteSettings = Record<SiteSettingField, string>;
 
+/**
+ * Tên hiển thị của dòng họ: "Dòng họ " + họ (clanName chỉ lưu phần họ, vd. "Nguyễn Đình").
+ * Người quản trị lỡ gõ cả "Dòng họ …", "Họ …" hay "Gia phả (dòng) họ …" thì bỏ phần đầu đó
+ * để không lặp chữ. Header viết hoa bằng CSS (`uppercase`, trang có lang="vi").
+ */
+export function clanTitle(clanName: string): string {
+  const surname = clanName
+    .normalize('NFC')
+    .trim()
+    .replace(/^(gia phả\s+)?(dòng\s+)?họ(\s+|$)/iu, '')
+    .trim();
+  return surname ? `Dòng họ ${surname}` : 'Dòng họ';
+}
+
 /** Giá trị dùng khi DB trống (chưa seed / chưa cấu hình). */
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  clanName: 'Gia phả dòng họ',
+  clanName: 'Nguyễn Đình',
   motto: 'Nhân sinh do tổ – Uống nước nhớ nguồn',
   coupletFirstHan: '木出千枝由有本',
   coupletFirstViet: 'Mộc xuất thiên chi do hữu bản',
@@ -44,7 +58,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 
 /** Nhãn tiếng Việt cho trang quản trị. */
 export const SITE_SETTING_LABELS: Record<SiteSettingField, string> = {
-  clanName: 'Tên dòng họ',
+  clanName: 'Họ của dòng họ (vd. Nguyễn Đình — đầu trang hiện "DÒNG HỌ NGUYỄN ĐÌNH")',
   motto: 'Câu khẩu hiệu',
   coupletFirstHan: 'Câu đối – vế trên (chữ Hán)',
   coupletFirstViet: 'Câu đối – vế trên (phiên âm)',

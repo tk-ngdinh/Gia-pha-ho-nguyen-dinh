@@ -67,9 +67,6 @@ function Row({
             ))}
           </span>
         )}
-        {node.hiddenDaughters > 0 && (
-          <span className="text-sm text-wood">· và {node.hiddenDaughters} con gái</span>
-        )}
         {!node.expanded && node.hiddenDescendants > 0 && (
           <span className="text-sm text-wood">· {node.hiddenDescendants} con cháu</span>
         )}

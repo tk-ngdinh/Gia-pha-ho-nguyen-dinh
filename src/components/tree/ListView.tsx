@@ -9,13 +9,11 @@ import { Avatar } from './PersonCard';
 interface Props {
   entries: SearchEntry[];
   branches: string[];
-  showDaughters: boolean;
-  isHiddenDaughter: (id: string) => boolean;
 }
 
 const PAGE = 60;
 
-export default function ListView({ entries, branches, showDaughters, isHiddenDaughter }: Props) {
+export default function ListView({ entries, branches }: Props) {
   const [gen, setGen] = useState('');
   const [branch, setBranch] = useState('');
   const [text, setText] = useState('');
@@ -31,7 +29,6 @@ export default function ListView({ entries, branches, showDaughters, isHiddenDau
         (e) =>
           (!gen || e.person.generation === Number(gen)) &&
           (!branch || e.person.branch === branch) &&
-          (showDaughters || !isHiddenDaughter(e.person.id)) &&
           tokens.every((t) => e.folded.includes(t)),
       )
       .sort(
@@ -40,7 +37,7 @@ export default function ListView({ entries, branches, showDaughters, isHiddenDau
           Number(b.person.inLine) - Number(a.person.inLine) ||
           a.person.name.localeCompare(b.person.name, 'vi'),
       );
-  }, [entries, gen, branch, text, showDaughters, isHiddenDaughter]);
+  }, [entries, gen, branch, text]);
 
   const select = 'h-12 rounded-lg border-2 border-wood/40 bg-white px-3 text-base';
   return (

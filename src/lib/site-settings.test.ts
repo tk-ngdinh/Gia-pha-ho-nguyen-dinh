@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  clanTitle,
   DEFAULT_SITE_SETTINGS,
   parseSiteSettings,
   phoneDigits,
@@ -29,6 +30,20 @@ describe('site settings', () => {
       { key: 'zalo_phone', value: '0900' },
     ]);
     expect(parseSiteSettings(rows).zaloPhone).toBe('0900');
+  });
+
+  it('tên hiển thị "Dòng họ …": không lặp chữ khi đã gõ sẵn "Họ"/"Dòng họ"/"Gia phả họ"', () => {
+    expect(clanTitle(DEFAULT_SITE_SETTINGS.clanName)).toBe('Dòng họ Nguyễn Đình');
+    expect(clanTitle('Nguyễn Đình')).toBe('Dòng họ Nguyễn Đình');
+    expect(clanTitle(' Họ Nguyễn Đình ')).toBe('Dòng họ Nguyễn Đình');
+    expect(clanTitle('dòng họ Nguyễn Đình')).toBe('Dòng họ Nguyễn Đình');
+    expect(clanTitle('Gia phả dòng họ Nguyễn Đình')).toBe('Dòng họ Nguyễn Đình');
+    expect(clanTitle('Gia phả họ Nguyễn Đình')).toBe('Dòng họ Nguyễn Đình');
+    // "Hồ" là họ, không phải chữ "họ"
+    expect(clanTitle('Hồ Đắc')).toBe('Dòng họ Hồ Đắc');
+    // Chuỗi dạng tổ hợp (NFD) vẫn nhận ra
+    expect(clanTitle('Họ Lê'.normalize('NFD'))).toBe('Dòng họ Lê');
+    expect(clanTitle('Gia phả dòng họ')).toBe('Dòng họ');
   });
 
   it('phoneDigits', () => {

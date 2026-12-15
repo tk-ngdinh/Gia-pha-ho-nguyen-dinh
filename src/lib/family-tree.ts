@@ -199,10 +199,8 @@ export function anchorOf(index: FamilyIndex, id: string): string {
 export interface ViewOptions {
   /** id gốc ("Xem đời sau"); null = toàn bộ */
   rootId: string | null;
-  /** Số đời mở sẵn tính từ gốc đang xem (Infinity = mở hết) */
+  /** Số đời mở sẵn tính từ gốc đang xem (Infinity = mở hết); trang phả đồ dùng TREE_OPEN_DEPTH */
   depth: number;
-  showDaughters: boolean;
-  showSpouses: boolean;
   /** Ghi đè mở/đóng từng người: true = mở, false = đóng */
   overrides: ReadonlyMap<string, boolean>;
 }
@@ -218,8 +216,6 @@ export interface ViewNode {
   expanded: boolean;
   /** Số hậu duệ đang bị thu gọn (để hiện trên nút) */
   hiddenDescendants: number;
-  /** Số con gái bị ẩn do tắt "Hiện con gái" */
-  hiddenDaughters: number;
 }
 
 export interface ViewTree {
@@ -228,10 +224,11 @@ export interface ViewTree {
   visibleCount: number;
 }
 
-/** Con gái không có hậu duệ trên phả đồ thì được ẩn khi tắt "Hiện con gái". */
-export function isHideableDaughter(index: FamilyIndex, p: TreePerson): boolean {
-  return p.gender === 'female' && p.inLine && !(index.children.get(p.id)?.length ?? 0);
-}
+/**
+ * Số đời mở sẵn của phả đồ (cố định; người xem mở/đóng từng nhánh bằng nút +/−). Luôn hiện con
+ * gái và vợ/chồng, cây dọc — các tuỳ chọn hiển thị đã bỏ theo góp ý chủ dự án.
+ */
+export const TREE_OPEN_DEPTH = 3;
 
 export function buildViewTree(index: FamilyIndex, options: ViewOptions): ViewTree {
   const descendantCount = new Map<string, number>();
@@ -241,7 +238,6 @@ export function buildViewTree(index: FamilyIndex, options: ViewOptions): ViewTre
     descendantCount.set(id, 0); // chặn vòng lặp
     let n = 0;
     for (const c of index.children.get(id) ?? []) {
-      if (!options.showDaughters && isHideableDaughter(index, c)) continue;
       n += 1 + countDesc(c.id);
     }
     descendantCount.set(id, n);
@@ -253,23 +249,15 @@ export function buildViewTree(index: FamilyIndex, options: ViewOptions): ViewTre
   const build = (person: TreePerson, level: number, parentId: string | null): ViewNode => {
     visiting.add(person.id);
     visibleCount++;
-    const spouses = options.showSpouses
-      ? (index.spouses.get(person.id) ?? []).filter((s) => !s.inLine)
-      : [];
-    const allKids = (index.children.get(person.id) ?? []).filter((c) => !visiting.has(c.id));
-    const kids = options.showDaughters
-      ? allKids
-      : allKids.filter((c) => !isHideableDaughter(index, c));
-    const hiddenDaughters = allKids.length - kids.length;
+    const spouses = (index.spouses.get(person.id) ?? []).filter((s) => !s.inLine);
+    const kids = (index.children.get(person.id) ?? []).filter((c) => !visiting.has(c.id));
     const override = options.overrides.get(person.id);
     const expanded = kids.length > 0 && (override ?? level < options.depth - 1);
 
     let parentSpouseIndex = -1;
     if (parentId) {
       const other = otherParentId(person, parentId);
-      const parentSpouses = options.showSpouses
-        ? (index.spouses.get(parentId) ?? []).filter((s) => !s.inLine)
-        : [];
+      const parentSpouses = (index.spouses.get(parentId) ?? []).filter((s) => !s.inLine);
       parentSpouseIndex = other ? parentSpouses.findIndex((s) => s.id === other) : -1;
     }
 
@@ -281,7 +269,6 @@ export function buildViewTree(index: FamilyIndex, options: ViewOptions): ViewTre
       hasChildren: kids.length > 0,
       expanded,
       hiddenDescendants: expanded ? 0 : countDesc(person.id),
-      hiddenDaughters,
     };
     visiting.delete(person.id);
     return node;

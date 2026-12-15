@@ -2,6 +2,51 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Sau M7 — góp ý chủ dự án (15/12/2026)
+
+Theo `docs/GOP_Y.md` (2 mục, chủ dự án đã chốt).
+
+### Header
+
+- Bỏ logo tròn "DH" (ấn triện tự vẽ): xoá component `ClanSeal.astro` (không còn chỗ dùng).
+- Tiêu đề **DÒNG HỌ NGUYỄN ĐÌNH**. `site_settings.clan_name` chỉ lưu **phần họ** (`Nguyễn Đình`,
+  mặc định và dữ liệu mẫu); tên hiển thị = `clanTitle()` (`src/lib/site-settings.ts`) = "Dòng họ
+  " + họ. Nếu người quản trị gõ cả "Họ …", "Dòng họ …" hay "Gia phả (dòng) họ …" thì phần đầu bị
+  bỏ để không lặp chữ (có unit test, kể cả chuỗi Unicode dạng tổ hợp NFD). Header viết hoa bằng
+  CSS `uppercase` (trang có `lang="vi"` nên dấu đúng: Ò, Ọ, Ễ, Đ, Ì); chữ gốc trong DOM vẫn
+  thường → trình đọc màn hình không đánh vần từng chữ cái.
+- Cùng một tên hiển thị cho `<title>` ("Phả đồ · Dòng họ Nguyễn Đình"), `og:site_name`,
+  `og:title` của trang chủ, chân trang, tiêu đề lớn trang chủ, tên lịch `.ics`. Ảnh OG tĩnh
+  (`public/og/`) vẽ lại với dòng "Dòng họ Nguyễn Đình" (trước: "Gia phả họ Nguyễn Đình").
+- Dòng phụ (câu khẩu hiệu) giữ nguyên.
+- **Bỏ nút cỡ chữ A− / A+** (cả ngăn menu điện thoại), script đọc `localStorage` trong `<head>`,
+  CSS `html[data-co-chu]`, vùng `aria-live` và test. Lý do (chủ dự án): máy tính đã có Ctrl + cuộn
+  để phóng to; điện thoại dùng cỡ mặc định 17px (SPEC mục 9). Giá trị `co-chu` cũ còn trong
+  `localStorage` của ai đó không còn tác dụng. Thay mục M7 "Cỡ chữ".
+
+### Phả đồ — bỏ khung "Tuỳ chọn hiển thị"
+
+- Xoá khung gồm: số đời mở sẵn, hiện con gái, hiện vợ/chồng, hướng cây. Mặc định cố định: **luôn
+  hiện con gái và vợ/chồng, cây dọc, mở sẵn 3 đời** (`TREE_OPEN_DEPTH`); nút tròn +/− dưới thẻ
+  vẫn mở/đóng từng nhánh (không mở hết ~418 người ngay từ đầu để cây dễ đọc, mượt trên điện thoại).
+- URL chỉ còn `view`, `focus`, `root`. Link cũ có `depth`, `daughters`, `spouses`, `dir` vẫn mở
+  bình thường: các tham số đó bị bỏ qua và URL được viết lại gọn (unit test + e2e).
+- Xoá code chỉ phục vụ tuỳ chọn đã bỏ: `isHideableDaughter`, `hiddenDaughters` ("và N con gái"),
+  `showDaughters`/`showSpouses` trong `buildViewTree`, chế độ cây ngang trong `layoutTree`
+  (`Direction`), `DEPTH_OPTIONS`; `pnpm perf:tree` chỉ còn đo mặc định 3 đời.
+- Thanh công cụ của phả đồ giờ chỉ còn một hàng (ba tab) trên mọi khổ màn hình → khung giữ chỗ
+  "Đang tải phả đồ…" thấp lại tương ứng để chân trang không nhảy (CLS 0).
+
+### Kiểm tra sau góp ý
+
+- Lighthouse mobile (`astro build --mode perf` + `preview`), Hiệu năng / Tiếp cận:
+  - Dữ liệu mẫu: trang chủ 100 / 100, phả đồ 100 / 97 (CLS 0).
+  - Dữ liệu thật (418 người, banner thật): trang chủ 93 / 100, phả đồ 96 / 97 (CLS 0).
+  - CLS trang chủ 0,01–0,02 do phông chữ Hán của câu đối tải sau sự kiện `load` (quyết định M7),
+    không liên quan header.
+- Header ở khổ 390px: tiêu đề xuống hai dòng cân bằng (`text-balance`: "DÒNG HỌ / NGUYỄN
+  ĐÌNH") thay vì để lẻ một chữ; từ ~400px trở lên nằm một dòng.
+
 ## Phát hành (15/12/2026)
 
 ### Hồ sơ "chưa rõ còn sống" không lập chỉ mục (chủ dự án chốt)
@@ -35,7 +80,7 @@ Quyết định nhỏ do agent tự chọn, và quyết định lớn đã đư�
 - `robots.txt`: chặn `/quan-tri` và `/api/`, trỏ tới sitemap.
 - Trang 404: mã 404, `noindex`, không có canonical; ba lối đi tiếp (trang chủ, phả đồ, lịch giỗ).
 
-### Cỡ chữ
+### Cỡ chữ (đã bỏ sau M7 theo góp ý chủ dự án — xem mục "Sau M7")
 
 - Nút **A− / A+** ở đầu trang (máy tính) và trong ngăn menu (điện thoại); 4 mức: 17px (mặc định),
   ~20, ~22, ~25,5px, đổi `font-size` của `<html>` nên mọi kích thước theo `rem` co giãn theo.
@@ -314,6 +359,9 @@ tính vào CPU của Worker) nên là cận trên — đều dưới mức 10 ms
   **con chưa rõ mẹ đi ra từ dưới thẻ người cha và xếp sau cùng**, không gán cho vợ cả.
 - Dâu/rể (người ngoài họ) chỉ hiện cạnh vợ/chồng, không thành gốc riêng; tìm họ thì cây zoom tới
   khối của người trong họ.
+- *Sau M7: các tuỳ chọn hiển thị (số đời, hiện con gái, hiện vợ/chồng, hướng cây) đã bỏ theo góp
+  ý chủ dự án — luôn hiện đủ, cây dọc, mở sẵn 3 đời; xem mục "Sau M7". Ba gạch đầu dòng dưới đây
+  là thiết kế ban đầu.*
 - **"Hiện con gái"** (mặc định bật, `?daughters=0` khi tắt): khi tắt chỉ ẩn con gái **không có con
   trên phả đồ**; con gái có hậu duệ vẫn hiện để không đứt nhánh. Ô của cha ghi "và N con gái".
 - Mở sẵn 3 đời (`?depth=`, chọn 2–7 hoặc tất cả); nút tròn dưới thẻ mở/đóng từng nhánh, ghi số

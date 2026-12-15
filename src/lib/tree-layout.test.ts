@@ -69,35 +69,30 @@ describe('bố cục phả đồ', () => {
   const view = buildViewTree(index, {
     rootId: null,
     depth: Infinity,
-    showDaughters: true,
-    showSpouses: true,
     overrides: new Map(),
   });
 
-  it.each(['vertical', 'horizontal'] as const)(
-    '500 người, không thẻ nào chồng lên nhau (%s)',
-    (dir) => {
-      const layout = layoutTree(view, dir);
-      expect(layout.cards).toHaveLength(500);
-      const sorted = [...layout.cards].sort((a, b) => a.y - b.y || a.x - b.x);
-      let collisions = 0;
-      for (let i = 0; i < sorted.length; i++) {
-        for (let j = i + 1; j < sorted.length && sorted[j]!.y - sorted[i]!.y < CARD_H; j++) {
-          if (overlaps(sorted[i]!, sorted[j]!)) collisions++;
-        }
+  it('500 người, không thẻ nào chồng lên nhau', () => {
+    const layout = layoutTree(view);
+    expect(layout.cards).toHaveLength(500);
+    const sorted = [...layout.cards].sort((a, b) => a.y - b.y || a.x - b.x);
+    let collisions = 0;
+    for (let i = 0; i < sorted.length; i++) {
+      for (let j = i + 1; j < sorted.length && sorted[j]!.y - sorted[i]!.y < CARD_H; j++) {
+        if (overlaps(sorted[i]!, sorted[j]!)) collisions++;
       }
-      expect(collisions).toBe(0);
-      for (const c of layout.cards) {
-        expect(c.x).toBeGreaterThanOrEqual(0);
-        expect(c.y).toBeGreaterThanOrEqual(0);
-        expect(c.x + CARD_W).toBeLessThanOrEqual(layout.width);
-        expect(c.y + CARD_H).toBeLessThanOrEqual(layout.height);
-      }
-    },
-  );
+    }
+    expect(collisions).toBe(0);
+    for (const c of layout.cards) {
+      expect(c.x).toBeGreaterThanOrEqual(0);
+      expect(c.y).toBeGreaterThanOrEqual(0);
+      expect(c.x + CARD_W).toBeLessThanOrEqual(layout.width);
+      expect(c.y + CARD_H).toBeLessThanOrEqual(layout.height);
+    }
+  });
 
   it('vợ nằm ngay cạnh chồng; mọi con có đường nối', () => {
-    const layout = layoutTree(view, 'vertical');
+    const layout = layoutTree(view);
     const byId = new Map(layout.cards.map((c) => [c.person.id, c]));
     for (const m of data.marriages) {
       const a = byId.get(m.a)!;
@@ -111,7 +106,7 @@ describe('bố cục phả đồ', () => {
 
   it('bố cục 500 người đủ nhanh', () => {
     const start = performance.now();
-    for (let i = 0; i < 10; i++) layoutTree(view, 'vertical');
+    for (let i = 0; i < 10; i++) layoutTree(view);
     expect((performance.now() - start) / 10).toBeLessThan(50);
   });
 });

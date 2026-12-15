@@ -82,27 +82,27 @@ test('trang 404: mã 404, noindex, có đường về trang chủ', async ({ pag
   );
 });
 
-test('cỡ chữ: A+ / A− đổi cỡ chữ, lưu qua lần tải lại', async ({ page }) => {
+test('đầu trang: tiêu đề "DÒNG HỌ NGUYỄN ĐÌNH", không logo tròn, không nút cỡ chữ; cỡ chữ 17px', async ({
+  page,
+}) => {
   await page.goto('/');
-  const fontSize = () =>
-    page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
-  const base = await fontSize();
-  // Điện thoại: nút nằm trong ngăn menu
+  const brand = page.getByTestId('site-brand');
+  // innerText theo CSS text-transform: viết hoa đúng dấu tiếng Việt
+  expect(await page.getByTestId('clan-name').innerText()).toBe('DÒNG HỌ NGUYỄN ĐÌNH');
+  expect(await page.getByTestId('clan-name').textContent()).toContain('Dòng họ Nguyễn Đình');
+  await expect(brand.locator('svg')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Cỡ chữ' })).toHaveCount(0);
+  await expect(page).toHaveTitle('Dòng họ Nguyễn Đình');
+  expect(
+    await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize)),
+  ).toBe(17);
+  // Menu điện thoại vẫn mở/đóng bình thường, không còn khối cỡ chữ
   await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
-  const bigger = page.getByRole('dialog').getByRole('button', { name: 'To hơn' });
-  await bigger.click();
-  await bigger.click();
-  expect(await fontSize()).toBeGreaterThan(base + 3);
-  await page.reload();
-  expect(await fontSize()).toBeGreaterThan(base + 3);
-  await page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true }).click();
-  const smaller = page.getByRole('dialog').getByRole('button', { name: 'Nhỏ hơn' });
-  await smaller.click();
-  await smaller.click();
-  // Đã về mức tối thiểu (17px): nút giảm báo vô hiệu
-  await expect(smaller).toHaveAttribute('aria-disabled', 'true');
-  expect(await fontSize()).toBe(base); // không nhỏ hơn mức tối thiểu 17px
-  expect(base).toBe(17);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: 'Phả đồ' })).toBeVisible();
+  await expect(dialog.getByText('Cỡ chữ')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Đóng' }).click();
+  await expect(dialog).toBeHidden();
 });
 
 test('sitemap + robots: không có trang quản trị; hồ sơ người còn sống / chưa rõ không vào sitemap, có noindex; người đã mất thì có', async ({

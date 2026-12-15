@@ -54,22 +54,41 @@ test('tìm nhanh bỏ dấu → zoom tới người trên cây, URL giữ trạn
   await expect(page.locator('.tree-canvas .ring-son')).toContainText('Nguyễn Mẫu Lễ');
 });
 
-test('thư mục: con chưa rõ mẹ xếp sau, tên "…" giữ nguyên; tắt con gái ghi "và N con gái"', async ({
-  page,
-}) => {
-  await page.goto('/pha-do?view=dir&depth=all');
+test('thư mục: con chưa rõ mẹ xếp sau, tên "…" giữ nguyên; luôn hiện con gái', async ({ page }) => {
+  await page.goto('/pha-do?view=dir');
+  // Mở sẵn 3 đời: bấm mở từng nhánh còn thu gọn cho tới hết (dữ liệu mẫu ~42 người)
+  await expect(page.getByRole('list', { name: 'Phả đồ dạng thư mục' })).toBeVisible();
+  const collapsed = page.getByRole('button', { name: /^Mở con cháu của / });
+  while (await collapsed.count()) await collapsed.first().click();
   const masked = page.getByRole('link', { name: 'Nguyễn Thị …', exact: true });
   await expect(masked).toBeVisible();
   // Trong danh sách con của cùng cha, người chưa rõ mẹ đứng sau các con đã rõ mẹ
   const siblings = masked.locator('xpath=ancestor::ul[1]/li/div/a[1]');
   const names = await siblings.allTextContents();
   expect(names.at(-1)).toBe('Nguyễn Thị …');
+  await expect(page.getByText(/và \d+ con gái/)).toHaveCount(0);
+});
 
-  await page.getByText('Tuỳ chọn hiển thị').click();
-  await page.getByLabel('Hiện con gái').uncheck();
-  await expect(page).toHaveURL(/daughters=0/);
-  await expect(page.getByText(/và \d+ con gái/).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Nguyễn Thị …', exact: true })).toHaveCount(0);
+test('không còn khung "Tuỳ chọn hiển thị"; link cũ có depth/daughters/spouses/dir vẫn mở, tham số bị bỏ', async ({
+  page,
+}) => {
+  await page.goto('/pha-do?depth=all&daughters=0&spouses=0&dir=h');
+  const tree = page.locator('.tree-canvas');
+  await expect(tree.locator('[data-person]').first()).toBeVisible();
+  await expect(page.getByText('Tuỳ chọn hiển thị')).toHaveCount(0);
+  await expect(page.getByLabel('Hiện con gái')).toHaveCount(0);
+  // URL được viết lại gọn: không còn tham số cũ
+  await expect(page).toHaveURL(/\/pha-do$/);
+  // Mặc định cố định: cây dọc, mở sẵn 3 đời, có vợ/chồng, có nút +/− mở từng nhánh
+  await expect(tree.locator('button[aria-expanded="false"]').first()).toBeVisible();
+  const cards = await tree.locator('[data-person]').evaluateAll((els) =>
+    els.map((el) => ({
+      y: Math.round((el as HTMLElement).offsetTop),
+      spouse: el.textContent?.includes('(vợ/chồng)') ?? false,
+    })),
+  );
+  expect(new Set(cards.map((c) => c.y)).size).toBe(3);
+  expect(cards.some((c) => c.spouse)).toBe(true);
 });
 
 test('người chưa rõ còn sống: hồ sơ ghi "Chưa rõ", không hiện "?–?"', async ({ page }) => {

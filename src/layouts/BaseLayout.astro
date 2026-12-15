@@ -4,6 +4,7 @@ import '~/styles/global.css';
 import Footer from '~/components/layout/Footer.astro';
 import Header from '~/components/layout/Header.astro';
 import { absoluteUrl, ogImageFor, truncateDescription } from '~/lib/seo';
+import { clanTitle } from '~/lib/site-settings';
 import { loadSiteSettings } from '~/lib/site-settings.server';
 
 interface Props {
@@ -18,9 +19,10 @@ interface Props {
 }
 const { title, description, image, ogType = 'website', noindex = false } = Astro.props;
 const settings = await loadSiteSettings(Astro.request);
-const fullTitle = title ? `${title} · ${settings.clanName}` : settings.clanName;
+const siteName = clanTitle(settings.clanName);
+const fullTitle = title ? `${title} · ${siteName}` : siteName;
 const metaDescription = truncateDescription(
-  description ?? (settings.intro || `${settings.clanName} — ${settings.motto}`),
+  description ?? (settings.intro || `${siteName} — ${settings.motto}`),
 );
 // Đường dẫn tuyệt đối lấy theo origin của chính request: đúng cho cả workers.dev lẫn tên miền
 // riêng sau này, không phải cấu hình `site`.
@@ -43,26 +45,17 @@ const is404 = Astro.response.status === 404;
     <meta name="description" content={metaDescription} />
     {(noindex || is404) && <meta name="robots" content="noindex" />}
     {!is404 && <link rel="canonical" href={canonical} />}
-    <meta property="og:site_name" content={settings.clanName} />
+    <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content="vi_VN" />
     <meta property="og:type" content={ogType} />
-    <meta property="og:title" content={title ?? settings.clanName} />
+    <meta property="og:title" content={title ?? siteName} />
     <meta property="og:description" content={metaDescription} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={og.url} />
     {og.width && <meta property="og:image:width" content={String(og.width)} />}
     {og.height && <meta property="og:image:height" content={String(og.height)} />}
-    <meta property="og:image:alt" content={title ?? settings.clanName} />
+    <meta property="og:image:alt" content={title ?? siteName} />
     <meta name="twitter:card" content="summary_large_image" />
-    <script is:inline>
-      // Cỡ chữ người xem đã chọn (nút A− / A+ ở đầu trang), áp trước khi vẽ để không giật.
-      try {
-        const c = localStorage.getItem('co-chu');
-        if (c === '1' || c === '2' || c === '3') document.documentElement.dataset.coChu = c;
-      } catch {
-        /* chế độ riêng tư / chặn lưu trữ: giữ cỡ mặc định */
-      }
-    </script>
     <slot name="head" />
   </head>
   <body class="flex min-h-dvh flex-col">

@@ -44,10 +44,6 @@ const Card = memo(function Card({
 }) {
   const p = card.person;
   const years = formatLifeYears(p);
-  const extra =
-    !card.isSpouse && card.node.hiddenDaughters > 0
-      ? ` · và ${card.node.hiddenDaughters} con gái`
-      : '';
   const tone = card.isSpouse
     ? 'border-wood/40 bg-paper-dark'
     : p.gender === 'female'
@@ -77,7 +73,6 @@ const Card = memo(function Card({
         <span className="block text-[0.75rem] text-wood">
           <span className="sr-only">, </span>
           Đời {p.generation}
-          {extra}
         </span>
       </span>
     </button>
