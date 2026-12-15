@@ -1,4 +1,4 @@
-// Phả hệ HƯ CẤU (41 người, 6 đời) cho phát triển, test và CI. Không có người thật.
+// Phả hệ HƯ CẤU (42 người, 6 đời) cho phát triển, test và CI. Không có người thật.
 // Họ "Nguyễn Mẫu" được chọn để rõ ràng là dữ liệu mẫu.
 // Có đủ các trường hợp SPEC M2 yêu cầu: một người hai vợ (1.1.1), con nuôi (1.1.2.2),
 // người thiếu năm sinh (1.2, 1.2.1.1…), người chưa rõ còn sống (con_song trống),
@@ -29,6 +29,8 @@ export const SEED_PERSON_ROWS: Row[] = [
     doi: '1',
     ngay_mat_am: '12/1/1842',
     noi_an_tang: 'Nghĩa trang thôn Mẫu (dữ liệu mẫu)',
+    // Dùng để kiểm tra ghi chú nội bộ KHÔNG bao giờ ra trang công khai
+    ghi_chu_noi_bo: 'SEED-INTERNAL-NOTE: ghi chú nội bộ mẫu, chỉ admin được thấy',
     tieu_su:
       'Cụ thủy tổ (nhân vật **hư cấu**) từ vùng ven sông về khai hoang lập làng, dạy con cháu chăm học, giữ nếp nhà.\n\nMọi thông tin trên trang này là dữ liệu mẫu.',
   },
@@ -77,7 +79,7 @@ export const SEED_PERSON_ROWS: Row[] = [
     ma_me: '1.1.v1',
     thu_tu_con: '1',
     nam_sinh: '1890',
-    ngay_mat_am: '5/7n/1955',
+    ngay_mat_am: '5/7n/1949', // năm Kỷ Sửu có tháng 7 nhuận
   },
   {
     ma: '1.1.2',
@@ -155,6 +157,16 @@ export const SEED_PERSON_ROWS: Row[] = [
     ma_me: '1.1.1.v2',
     thu_tu_con: '3',
     nam_sinh: '1928',
+  },
+  // Cha hai vợ nhưng không rõ con của bà nào (ma_me trống); tên bị che như trên phả đồ gốc
+  {
+    ma: '1.1.1.g2',
+    ho_ten: 'Nguyễn Thị …',
+    gioi_tinh: 'nữ',
+    doi: '4',
+    chi_phai: 'Chi Cả',
+    ma_cha: '1.1.1',
+    thu_tu_con: '4',
   },
   {
     ma: '1.1.2.1',

@@ -11,6 +11,7 @@
 import type { Gender, marriages, ParentRelation, persons } from '~/db/schema';
 
 import { CsvSyntaxError, parseCsv } from './csv';
+import { formatSolarDate, lunarToSolar, solarToIso } from './lunar';
 import { foldVietnamese } from './vn-text';
 
 export type NewPerson = typeof persons.$inferInsert;
@@ -429,6 +430,35 @@ export function validatePersonCsv(text: string): PersonCsvResult {
         });
       }
     }
+    // Ngày mất âm có năm → quy ra dương: kiểm tra khớp, hoặc điền khi thiếu ngày dương
+    let derivedDeathSolar: string | null = null;
+    if (deathLunar && deathLunar.year !== null) {
+      const solar = lunarToSolar(
+        deathLunar.year,
+        deathLunar.month,
+        deathLunar.day,
+        deathLunar.isLeap,
+      );
+      if (!solar) {
+        fail(
+          'ngay_mat_am',
+          deathLunar.isLeap
+            ? 'Năm âm lịch này không có tháng nhuận đó'
+            : 'Ngày âm không tồn tại (tháng đó chỉ có 29 ngày)',
+        );
+      } else {
+        derivedDeathSolar = solarToIso(solar);
+        if (deathDate && deathDate.length === 10 && deathDate !== derivedDeathSolar) {
+          warnings.push({
+            severity: 'warning',
+            line,
+            code,
+            column: 'ngay_mat',
+            message: `Ngày mất dương lịch không khớp ngày âm (âm lịch quy ra ${formatSolarDate(solar)})`,
+          });
+        }
+      }
+    }
     const hasDeathInfo = Boolean(deathDate || deathLunar || memorialMonth);
     let isLiving = cell('con_song', () => parseLiving(get('con_song')));
     if (isLiving === true && hasDeathInfo)
@@ -512,7 +542,7 @@ export function validatePersonCsv(text: string): PersonCsvResult {
         fatherRelation: fatherRelation ?? 'biological',
         motherRelation: motherRelation ?? 'biological',
         birthDateSolar: birthDate ?? birthYear ?? null,
-        deathDateSolar: deathDate ?? null,
+        deathDateSolar: deathDate ?? derivedDeathSolar,
         deathDateLunar:
           deathLunar && deathLunar.year !== null
             ? `${deathLunar.year}-${pad(deathLunar.month)}-${pad(deathLunar.day)}`

@@ -2,6 +2,67 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Milestone 4 — Phả đồ + hồ sơ thành viên (15/12/2026)
+
+### Vẽ cây
+
+- **Tự viết bằng `d3-hierarchy` + `d3-zoom`**, không thử `family-chart`: bản tự viết đã đáp ứng
+  nhiều vợ + nối con đúng mẹ + con chưa rõ mẹ, nên không cần dành nửa ngày thử thư viện khác.
+- Mỗi nút cây là một **khối gia đình**: người trong họ + vợ/chồng (theo `marriage_order`) xếp liền
+  bên phải (cây dọc) hoặc bên dưới (cây ngang). Bề rộng khối khác nhau → `separation` của d3 tính
+  theo bề rộng thực (`src/lib/tree-layout.ts`, test 500 người không chồng thẻ).
+- Đường nối: con của vợ thứ k đi ra từ khe ngay trước thẻ bà ấy (nối qua vạch vàng vợ–chồng);
+  **con chưa rõ mẹ đi ra từ dưới thẻ người cha và xếp sau cùng**, không gán cho vợ cả.
+- Dâu/rể (người ngoài họ) chỉ hiện cạnh vợ/chồng, không thành gốc riêng; tìm họ thì cây zoom tới
+  khối của người trong họ.
+- **"Hiện con gái"** (mặc định bật, `?daughters=0` khi tắt): khi tắt chỉ ẩn con gái **không có con
+  trên phả đồ**; con gái có hậu duệ vẫn hiện để không đứt nhánh. Ô của cha ghi "và N con gái".
+- Mở sẵn 3 đời (`?depth=`, chọn 2–7 hoặc tất cả); nút tròn dưới thẻ mở/đóng từng nhánh, ghi số
+  người đang ẩn ("+12"). Khi mở/đóng, người vừa bấm giữ nguyên vị trí trên màn hình.
+- URL: `view` (tree/dir/list), `focus`, `root` ("Xem đời sau"), `depth`, `daughters`, `spouses`,
+  `dir=h`. Mở link có `focus` sẽ tự mở đường từ gốc tới người đó và zoom tới.
+- Chọn kết quả tìm nhanh: chuyển sang chế độ Cây, cuộn tới khung cây, zoom và viền đỏ người đó;
+  **không** mở panel (trên điện thoại panel che mất người vừa tìm). Bấm vào thẻ mới mở panel.
+- "Chưa rõ" (còn sống) hiện trong panel và hồ sơ, không in trên thẻ: dữ liệu thật hiện cả 420 người
+  đều chưa rõ, in lên thẻ chỉ thêm nhiễu. Không có năm thì bỏ trống dòng năm.
+
+### Hiệu năng (mục tiêu 500 người)
+
+- Island React `client:only` (không SSR) → Worker không tốn CPU dựng cây. Dữ liệu truyền dạng một
+  chuỗi JSON (Astro tự tuần tự hoá mảng đối tượng tốn gấp đôi): 420 người ≈ 260 KiB HTML, **≈ 28 KiB
+  gzip**.
+- Pan/zoom gán `transform` thẳng vào DOM (không qua state React). Lớp GPU (`will-change`) được giữ
+  giữa các lần kéo; chỉ bỏ một khung hình sau khi **tỉ lệ zoom đổi** để chữ vẽ lại sắc nét. Bỏ lớp
+  sau mỗi lần kéo (cách làm ban đầu) gây khựng ~60ms/lần khi mở cả 420 thẻ.
+- Đo bằng `pnpm perf:tree` (Playwright + Edge có sẵn, DevTools Protocol `setCPUThrottlingRate` 4x,
+  viewport 390×844 @2x), trên bản build tối ưu (`astro build --mode perf` để `preview` dùng D1 local),
+  **dữ liệu thật 420 người** (chỉ in số liệu). Máy đo: laptop Windows; CPU chậm 4x chỉ xấp xỉ điện
+  thoại tầm trung. Kết quả 15/12/2026:
+
+  | Trường hợp | Thẻ | Hiện cây | Kéo: p95 / khung chậm nhất | Zoom: p95 / chậm nhất | Tác vụ dài | Mở/đóng nhánh |
+  |---|---:|---:|---|---|---:|---:|
+  | Mặc định (3 đời) | 50 | 991 ms | 7 / 14 ms | 7 / 7 ms | 0 | 42 ms |
+  | Mở toàn bộ | 420 | 706 ms | 14 / 15 ms | 7 / 7 ms | 0 | 56 ms |
+  | Mở toàn bộ, ẩn con gái | 250 | 559 ms | 7 / 14 ms | 7 / 7 ms | 0 | 50 ms |
+
+  ("Hiện cây" tính từ lúc bắt đầu tải trang; màn hình máy đo 144 Hz nên khung bình thường ≈ 7 ms.)
+
+### Dữ liệu và quyền riêng tư
+
+- Loader phả đồ chỉ `select` các cột trong `TREE_PERSON_COLUMNS` (không có `internal_note`,
+  điện thoại, địa chỉ, ngày đầy đủ); hồ sơ đi qua `toPublicPerson`. Test đơn vị + test Playwright
+  quét **mọi** trang hồ sơ của seed tìm chuỗi ghi chú nội bộ mẫu.
+- Tên có "…" hiển thị nguyên văn (React/Astro tự thoát ký tự).
+- Tìm kiếm: bỏ dấu, mọi từ khoá phải có trong tên; kết quả kèm "Đời N · con ông X" (dâu: "vợ ông Y")
+  để phân biệt người trùng tên; đúng tên/khớp tên gọi xếp trước, rồi theo đời.
+- **Nhập CSV quy ngày mất âm → dương**: thiếu ngày dương thì tự điền; ngày âm không tồn tại (tháng
+  nhuận sai năm, ngày 30 tháng thiếu) là **lỗi**; dương và âm lệch nhau là cảnh báo. Nhờ đó phát hiện
+  seed ghi "mất tháng 7 nhuận 1955" (năm 1955 nhuận tháng 3) → sửa thành 1949.
+- Tiểu sử tạm hiện dạng văn bản thuần, giữ xuống dòng; markdown sẽ dùng chung bộ render có sanitize
+  chọn ở M5.
+- Playwright (`pnpm test:e2e`) chạy bằng Edge/Chrome có sẵn trên máy (không tải trình duyệt);
+  CI đặt `PW_CHANNEL=chromium`. Test chỉ dùng dữ liệu hư cấu.
+
 ## Milestone 3 — Âm lịch (15/12/2026)
 
 - `src/lib/lunar.ts` cài thuật toán Hồ Ngọc Đức, múi giờ 7, ngày biểu diễn bằng `{year, month, day}`
@@ -48,7 +109,7 @@ Quyết định nhỏ do agent tự chọn, và quyết định lớn đã đư�
 - Thông báo lỗi chỉ ghi số dòng, mã và tên cột, **không ghi họ tên** (script nhập in ra terminal).
 - `pnpm db:import-private` chỉ nhận file trong `data/private/`, chỉ ghi D1/R2 local, có `--dry-run`.
   Ảnh banner lưu thành `site/banner-<sha256 12 ký tự>.webp`; seed không ghi đè `banner_key`.
-- **Seed hư cấu** dùng họ "Nguyễn Mẫu" (41 người, 6 đời) đi qua đúng module CSV như dữ liệu thật,
+- **Seed hư cấu** dùng họ "Nguyễn Mẫu" (42 người, 6 đời) đi qua đúng module CSV như dữ liệu thật,
   nên test seed cũng là test tích hợp của bộ kiểm tra. Ảnh album là SVG tự vẽ, lưu R2 local dưới
   `seed/` (seed xoá và tạo lại).
 - Lệnh ghi D1 chia lô 50 câu lệnh, mỗi dòng một câu (D1 giới hạn 100 tham số mỗi câu lệnh).

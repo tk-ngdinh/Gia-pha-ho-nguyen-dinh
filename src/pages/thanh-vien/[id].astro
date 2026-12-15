@@ -1,0 +1,285 @@
+---
+// Hồ sơ thành viên (SPEC 5.3). Dữ liệu đã lọc công khai ở loadPersonProfile.
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { formatLifeYears, type TreePerson } from '~/lib/family-tree';
+import { todayInVietnam } from '~/lib/lunar';
+import { mediaUrl } from '~/lib/media';
+import {
+  LIVING_STATUS_LABELS,
+  livingStatus,
+  shouldGrayscale,
+  shouldUseDefaultAvatar,
+} from '~/lib/person-display';
+import {
+  formatPartialSolar,
+  formatStoredLunar,
+  memorialInfo,
+  RELATION_LABELS,
+} from '~/lib/person-profile';
+import { loadPersonProfile } from '~/lib/person-profile.server';
+
+const profile = await loadPersonProfile(Astro.params.id ?? '');
+if (!profile) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+const { person: p, father, mother, spouses, childGroups, poems } = profile;
+
+const DEFAULT_AVATAR = {
+  male: '/avatar/nam.svg',
+  female: '/avatar/nu.svg',
+  unknown: '/avatar/khac.svg',
+};
+const avatar =
+  !shouldUseDefaultAvatar(p) && p.photoKey ? mediaUrl(p.photoKey) : DEFAULT_AVATAR[p.gender];
+const gray = shouldGrayscale(p.isLiving) && !!p.photoKey;
+const status = LIVING_STATUS_LABELS[livingStatus(p.isLiving)];
+
+const birthSolar = formatPartialSolar(p.birthDateSolar);
+const birthLunar = formatStoredLunar(p.birthDateLunar, p.birthLunarLeap);
+const deathSolar = formatPartialSolar(p.deathDateSolar);
+const deathLunar = formatStoredLunar(p.deathDateLunar, p.deathLunarLeap);
+const memorial = memorialInfo(p.memorialLunarMonth, p.memorialLunarDay, todayInVietnam());
+const spouseWord = p.gender === 'female' ? 'Chồng' : 'Vợ';
+const titleOf = (x: TreePerson) => (x.gender === 'female' ? 'bà' : 'ông');
+const relation = [
+  p.fatherRelation !== 'biological' ? `${RELATION_LABELS[p.fatherRelation]} của cha` : null,
+  p.motherRelation !== 'biological' ? `${RELATION_LABELS[p.motherRelation]} của mẹ` : null,
+].filter(Boolean);
+
+const facts: [string, string | null][] = [
+  ['Tên húy', p.tabooName],
+  ['Tên tự/hiệu', p.courtesyName],
+  ['Đời', `Đời thứ ${p.generation}`],
+  ['Chi/phái', p.branch],
+  ['Tình trạng', status],
+  [
+    'Ngày sinh',
+    [birthSolar, birthLunar ? `âm lịch: ${birthLunar}` : null].filter(Boolean).join(' · ') || null,
+  ],
+  [
+    'Ngày mất',
+    [deathSolar, deathLunar ? `âm lịch: ${deathLunar}` : null].filter(Boolean).join(' · ') || null,
+  ],
+  ['Nơi an táng', p.burialPlace],
+  ['Điện thoại', p.phone],
+  ['Địa chỉ', p.address],
+];
+const lifeYears = formatLifeYears({
+  birthYear: p.birthDateSolar?.slice(0, 4) ?? null,
+  deathYear: p.isLiving === true ? null : (p.deathDateSolar?.slice(0, 4) ?? null),
+});
+const paragraphs = (p.biography ?? '')
+  .split(/\n\s*\n/)
+  .map((s) => s.trim())
+  .filter(Boolean);
+---
+
+<BaseLayout title={p.fullName} description={`${p.fullName} — đời thứ ${p.generation}.`}>
+  <nav aria-label="Đường dẫn" class="mb-4 text-wood">
+    <a href="/pha-do" class="underline underline-offset-4">
+      Phả đồ
+    </a>
+    <span aria-hidden="true"> › </span>
+    <span>{p.fullName}</span>
+  </nav>
+
+  <article class="flex flex-col gap-8">
+    <header class="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+      <img
+        src={avatar}
+        alt={p.photoKey && !shouldUseDefaultAvatar(p) ? `Ảnh ${p.fullName}` : ''}
+        width="128"
+        height="128"
+        class:list={[
+          'size-32 rounded-full border-4 border-gold-light object-cover',
+          { grayscale: gray },
+        ]}
+      />
+      <div>
+        <h1 class="text-3xl font-bold sm:text-4xl">{p.fullName}</h1>
+        <p class="mt-1 text-lg text-wood">
+          Đời thứ {p.generation}
+          {p.branch && ` · ${p.branch}`}
+          {lifeYears && ` · ${lifeYears}`}
+        </p>
+        {relation.length > 0 && <p class="text-wood">({relation.join(', ')})</p>}
+        <div class="mt-4 flex flex-wrap justify-center gap-3 sm:justify-start">
+          <a class="btn-primary" href={`/pha-do?focus=${p.id}`}>
+            Xem trên phả đồ
+          </a>
+          <a class="btn-outline" href={`/pha-do?root=${p.id}`}>
+            Xem đời sau
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <section aria-labelledby="thong-tin" class="rounded-2xl border border-gold/40 bg-white/70 p-5">
+      <h2 id="thong-tin" class="mb-3 text-2xl font-bold">
+        Thông tin
+      </h2>
+      <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]">
+        {facts
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <>
+              <dt class="font-semibold text-wood">{k}</dt>
+              <dd>{v}</dd>
+            </>
+          ))}
+        {memorial && (
+          <>
+            <dt class="font-semibold text-wood">Ngày giỗ</dt>
+            <dd>
+              {memorial.label} (âm lịch)
+              {memorial.thisYear && (
+                <span class="block text-wood">
+                  Năm {memorial.thisYear.canChi}: {memorial.thisYear.text}
+                  {memorial.thisYear.adjusted && ' (tháng thiếu, giỗ ngày 29)'}
+                </span>
+              )}
+              {memorial.next &&
+                memorial.thisYear &&
+                memorial.next.text !== memorial.thisYear.text && (
+                  <span class="block text-wood">Lần tới: {memorial.next.text}</span>
+                )}
+            </dd>
+          </>
+        )}
+      </dl>
+    </section>
+
+    {paragraphs.length > 0 && (
+      <section aria-labelledby="tieu-su">
+        <h2 id="tieu-su" class="mb-3 text-2xl font-bold">
+          Tiểu sử
+        </h2>
+        <div class="flex max-w-prose flex-col gap-3 text-lg">
+          {paragraphs.map((t) => (
+            <p class="whitespace-pre-line">{t}</p>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section aria-labelledby="gia-dinh" class="grid gap-6 md:grid-cols-2">
+      <h2 id="gia-dinh" class="text-2xl font-bold md:col-span-2">
+        Gia đình
+      </h2>
+      {(father || mother) && (
+        <div>
+          <h3 class="mb-2 text-lg font-semibold text-wood">Cha mẹ</h3>
+          <ul class="flex flex-col gap-2">
+            {father && (
+              <li>
+                Cha:{' '}
+                <a
+                  class="font-semibold text-son underline underline-offset-4"
+                  href={`/thanh-vien/${father.id}`}
+                >
+                  {father.name}
+                </a>
+              </li>
+            )}
+            {mother && (
+              <li>
+                Mẹ:{' '}
+                <a
+                  class="font-semibold text-son underline underline-offset-4"
+                  href={`/thanh-vien/${mother.id}`}
+                >
+                  {mother.name}
+                </a>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+      {spouses.length > 0 && (
+        <div>
+          <h3 class="mb-2 text-lg font-semibold text-wood">{spouseWord}</h3>
+          <ol class="flex flex-col gap-2">
+            {spouses.map((s, i) => (
+              <li>
+                {spouses.length > 1 && (
+                  <span class="text-wood">
+                    {i === 0 ? `${spouseWord} cả: ` : `${spouseWord} thứ ${i + 1}: `}
+                  </span>
+                )}
+                <a
+                  class="font-semibold text-son underline underline-offset-4"
+                  href={`/thanh-vien/${s.id}`}
+                >
+                  {s.name}
+                </a>
+                {formatLifeYears(s) && <span class="text-wood"> ({formatLifeYears(s)})</span>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {childGroups.length > 0 && (
+        <div class="md:col-span-2">
+          <h3 class="mb-2 text-lg font-semibold text-wood">Con</h3>
+          {childGroups.map((g) => (
+            <div class="mb-3">
+              {(childGroups.length > 1 || g.otherParent) && (
+                <p class="text-wood">
+                  {g.otherParent
+                    ? `Với ${titleOf(g.otherParent)} ${g.otherParent.name}:`
+                    : `Chưa rõ ${p.gender === 'female' ? 'cha' : 'mẹ'}:`}
+                </p>
+              )}
+              <ol class="ml-6 list-decimal">
+                {g.children.map((c) => (
+                  <li class="py-1">
+                    <a
+                      class="font-semibold text-son underline underline-offset-4"
+                      href={`/thanh-vien/${c.id}`}
+                    >
+                      {c.name}
+                    </a>
+                    {formatLifeYears(c) && <span class="text-wood"> ({formatLifeYears(c)})</span>}
+                    {(c.fatherRelation || c.motherRelation) && (
+                      <span class="text-wood">
+                        {' '}
+                        —{' '}
+                        {
+                          RELATION_LABELS[
+                            (c.fatherId === p.id ? c.fatherRelation : c.motherRelation) ?? 'adopted'
+                          ]
+                        }
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+
+    {poems.length > 0 && (
+      <section aria-labelledby="van-tho">
+        <h2 id="van-tho" class="mb-3 text-2xl font-bold">
+          Văn thơ sáng tác
+        </h2>
+        <ul class="flex flex-col gap-2">
+          {poems.map((x) => (
+            <li>
+              <a
+                class="font-semibold text-son underline underline-offset-4"
+                href={`/van-tho/${x.slug}`}
+              >
+                {x.title}
+              </a>
+              <span class="text-wood"> · {x.genre}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </article>
+</BaseLayout>

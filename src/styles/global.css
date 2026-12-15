@@ -65,3 +65,7 @@
 @utility btn-outline {
   @apply btn border-2 border-son bg-paper text-son hover:bg-paper-dark;
 }
+/* Nút phóng to/thu nhỏ trên phả đồ */
+@utility tree-ctl {
+  @apply flex size-12 items-center justify-center rounded-full border-2 border-son bg-white text-2xl font-bold text-son shadow hover:bg-son hover:text-white;
+}

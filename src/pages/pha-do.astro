@@ -1,6 +1,16 @@
 ---
 import EmptyState from '~/components/EmptyState.astro';
+import FamilyTreeApp from '~/components/tree/FamilyTreeApp';
 import BaseLayout from '~/layouts/BaseLayout.astro';
+import { loadTreeData } from '~/lib/family-tree.server';
+
+let data: Awaited<ReturnType<typeof loadTreeData>> = { persons: [], marriages: [] };
+try {
+  data = await loadTreeData();
+} catch (error) {
+  console.error('Không đọc được phả đồ', error);
+}
+const generations = new Set(data.persons.map((p) => p.generation)).size;
 ---
 
 <BaseLayout
@@ -8,10 +18,35 @@ import BaseLayout from '~/layouts/BaseLayout.astro';
   description="Cây gia phả trực quan, tra cứu theo đời, chi phái và họ tên."
 >
   <h1 class="mb-2 text-3xl font-bold">Phả đồ</h1>
-  <p class="text-wood">Cây gia phả các đời, tra cứu theo tên, đời và chi phái.</p>
-  <EmptyState
-    title="Chưa có thành viên nào"
-    description="Khi gia phả được nhập, cây phả đồ sẽ hiển thị tại đây: kéo để di chuyển, chụm hai ngón tay để phóng to."
-    adminHint="Ban quản trị: thêm thành viên hoặc nhập từ file CSV trong trang quản trị."
-  />
+  {data.persons.length === 0 ? (
+    <>
+      <p class="text-wood">Cây gia phả các đời, tra cứu theo tên, đời và chi phái.</p>
+      <EmptyState
+        title="Chưa có thành viên nào"
+        description="Khi gia phả được nhập, cây phả đồ sẽ hiển thị tại đây: kéo để di chuyển, chụm hai ngón tay để phóng to."
+        adminHint="Ban quản trị: thêm thành viên hoặc nhập từ file CSV trong trang quản trị."
+      />
+    </>
+  ) : (
+    <>
+      <p class="mb-5 text-wood">
+        {data.persons.length} thành viên qua {generations} đời. Kéo để di chuyển, chụm hai ngón tay
+        hoặc dùng nút +/− để phóng to; bấm vào một người để xem chi tiết.
+      </p>
+      {/* Truyền chuỗi JSON: gọn hơn nhiều so với cách Astro tự tuần tự hoá mảng đối tượng */}
+      <FamilyTreeApp client:only="react" json={JSON.stringify(data)}>
+        <p
+          slot="fallback"
+          class="rounded-xl border border-gold/40 bg-white/60 p-6 text-center text-wood"
+        >
+          Đang tải phả đồ…
+        </p>
+      </FamilyTreeApp>
+      <noscript>
+        <p class="rounded-xl border border-son p-4">
+          Trình duyệt đang tắt JavaScript nên không hiện được phả đồ. Hãy bật JavaScript để xem.
+        </p>
+      </noscript>
+    </>
+  )}
 </BaseLayout>

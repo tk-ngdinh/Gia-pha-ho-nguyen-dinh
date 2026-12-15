@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { stringifyCsv } from './csv';
+import { lunarToSolar, solarToIso } from './lunar';
 import {
   PERSON_CSV_COLUMNS,
   parseLunarDate,
@@ -257,5 +258,36 @@ describe('validatePersonCsv', () => {
     expect(child.fatherId).toBe(idByCode.get('1'));
     expect(child.motherId).toBe(idByCode.get('1.v2'));
     expect(marriages).toHaveLength(2);
+  });
+});
+
+describe('ngày mất âm lịch ↔ dương lịch', () => {
+  const one = (extra: Row) =>
+    validatePersonCsv(
+      csv([{ ma: '1', ho_ten: 'Nguyễn Mẫu Tổ', gioi_tinh: 'nam', doi: '1', ...extra }]),
+    );
+
+  it('tự điền ngày mất dương lịch từ ngày âm', () => {
+    const r = one({ ngay_mat_am: '5/7n/1949' });
+    expect(r.ok).toBe(true);
+    expect(r.persons[0]!.values.deathDateSolar).toBe(solarToIso(lunarToSolar(1949, 7, 5, true)!));
+    expect(r.persons[0]!.values.memorialLunarMonth).toBe(7);
+  });
+
+  it('tháng nhuận không có trong năm đó → lỗi', () => {
+    const r = one({ ngay_mat_am: '5/7n/1955' });
+    expect(r.ok).toBe(false);
+    expect(r.errors[0]!.column).toBe('ngay_mat_am');
+  });
+
+  it('ngày 30 của tháng thiếu → lỗi', () => {
+    expect(one({ ngay_mat_am: '30/12/2024' }).ok).toBe(false);
+  });
+
+  it('ngày dương và âm không khớp → cảnh báo, giữ ngày dương đã khai', () => {
+    const r = one({ ngay_mat_am: '10/3/2025', ngay_mat: '08/04/2025' });
+    expect(r.ok).toBe(true);
+    expect(r.warnings.map((w) => w.column)).toContain('ngay_mat');
+    expect(r.persons[0]!.values.deathDateSolar).toBe('2025-04-08');
   });
 });
