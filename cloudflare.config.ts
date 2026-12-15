@@ -14,13 +14,17 @@ export default defineConfig((ctx) => ({
     name: 'gia-pha-ho-nguyen-dinh',
     compatibilityDate: '2026-12-01',
     compatibilityFlags: ['nodejs_compat'],
+    // Địa chỉ chính của website là <tên-worker>.<tài-khoản>.workers.dev (chưa có tên miền riêng).
+    workersDev: true,
+    // Tắt Preview URLs (Version URLs): không có địa chỉ phụ cho từng phiên bản ngoài địa chỉ chính.
+    previewUrls: false,
     env: {
       DB: bindings.d1({
         name: 'gia-pha-db',
         ...(ctx.mode === 'production' ? {} : { id: LOCAL_D1_ID }),
       }),
       MEDIA: bindings.r2({ name: 'gia-pha-media' }),
-      // Secret: local đọc từ .dev.vars, production đặt bằng `wrangler secret put`
+      // Secret: local đọc từ .dev.vars, production đặt bằng `cf workers secrets update` (docs/DEPLOY.md)
       IP_HASH_SECRET: bindings.secret(),
       // Cloudflare Access (xem docs/DEPLOY.md): team domain + Application Audience (AUD) Tag.
       // Không thật sự bí mật nhưng là thông tin riêng của tài khoản → không ghi vào repo công khai.

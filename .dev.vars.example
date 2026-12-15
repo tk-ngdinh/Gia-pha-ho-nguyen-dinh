@@ -1,8 +1,9 @@
 # Sao chép thành `.dev.vars` (KHÔNG commit file đó). Biến cho `astro dev` / `pnpm preview`.
-# Khi deploy, đặt các biến này làm secret trên Cloudflare (xem docs/DEPLOY.md):
-#   npx wrangler secret put IP_HASH_SECRET
-#   npx wrangler secret put CF_ACCESS_TEAM_DOMAIN
-#   npx wrangler secret put CF_ACCESS_AUD
+# Khi deploy, đặt các biến này làm secret của Worker (chi tiết: docs/DEPLOY.md, bước 4), bằng
+# bảng điều khiển (Settings → Variables and Secrets) hoặc CLI `cf`:
+#   pnpm exec cf workers secrets update IP_HASH_SECRET --worker gia-pha-ho-nguyen-dinh --type secret_text --text "<giá trị>"
+#   (tương tự cho CF_ACCESS_TEAM_DOMAIN và CF_ACCESS_AUD)
+# DEV_AUTH_EMAIL và CF_ACCESS_CERTS_URL KHÔNG đặt trên Cloudflare (chỉ dùng ở máy local).
 # Thiếu ở production → trang quản trị báo lỗi cấu hình rõ ràng. Thiếu IP_HASH_SECRET khi
 # `astro dev` → dùng giá trị mặc định chỉ dành cho dev, kèm cảnh báo trong terminal.
 #

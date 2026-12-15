@@ -3,9 +3,20 @@
 Hướng dẫn đầy đủ (tạo D1, R2, migration remote, deploy, kết nối GitHub) sẽ được viết ở Milestone
 7. Tài liệu này hiện chỉ có phần **đăng nhập quản trị** để chủ dự án làm tay trước.
 
+Website chạy ở địa chỉ **workers.dev** của Cloudflare (chưa có tên miền riêng):
+`https://gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev` — `<tài-khoản>` là subdomain workers.dev
+của tài khoản Cloudflare (xem ở **Workers & Pages**, góc phải, mục *Subdomain*).
+
 > Tên nút và mục trong bảng điều khiển của Cloudflare thay đổi theo thời gian; nếu không thấy đúng
 > chữ như dưới đây, tìm mục có ý nghĩa tương tự. Mọi bước đều làm trong tài khoản Cloudflare của
 > dòng họ, không bước nào do script tự làm.
+
+Các lệnh dưới đây dùng CLI **`cf`** đã cài sẵn trong dự án (chạy bằng `pnpm exec cf …` trong thư
+mục dự án). Đăng nhập một lần:
+
+```powershell
+pnpm exec cf auth login
+```
 
 ## Cấu hình Cloudflare Access
 
@@ -13,22 +24,29 @@ Website không có mật khẩu. Trang quản trị (`/quan-tri/...`) và API gh
 được **Cloudflare Access** đứng trước bảo vệ: ai mở trang sẽ được hỏi email, Cloudflare gửi **mã
 PIN** tới email đó, nhập đúng mã mới vào được. Sau đó Access gắn một "vé" (JWT) vào mỗi request;
 Worker kiểm tra chữ ký của vé và tra email trong bảng `users` để biết vai trò (admin / editor).
+Phần còn lại của website (phả đồ, văn thơ, ảnh…) vẫn công khai, không cần đăng nhập.
 
 Có **hai lớp** danh sách, cả hai đều phải có email của người quản trị:
 
-| Lớp                                        | Quyết định                              | Sửa ở đâu                                    |
-| ------------------------------------------ | --------------------------------------- | -------------------------------------------- |
-| Policy của ứng dụng Access                 | Email nào **nhận được mã PIN**          | Bảng điều khiển Cloudflare Zero Trust        |
-| Bảng `users` của website                   | Email nào **được vào**, vai trò gì, khoá | `pnpm create-admin` hoặc mục **Tài khoản**  |
+| Lớp                        | Quyết định                               | Sửa ở đâu                                   |
+| -------------------------- | ---------------------------------------- | ------------------------------------------- |
+| Policy của ứng dụng Access | Email nào **nhận được mã PIN**           | Bảng điều khiển Cloudflare Zero Trust       |
+| Bảng `users` của website   | Email nào **được vào**, vai trò gì, khoá | `pnpm create-admin` hoặc mục **Tài khoản** |
 
 Email có mã PIN nhưng không có trong bảng `users` (hoặc bị khoá) → trang báo "Chưa được cấp
 quyền" (403) và lần thử được ghi vào Nhật ký.
 
+> **CẢNH BÁO: KHÔNG bật Access cho cả Worker.** Trong trang của Worker có nút bật Access một chạm
+> (**Settings → Domains & Routes → workers.dev → Enable Cloudflare Access**, hoặc tab **Access →
+> Protect this Worker behind Access**, hoặc thẻ **Protect all Workers** ở trang Workers & Pages).
+> Các nút này khoá **toàn bộ** Worker — cả trang công khai của dòng họ — sau trang đăng nhập.
+> **Chỉ** làm theo bước 3: tạo ứng dụng Self-hosted cho **đúng hai đường dẫn** quản trị.
+
 ### Bước 0 — Điều kiện
 
-- Website đã chạy trên **tên miền riêng** đã thêm vào Cloudflare (ví dụ `giapha.example.vn`).
-  Access bảo vệ theo tên miền + đường dẫn; nó **không** bảo vệ địa chỉ `*.workers.dev` (xem bước 6).
-- Bảng `users` trên D1 thật đã có ít nhất một admin (bước 5) — làm trước hay sau bước 1–4 đều được.
+- Worker đã được deploy (có địa chỉ workers.dev chạy được). Việc deploy làm ở Milestone 7, khi chủ
+  dự án đồng ý.
+- Bảng `users` trên D1 thật có ít nhất một admin (bước 5) — làm trước hay sau bước 1–4 đều được.
 
 ### Bước 1 — Bật Zero Trust và chọn team domain
 
@@ -37,63 +55,76 @@ quyền" (403) và lần thử được ghi vào Nhật ký.
    `giapha-nguyen-dinh.cloudflareaccess.com`.
 3. Chọn gói **Free** (miễn phí tới 50 người dùng). Cloudflare có thể yêu cầu khai phương thức thanh
    toán dù gói là 0 USD.
-4. Xem lại team domain bất cứ lúc nào ở **Settings → Custom Pages** (mục *Team domain*) hoặc
-   **Settings → General**. Ghi lại: đây là giá trị `CF_ACCESS_TEAM_DOMAIN`.
+4. Xem lại team domain ở **Settings → Custom Pages** (mục *Team domain*) hoặc **Settings →
+   General**. Ghi lại: đây là giá trị `CF_ACCESS_TEAM_DOMAIN`.
 
 ### Bước 2 — Bật đăng nhập bằng mã PIN qua email
 
 1. **Settings → Authentication → Login methods**.
 2. Đảm bảo có **One-time PIN** (thường có sẵn). Không cần thêm Google/Facebook.
 
-### Bước 3 — Tạo ứng dụng Access cho trang quản trị
+### Bước 3 — Tạo ứng dụng Access (Self-hosted) cho hai đường dẫn quản trị
+
+Cloudflare cho phép ứng dụng Access loại Self-hosted dùng hostname workers.dev kèm path
+([tài liệu](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)).
 
 1. **Access → Applications → Add an application → Self-hosted**.
 2. **Application name**: `Quản trị gia phả`.
 3. **Session duration**: ví dụ `24 hours` (hết hạn thì phải nhập mã PIN lại; ngắn hơn = an toàn
    hơn).
-4. **Public hostname / Application domain** — thêm **hai** dòng, cùng tên miền của website:
-   - Subdomain/Domain: `giapha.example.vn`, **Path**: `quan-tri`
-   - Subdomain/Domain: `giapha.example.vn`, **Path**: `api/quan-tri`
+4. **Public hostname / Application domain** — thêm **hai** dòng, cùng hostname workers.dev của
+   website (không có `https://`):
+   - Domain: `gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev`, **Path**: `quan-tri`
+   - Domain: `gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev`, **Path**: `api/quan-tri`
 
-   Path bảo vệ cả các trang con (`/quan-tri/thanh-vien/...`). Nếu website có cả `www.` thì thêm
-   hai dòng tương tự cho `www.giapha.example.vn`.
+   Path bảo vệ cả các trang con (`/quan-tri/thanh-vien/...`). **Không** để trống Path (để trống =
+   khoá cả website).
 5. **Identity providers**: chỉ chọn **One-time PIN**. Có thể bật *Instant Auth* (bỏ qua trang chọn
    cách đăng nhập khi chỉ có một cách).
 6. **Policies → Add a policy**:
    - Policy name: `Người quản trị`
    - Action: **Allow**
    - Include → Selector **Emails** → nhập từng email người quản trị (đúng email họ dùng để nhận
-     mã). Có thể dùng *Emails ending in* cho cả một tên miền, nhưng danh sách email cụ thể an toàn
-     hơn.
+     mã). Không dùng *Everyone* hay *Emails ending in* `@gmail.com` (ai có Gmail cũng nhận được mã;
+     bảng `users` vẫn chặn, nhưng không nên mở rộng lớp ngoài).
 7. Phần **CORS**, **Cookie settings**: để mặc định. Lưu ứng dụng.
 
 ### Bước 4 — Lấy AUD tag và đặt secret cho Worker
 
-1. Mở lại ứng dụng vừa tạo (**Access → Applications → Quản trị gia phả → Configure / Overview**).
-2. Chép **Application Audience (AUD) Tag** (chuỗi dài ~64 ký tự). Đây là `CF_ACCESS_AUD`.
-3. Trong thư mục dự án (PowerShell), đặt hai secret cho Worker (mỗi lệnh hỏi giá trị, dán vào):
+1. Mở lại ứng dụng vừa tạo: **Access → Applications → Quản trị gia phả → Edit → Additional
+   settings** (hoặc trang *Overview*). Chép **Application Audience (AUD) Tag** (chuỗi dài ~64 ký
+   tự). Đây là `CF_ACCESS_AUD`.
+2. Đặt hai secret cho Worker (thay phần trong `<…>`):
 
 ```powershell
-npx wrangler secret put CF_ACCESS_TEAM_DOMAIN
+pnpm exec cf workers secrets update CF_ACCESS_TEAM_DOMAIN --worker gia-pha-ho-nguyen-dinh --type secret_text --text "<team>.cloudflareaccess.com"
 ```
 
 ```powershell
-npx wrangler secret put CF_ACCESS_AUD
+pnpm exec cf workers secrets update CF_ACCESS_AUD --worker gia-pha-ho-nguyen-dinh --type secret_text --text "<AUD tag>"
 ```
 
-   - `CF_ACCESS_TEAM_DOMAIN`: ví dụ `giapha-nguyen-dinh.cloudflareaccess.com` (có hay không có
-     `https://` đều được).
-   - `CF_ACCESS_AUD`: AUD tag vừa chép.
+   - `CF_ACCESS_TEAM_DOMAIN`: có hay không có `https://` đều được.
+   - Cách khác (không để giá trị trong lịch sử lệnh PowerShell): **Workers & Pages →
+     gia-pha-ho-nguyen-dinh → Settings → Variables and Secrets → Add → Type: Secret**.
 
    Hai giá trị này không phải mật khẩu nhưng là thông tin riêng của tài khoản: **không** ghi vào
    repo. Thiếu một trong hai, trang quản trị báo "Chưa cấu hình đăng nhập" (500) thay vì mở cửa.
+   Secret `IP_HASH_SECRET` (form liên hệ) đặt cùng cách; giá trị đó **là** bí mật thật, nên dùng
+   cách bảng điều khiển.
 
 Worker tự tải khoá công khai từ `https://<team domain>/cdn-cgi/access/certs` và giữ trong bộ nhớ
 tối đa 1 giờ; Cloudflare xoay khoá định kỳ thì Worker tự tải lại. Không cần làm gì thêm.
 
 ### Bước 5 — Cho email quyền vào website (bảng `users`)
 
-Lấy id của D1 thật (`pnpm exec cf d1 list`), rồi:
+Lấy id của D1 thật:
+
+```powershell
+pnpm exec cf d1 list
+```
+
+Rồi thêm admin đầu tiên (thay `<uuid-của-D1>`):
 
 ```powershell
 pnpm create-admin -- ban-toc-bieu@example.com --remote --database-id <uuid-của-D1> --name "Ban tộc biểu"
@@ -102,28 +133,43 @@ pnpm create-admin -- ban-toc-bieu@example.com --remote --database-id <uuid-của
 Mặc định vai trò `admin`; thêm `--role editor` cho biên tập viên. Sau khi có một admin, những
 người khác thêm ở trang **Quản trị → Tài khoản** — nhớ thêm **cả** email đó vào policy ở bước 3.6.
 
-### Bước 6 — Địa chỉ `*.workers.dev`
+### Bước 6 — Không có địa chỉ phụ (Preview URLs)
 
-Địa chỉ `https://<tên-worker>.<tài-khoản>.workers.dev` đi thẳng tới Worker, **không qua Access**.
-Worker đã tự chặn: request tới `/quan-tri` hay `/api/quan-tri` không có JWT hợp lệ luôn nhận
-**401**, kể cả khi ai đó tự đặt header giả. Để gọn hơn, có thể tắt hẳn địa chỉ này: **Workers &
-Pages → (worker) → Settings → Domains & Routes → workers.dev → Disable** (và *Preview URLs* nếu có).
+- **Giữ nguyên workers.dev** — đó là địa chỉ chính của website.
+- **Preview URLs** (còn gọi *Version URLs*, dạng `<mã>-gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev`)
+  là địa chỉ phụ cho từng phiên bản, cũng chạy trên dữ liệu thật. Ứng dụng Access ở bước 3 chỉ
+  gắn với hostname chính, nên đã **tắt sẵn** trong `cloudflare.config.ts` (`previewUrls: false`,
+  áp dụng khi deploy). Kiểm tra lại sau lần deploy đầu: **Workers & Pages → gia-pha-ho-nguyen-dinh
+  → Settings → Domains & Routes** → dòng *Preview URLs / Version URLs* phải là *Disabled* (nếu
+  không, bấm **Disable**).
+- Dù request đi bằng địa chỉ nào không qua Access, Worker vẫn tự chặn: `/quan-tri` và
+  `/api/quan-tri` không có JWT hợp lệ (đúng chữ ký, đúng AUD) luôn nhận **401**, kể cả khi ai đó tự
+  đặt header giả.
 
 ### Bước 7 — Kiểm tra
 
-1. Mở cửa sổ ẩn danh, vào `https://giapha.example.vn/quan-tri` → thấy trang đăng nhập của
-   Cloudflare Access → nhập email → nhận mã PIN qua email → nhập mã → vào trang Tổng quan. Góc trên
-   hiện email và vai trò.
-2. Thử một email **không** có trong policy: Access vẫn báo "đã gửi mã" nhưng không có mã nào tới.
-3. Thử một email có trong policy nhưng **chưa** có trong bảng `users`: trang "Chưa được cấp quyền"
+1. Mở trang chủ `https://gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev/` trong cửa sổ ẩn danh:
+   phải mở **thẳng**, không hỏi đăng nhập (nếu bị hỏi → đã bật nhầm Access cho cả Worker, xem
+   cảnh báo ở trên).
+2. Vào `/quan-tri` → thấy trang đăng nhập của Cloudflare Access → nhập email → nhận mã PIN qua
+   email → nhập mã → vào trang Tổng quan. Góc trên hiện email và vai trò.
+3. Thử một email **không** có trong policy: Access vẫn báo "đã gửi mã" nhưng không có mã nào tới.
+4. Thử một email có trong policy nhưng **chưa** có trong bảng `users`: trang "Chưa được cấp quyền"
    (403); Nhật ký ghi lại lần bị từ chối.
-4. Kiểm tra `*.workers.dev` (nếu chưa tắt) trả 401:
+5. Gọi API quản trị không qua trình duyệt (không có vé Access) phải bị chặn — Access trả trang đăng
+   nhập (mã 302/401/403), không bao giờ là dữ liệu:
 
 ```powershell
-curl.exe -i "https://<tên-worker>.<tài-khoản>.workers.dev/api/quan-tri/thanh-vien/tim?q=a"
+curl.exe -i "https://gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev/api/quan-tri/thanh-vien/tim?q=a"
 ```
 
-5. Nút **Đăng xuất** dẫn tới `/cdn-cgi/access/logout` (xoá phiên Access trên tên miền này).
+6. Kiểm tra secret đã có (chỉ hiện tên, không hiện giá trị):
+
+```powershell
+pnpm exec cf workers secrets get CF_ACCESS_AUD --worker gia-pha-ho-nguyen-dinh
+```
+
+7. Nút **Đăng xuất** dẫn tới `/cdn-cgi/access/logout` (xoá phiên Access trên hostname này).
 
 ### Thu hồi quyền
 
@@ -131,6 +177,21 @@ curl.exe -i "https://<tên-worker>.<tài-khoản>.workers.dev/api/quan-tri/thanh
   từ request kế tiếp).
 - Rồi xoá email khỏi policy (bước 3.6) để người đó không nhận mã PIN nữa; muốn huỷ cả phiên Access
   đang mở: **Zero Trust → My Team → Users → (người dùng) → Revoke session**.
+
+### Sau này khi có tên miền riêng
+
+1. Thêm tên miền vào Cloudflare và gắn vào Worker: **Workers & Pages → gia-pha-ho-nguyen-dinh →
+   Settings → Domains & Routes → Add → Custom domain** (ví dụ `giapha.example.vn`).
+2. Mở **cùng** ứng dụng Access ở bước 3 → thêm hai dòng hostname mới: `giapha.example.vn` path
+   `quan-tri` và `giapha.example.vn` path `api/quan-tri` (thêm cả `www.` nếu dùng). Giữ nguyên
+   AUD tag → **không** cần đổi secret.
+3. Kiểm tra nguồn gốc (CSRF): `security.checkOrigin` của Astro và middleware đều so `Origin` với
+   origin của **chính request**, nên tên miền mới dùng được ngay, không có danh sách "allowed
+   origins" nào phải sửa. Chỉ lưu ý: form mở ở hostname này phải gửi về đúng hostname đó (đã đúng
+   vì mọi form dùng đường dẫn tương đối).
+4. Muốn mọi người chỉ dùng tên miền mới: thêm quy tắc chuyển hướng workers.dev → tên miền mới, hoặc
+   khi đó mới tắt workers.dev (`workersDev: false` trong `cloudflare.config.ts`) — và nhớ xoá hai
+   dòng hostname workers.dev khỏi ứng dụng Access cho gọn.
 
 ### Chạy ở máy local
 

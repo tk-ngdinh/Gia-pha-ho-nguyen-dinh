@@ -6,7 +6,7 @@ const warned = new Set<string>();
 export class MissingSecretError extends Error {
   constructor(name: string) {
     super(
-      `Thiếu secret ${name}. Đặt bằng: npx wrangler secret put ${name} (hoặc trong bảng điều khiển ` +
+      `Thiếu secret ${name}. Đặt bằng: pnpm exec cf workers secrets update ${name} --worker <tên-worker> --type secret_text --text "<giá trị>" (hoặc trong bảng điều khiển ` +
         `Cloudflare → Worker → Settings → Variables and Secrets). Khi chạy local: thêm vào .dev.vars.`,
     );
     this.name = 'MissingSecretError';
