@@ -1,8 +1,9 @@
-// sitemap.xml: trang tĩnh + bài thơ, bài viết đã xuất bản, album, hồ sơ người đã mất / chưa rõ.
-// Hồ sơ người CÒN SỐNG không đưa vào sitemap (và trang của họ có noindex) để tên người đang
-// sống không bị máy tìm kiếm lập chỉ mục; trang vẫn mở được cho con cháu có link.
+// sitemap.xml: trang tĩnh + bài thơ, bài viết đã xuất bản, album, hồ sơ người ĐÃ MẤT.
+// Hồ sơ người còn sống hoặc CHƯA RÕ không đưa vào sitemap (và trang của họ có noindex) để tên
+// người có thể đang sống không bị máy tìm kiếm lập chỉ mục; trang vẫn mở được cho con cháu có
+// link. Cùng quy tắc với isIndexablePerson (src/lib/person-display.ts).
 import type { APIRoute } from 'astro';
-import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 
 import { getDb } from '~/db/client';
 import { albums, persons, poems, posts } from '~/db/schema';
@@ -24,7 +25,7 @@ async function loadEntries(): Promise<SitemapEntry[]> {
     db
       .select({ id: persons.id, at: persons.updatedAt })
       .from(persons)
-      .where(or(isNull(persons.isLiving), eq(persons.isLiving, false))),
+      .where(eq(persons.isLiving, false)),
   ]);
   const ms = (d: Date | null) => (d ? d.getTime() : null);
   return [

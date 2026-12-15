@@ -27,6 +27,15 @@ export function shouldUseDefaultAvatar(p: Pick<Person, 'photoKey' | 'isLiving'>)
   return !p.photoKey || p.isLiving === null;
 }
 
+/**
+ * Hồ sơ được vào sitemap và cho máy tìm kiếm lập chỉ mục? Chỉ người ĐÃ MẤT. Người còn sống và
+ * người "chưa rõ" (có thể còn sống) đều `noindex`, không vào sitemap — trang vẫn mở bằng đường dẫn.
+ * Xem docs/DECISIONS.md, mục "Phát hành".
+ */
+export function isIndexablePerson(isLiving: boolean | null): boolean {
+  return isLiving === false;
+}
+
 /** Ngày sinh công khai: người còn sống chỉ hiện năm, trừ khi show_contact = true. */
 export function publicBirthDate(p: Pick<Person, 'birthDateSolar' | 'isLiving' | 'showContact'>) {
   if (!p.birthDateSolar) return null;

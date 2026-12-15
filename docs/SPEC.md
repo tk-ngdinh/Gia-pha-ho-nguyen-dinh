@@ -158,7 +158,7 @@ Ba chế độ xem, chuyển bằng tab:
 - Bài Công đức thường có bảng danh sách đóng góp → markdown phải render bảng đẹp, cuộn ngang được trên mobile.
 
 ### 5.8 Khác
-- Trang 404 thân thiện; sitemap.xml; robots.txt; thẻ Open Graph (ảnh xem trước đẹp khi gửi link qua Zalo/Facebook). Ảnh OG là **ảnh tĩnh theo loại trang** (trang chủ, phả đồ, văn thơ, album…; album/bài viết có thể dùng ảnh bìa sẵn có), **không tạo ảnh động** trên Worker.
+- Trang 404 thân thiện; sitemap.xml (hồ sơ thành viên chỉ gồm người **đã mất**; hồ sơ người còn sống hoặc chưa rõ không vào sitemap và có `noindex` — chủ dự án chốt khi phát hành); robots.txt; thẻ Open Graph (ảnh xem trước đẹp khi gửi link qua Zalo/Facebook). Ảnh OG là **ảnh tĩnh theo loại trang** (trang chủ, phả đồ, văn thơ, album…; album/bài viết có thể dùng ảnh bìa sẵn có), **không tạo ảnh động** trên Worker.
 - Nút **tăng/giảm cỡ chữ** trên header (lưu vào localStorage, bọc try/catch).
 
 ## 6. Trang quản trị `/quan-tri`

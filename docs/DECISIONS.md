@@ -2,6 +2,20 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Phát hành (15/12/2026)
+
+### Hồ sơ "chưa rõ còn sống" không lập chỉ mục (chủ dự án chốt)
+
+- Dữ liệu thật để trống `con_song` cho **cả** 420 người (= chưa rõ), không có ngày sinh/mất,
+  điện thoại hay địa chỉ. Quy tắc cũ chỉ che người `is_living = true`, nên cả 420 hồ sơ — kể cả
+  các đời gần đây, nhiều khả năng còn người đang sống — sẽ vào sitemap và được Google lập chỉ mục.
+- Chốt: chỉ hồ sơ người **đã mất** (`is_living = false`) vào sitemap và được lập chỉ mục; còn
+  sống **và chưa rõ** đều `noindex`, không vào sitemap (`isIndexablePerson` trong
+  `src/lib/person-display.ts`). Trang vẫn mở được bằng đường dẫn, phả đồ vẫn hiện đủ.
+- Các quy tắc hiển thị khác của "chưa rõ" giữ nguyên (ảnh mặc định, không đen trắng; ngày sinh
+  chỉ rút gọn với người còn sống). Khi ban quản trị đánh dấu "Đã mất" cho ai, hồ sơ đó tự vào
+  sitemap ở lần làm mới kế tiếp.
+
 ## Milestone 7 — Hoàn thiện: SEO/OG, 404, cỡ chữ, Lighthouse, axe, hướng dẫn deploy (15/12/2026)
 
 ### SEO và chia sẻ mạng xã hội

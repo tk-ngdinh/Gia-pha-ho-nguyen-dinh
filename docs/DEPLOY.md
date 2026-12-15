@@ -2,11 +2,15 @@
 
 Thứ tự làm lần đầu (mỗi phần một mục bên dưới):
 
-1. [Deploy lần đầu từ máy](#deploy-lần-đầu-từ-máy) — tạo Worker, D1, R2; chạy migration; đặt secret.
-2. [Cấu hình Cloudflare Access](#cấu-hình-cloudflare-access) — đăng nhập trang quản trị, admin đầu tiên.
-3. [Nhập dữ liệu thật](#nhập-dữ-liệu-thật) — qua trang quản trị, không qua repo.
-4. [Kết nối GitHub để tự deploy](#kết-nối-github-để-tự-deploy) — mỗi lần push `main` tự deploy.
-5. [Cập nhật, quay lại bản cũ, sao lưu](#cập-nhật-quay-lại-bản-cũ-sao-lưu).
+1. [Chuẩn bị tài khoản](#chuẩn-bị-tài-khoản) — đăng nhập `cf`, đăng ký subdomain workers.dev, bật R2.
+2. [Cấu hình Cloudflare Access](#cấu-hình-cloudflare-access), **bước 1–4** — lấy team domain và
+   AUD tag. Phải làm **trước** khi deploy: Worker khai báo ba secret bắt buộc, lần deploy đầu phải
+   có đủ cả ba (xem [Deploy lần đầu](#deploy-lần-đầu-từ-máy)).
+3. [Deploy lần đầu từ máy](#deploy-lần-đầu-từ-máy) — tạo Worker, D1, R2 và đặt ba secret trong một
+   lệnh; chạy migration; thêm admin đầu tiên; kiểm tra.
+4. [Nhập dữ liệu thật](#nhập-dữ-liệu-thật) — qua trang quản trị, không qua repo.
+5. [Kết nối GitHub để tự deploy](#kết-nối-github-để-tự-deploy) — mỗi lần push `main` tự deploy.
+6. [Cập nhật, quay lại bản cũ, sao lưu](#cập-nhật-quay-lại-bản-cũ-sao-lưu).
 
 Mọi thứ nằm trong gói **miễn phí** của Cloudflare (Workers Free, D1, R2, Zero Trust Free).
 
@@ -18,16 +22,38 @@ của tài khoản Cloudflare (xem ở **Workers & Pages**, góc phải, mục *
 > chữ như dưới đây, tìm mục có ý nghĩa tương tự. Mọi bước đều làm trong tài khoản Cloudflare của
 > dòng họ, không bước nào do script tự làm.
 
+## Chuẩn bị tài khoản
+
 Các lệnh dưới đây dùng CLI **`cf`** đã cài sẵn trong dự án (chạy bằng `pnpm exec cf …` trong thư
-mục dự án). Đăng nhập một lần:
+mục dự án). Đăng nhập một lần (mở trình duyệt, nhập mã thiết bị mà lệnh in ra):
 
 ```powershell
 pnpm exec cf auth login
 ```
 
+Trên máy không có kho khoá của hệ điều hành, `cf` lưu phiên đăng nhập ở file văn bản trong thư mục
+người dùng (ngoài repo); phiên hết hạn sau khoảng 1 giờ, hết thì đăng nhập lại.
+
+Hai việc làm một lần trên bảng điều khiển (thiếu thì `cf deploy` lỗi, nhưng chưa tạo gì):
+
+- **Đăng ký subdomain workers.dev**: dash.cloudflare.com → **Workers & Pages** → trang bắt đầu
+  (onboarding) hỏi subdomain, ví dụ `nguyendinh`. Không cần tạo Worker mẫu. Thiếu bước này:
+  *"You need to register a workers.dev subdomain before publishing to workers.dev"*. Subdomain hiện
+  công khai trong địa chỉ website và khó đổi về sau.
+- **Bật R2**: **R2 Object Storage → Enable / Purchase R2**, gói Free (Cloudflare có thể đòi khai
+  phương thức thanh toán dù 0 USD). Thiếu bước này: lỗi `10042 Please enable R2 through the
+  Cloudflare Dashboard`. **Không** tạo bucket bằng tay — `cf deploy` tự tạo.
+
 ## Deploy lần đầu từ máy
 
 **Chỉ làm khi chủ dự án đã đồng ý deploy.** Lệnh `cf deploy` tạo tài nguyên thật trên tài khoản.
+
+**Điều kiện:** đã [chuẩn bị tài khoản](#chuẩn-bị-tài-khoản) và đã làm **bước 1–4** của
+[Cấu hình Cloudflare Access](#cấu-hình-cloudflare-access) (có team domain và AUD tag).
+`cloudflare.config.ts` khai báo ba secret bắt buộc (`IP_HASH_SECRET`, `CF_ACCESS_TEAM_DOMAIN`,
+`CF_ACCESS_AUD`). Khi Worker chưa tồn tại, `cf deploy` **từ chối** tạo Worker nếu thiếu secret, và
+`cf workers secrets update` cũng không đặt trước được → lần đầu phải truyền cả ba bằng
+`--secrets-file` (bước B, C).
 
 ### Bước A — Kiểm tra trước, không tải gì lên
 
@@ -41,20 +67,46 @@ pnpm exec cf deploy --prebuilt --dry-run
 liệt kê các binding sẽ có: `env.DB (gia-pha-db)` D1, `env.MEDIA (gia-pha-media)` R2,
 `env.ASSETS`. Không tải lên, không tạo gì.
 
-### Bước B — Deploy (tự tạo D1 và R2)
+### Bước B — File secret tạm, NGOÀI thư mục dự án
+
+`IP_HASH_SECRET` mã hoá IP người gửi form liên hệ (chống spam, không lưu IP thật) — tạo ngẫu
+nhiên, không cần ghi lại ở đâu. Hai giá trị Access lấy ở bước 1 và 4 của phần Access. Trong
+PowerShell (thay phần `<…>`):
 
 ```powershell
-pnpm exec cf deploy --prebuilt
+$f = Join-Path $env:TEMP "gia-pha-secrets.env"
+$ip = node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))"
+Set-Content -Encoding ascii -Path $f -Value @("IP_HASH_SECRET=$ip", "CF_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com", "CF_ACCESS_AUD=<AUD tag>")
+```
+
+File này **không bao giờ** nằm trong repo; xoá ngay sau bước C.
+
+### Bước C — Deploy (tự tạo D1, R2 và đặt secret)
+
+```powershell
+pnpm exec cf deploy --prebuilt --secrets-file $f
+Remove-Item $f
 ```
 
 - `--prebuilt`: dùng đúng bản vừa `pnpm build` (thư mục `.cloudflare/output`), không build lại.
 - Lần đầu, `cf` **tự tạo** D1 `gia-pha-db` và R2 `gia-pha-media` theo `cloudflare.config.ts`
   (không cần tạo tay; `--provision` mặc định bật). Lần sau dùng lại đúng hai tài nguyên đó.
+- Danh sách binding in ra có ba dòng `Secret` với giá trị `(hidden)`.
 - Kết quả in ra địa chỉ `https://gia-pha-ho-nguyen-dinh.<tài-khoản>.workers.dev`.
 
-Lúc này website đã chạy nhưng DB **chưa có bảng** → trang công khai báo lỗi/trống cho tới bước C.
+Lúc này website đã chạy nhưng DB **chưa có bảng** → trang công khai báo lỗi/trống cho tới bước D.
 
-### Bước C — Tạo bảng trên D1 thật (migration remote)
+Các lần deploy sau **không** cần `--secrets-file`: secret đã nằm trên Worker. Đổi một secret sau
+này: bảng điều khiển (**Workers & Pages → gia-pha-ho-nguyen-dinh → Settings → Variables and Secrets
+→ Type: Secret**), hoặc
+
+```powershell
+pnpm exec cf workers secrets update IP_HASH_SECRET --worker gia-pha-ho-nguyen-dinh --type secret_text --text "<giá trị>"
+```
+
+(lệnh này để giá trị trong lịch sử PowerShell; với `IP_HASH_SECRET` nên dùng bảng điều khiển).
+
+### Bước D — Tạo bảng trên D1 thật (migration remote)
 
 ```powershell
 pnpm exec cf d1 list
@@ -65,28 +117,19 @@ Lệnh thứ hai áp mọi file `migrations/*.sql` chưa chạy, theo thứ tự
 `d1_migrations` (chạy lại nhiều lần không sao). Xem migration nào chưa áp:
 `pnpm exec cf d1 migrations list <uuid>`.
 
-### Bước D — Đặt secret `IP_HASH_SECRET`
+### Bước E — Admin đầu tiên
 
-Dùng để mã hoá IP người gửi form liên hệ (chống spam, không lưu IP thật). Tạo chuỗi ngẫu nhiên:
+Làm [bước 5 của phần Access](#bước-5--cho-email-quyền-vào-website-bảng-users) (`pnpm create-admin
+-- <email> --remote --database-id <uuid>`).
 
-```powershell
-node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
-```
-
-Rồi đặt (thay `<giá trị>`; không ghi giá trị này vào file nào trong repo):
-
-```powershell
-pnpm exec cf workers secrets update IP_HASH_SECRET --worker gia-pha-ho-nguyen-dinh --type secret_text --text "<giá trị>"
-```
-
-Hai secret còn lại (`CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`) đặt ở bước 4 của phần Access. Thiếu
-secret, Worker báo lỗi rõ ràng (chỉ ở chức năng cần secret đó), trang công khai vẫn chạy.
-
-### Bước E — Kiểm tra nhanh
+### Bước F — Kiểm tra nhanh
 
 - Trang chủ, `/pha-do`, `/su-kien` mở được (DB trống → hiện thông báo "Chưa có …").
 - `/robots.txt` có dòng `Sitemap: https://…workers.dev/sitemap.xml`; `/sitemap.xml` mở được.
 - **Settings → Domains & Routes** của Worker: *workers.dev* **Enabled**, *Preview URLs* **Disabled**.
+  Xem bằng lệnh (chỉ đọc): `pnpm exec cf workers get gia-pha-ho-nguyen-dinh` → mục `subdomain`
+  phải có `"enabled": true` và `"previews_enabled": false`.
+- Rồi làm [bước 6–7 của phần Access](#bước-6--không-có-địa-chỉ-phụ-preview-urls).
 
 ## Cấu hình Cloudflare Access
 
@@ -114,8 +157,10 @@ quyền" (403) và lần thử được ghi vào Nhật ký.
 
 ### Bước 0 — Điều kiện
 
-- Đã làm xong phần [Deploy lần đầu từ máy](#deploy-lần-đầu-từ-máy) (địa chỉ workers.dev chạy được).
-- Bảng `users` trên D1 thật có ít nhất một admin (bước 5) — làm trước hay sau bước 1–4 đều được.
+- Đã [chuẩn bị tài khoản](#chuẩn-bị-tài-khoản) (biết subdomain workers.dev → biết hostname của
+  website). Bước 1–4 **không** cần Worker tồn tại: làm trước lần deploy đầu, vì deploy cần team
+  domain và AUD tag.
+- Bước 5–7 làm **sau** lần deploy đầu (cần D1 thật đã có bảng).
 
 ### Bước 1 — Bật Zero Trust và chọn team domain
 
@@ -158,12 +203,15 @@ Cloudflare cho phép ứng dụng Access loại Self-hosted dùng hostname worke
      bảng `users` vẫn chặn, nhưng không nên mở rộng lớp ngoài).
 7. Phần **CORS**, **Cookie settings**: để mặc định. Lưu ứng dụng.
 
-### Bước 4 — Lấy AUD tag và đặt secret cho Worker
+### Bước 4 — Lấy AUD tag (giá trị cho secret của Worker)
 
 1. Mở lại ứng dụng vừa tạo: **Access → Applications → Quản trị gia phả → Edit → Additional
    settings** (hoặc trang *Overview*). Chép **Application Audience (AUD) Tag** (chuỗi dài ~64 ký
    tự). Đây là `CF_ACCESS_AUD`.
-2. Đặt hai secret cho Worker (thay phần trong `<…>`):
+2. **Lần đầu**: đưa team domain và AUD tag vào file secret tạm ở
+   [bước B của phần Deploy](#bước-b--file-secret-tạm-ngoài-thư-mục-dự-án) — Worker chưa tồn tại
+   nên chưa đặt được bằng lệnh dưới đây. **Về sau** (đổi ứng dụng Access, đổi team), khi Worker
+   đã có, đặt lại từng secret (thay phần trong `<…>`):
 
 ```powershell
 pnpm exec cf workers secrets update CF_ACCESS_TEAM_DOMAIN --worker gia-pha-ho-nguyen-dinh --type secret_text --text "<team>.cloudflareaccess.com"
@@ -305,7 +353,7 @@ Sau khi deploy lần đầu chạy ổn, có thể để Cloudflare **tự build
 4. Push một commit lên `main` → xem tiến trình ở **Deployments → View build history**.
 
 Nếu bước migration trong deploy command báo thiếu quyền (token build không có quyền sửa D1), bỏ
-phần `cf d1 migrations apply … &&` khỏi deploy command và chạy migration bằng tay như bước C
+phần `cf d1 migrations apply … &&` khỏi deploy command và chạy migration bằng tay như bước D
 **trước** khi push code có migration mới.
 
 ## Cập nhật, quay lại bản cũ, sao lưu

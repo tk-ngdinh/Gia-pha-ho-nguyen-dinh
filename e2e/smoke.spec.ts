@@ -105,7 +105,7 @@ test('cỡ chữ: A+ / A− đổi cỡ chữ, lưu qua lần tải lại', asyn
   expect(base).toBe(17);
 });
 
-test('sitemap + robots: không có trang quản trị; hồ sơ người còn sống không vào sitemap, có noindex', async ({
+test('sitemap + robots: không có trang quản trị; hồ sơ người còn sống / chưa rõ không vào sitemap, có noindex; người đã mất thì có', async ({
   page,
 }) => {
   const admin = await pwRequest.newContext({
@@ -116,31 +116,44 @@ test('sitemap + robots: không có trang quản trị; hồ sơ người còn s�
       Accept: 'application/json',
     },
   });
-  const res = await admin.post('/api/quan-tri/thanh-vien/luu', {
-    form: {
-      ho_ten: 'Nguyễn Mẫu Còn Sống',
-      gioi_tinh: 'female',
-      doi: '9',
-      con_song: 'con-song',
-      trong_ho: '1',
-    },
-  });
-  expect(res.status()).toBe(200);
-  const id = String((await res.json()).redirect).match(/[0-9a-f-]{36}/)![0];
+  const create = async (con_song: string) => {
+    const res = await admin.post('/api/quan-tri/thanh-vien/luu', {
+      form: {
+        ho_ten: `Nguyễn Mẫu ${con_song}`,
+        gioi_tinh: 'female',
+        doi: '9',
+        con_song,
+        trong_ho: '1',
+      },
+    });
+    expect(res.status()).toBe(200);
+    return String((await res.json()).redirect).match(/[0-9a-f-]{36}/)![0];
+  };
+  const living = await create('con-song');
+  const unknown = await create('chua-ro');
+  const deceased = await create('da-mat');
 
   const anon = await pwRequest.newContext({ baseURL: BASE });
   const xml = await (await anon.get('/sitemap.xml')).text();
   expect(xml).toContain('<loc>http://localhost:4321/pha-do</loc>');
-  expect(xml).not.toContain(id);
+  expect(xml).not.toContain(living);
+  expect(xml).not.toContain(unknown);
+  expect(xml).toContain(`/thanh-vien/${deceased}</loc>`);
   expect(xml).not.toContain('/quan-tri');
   const robots = await (await anon.get('/robots.txt')).text();
   expect(robots).toContain('Disallow: /quan-tri');
   expect(robots).toContain('Sitemap: http://localhost:4321/sitemap.xml');
 
-  await page.goto(`/thanh-vien/${id}`);
-  expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex');
+  for (const id of [living, unknown]) {
+    await page.goto(`/thanh-vien/${id}`);
+    expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex');
+  }
+  await page.goto(`/thanh-vien/${deceased}`);
+  expect(await page.locator('meta[name="robots"]').count()).toBe(0);
 
-  expect((await admin.post('/api/quan-tri/thanh-vien/xoa', { form: { id } })).status()).toBe(200);
+  for (const id of [living, unknown, deceased]) {
+    expect((await admin.post('/api/quan-tri/thanh-vien/xoa', { form: { id } })).status()).toBe(200);
+  }
   await admin.dispose();
   await anon.dispose();
 });

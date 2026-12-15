@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { persons } from '~/db/schema';
 
 import {
+  isIndexablePerson,
   livingStatus,
   publicBirthDate,
   shouldGrayscale,
@@ -56,6 +57,12 @@ describe('person-display', () => {
     expect(shouldGrayscale(null)).toBe(false);
     expect(shouldUseDefaultAvatar({ photoKey: 'x', isLiving: null })).toBe(true);
     expect(shouldUseDefaultAvatar({ photoKey: 'x', isLiving: false })).toBe(false);
+  });
+
+  it('chỉ hồ sơ người đã mất được lập chỉ mục; còn sống và chưa rõ thì noindex', () => {
+    expect(isIndexablePerson(false)).toBe(true);
+    expect(isIndexablePerson(true)).toBe(false);
+    expect(isIndexablePerson(null)).toBe(false);
   });
 
   it('người còn sống: chỉ năm sinh, ẩn liên lạc và ghi chú nội bộ', () => {

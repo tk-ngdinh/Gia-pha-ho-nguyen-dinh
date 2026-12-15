@@ -6,6 +6,7 @@ import { todayInVietnam } from '~/lib/lunar';
 import { renderMarkdown } from '~/lib/markdown';
 import { mediaUrl } from '~/lib/media';
 import {
+  isIndexablePerson,
   LIVING_STATUS_LABELS,
   livingStatus,
   shouldGrayscale,
@@ -77,7 +78,7 @@ const biographyHtml = renderMarkdown(p.biography);
   title={p.fullName}
   description={`${p.fullName} — đời thứ ${p.generation}.`}
   ogType="profile"
-  noindex={p.isLiving === true}
+  noindex={!isIndexablePerson(p.isLiving)}
 >
   <nav aria-label="Đường dẫn" class="mb-4 text-wood">
     <a href="/pha-do" class="underline underline-offset-4">
