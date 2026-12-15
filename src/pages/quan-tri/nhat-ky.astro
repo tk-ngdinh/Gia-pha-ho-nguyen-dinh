@@ -1,0 +1,80 @@
+---
+import { and, desc, eq, lt, type SQL } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import { auditLog, user } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { ACTION_LABELS, describeAudit, ENTITY_LABELS, parseDiff } from '~/lib/admin/audit-view';
+
+const PAGE = 100;
+const entity = Astro.url.searchParams.get('muc') ?? '';
+const beforeRaw = Number(Astro.url.searchParams.get('truoc') ?? '');
+const where: SQL[] = [];
+if (entity in ENTITY_LABELS) where.push(eq(auditLog.entity, entity));
+if (Number.isFinite(beforeRaw) && beforeRaw > 0)
+  where.push(lt(auditLog.createdAt, new Date(beforeRaw)));
+
+const rows = await getDb()
+  .select({ a: auditLog, name: user.name })
+  .from(auditLog)
+  .leftJoin(user, eq(user.id, auditLog.userId))
+  .where(where.length ? and(...where) : undefined)
+  .orderBy(desc(auditLog.createdAt))
+  .limit(PAGE + 1);
+const shown = rows.slice(0, PAGE);
+const last = shown.at(-1)?.a.createdAt;
+const next =
+  rows.length > PAGE && last
+    ? `?${new URLSearchParams({ ...(entity ? { muc: entity } : {}), truoc: String(last.getTime()) })}`
+    : null;
+const pretty = (s: string | null) => {
+  const d = parseDiff({ diff: s });
+  return d ? JSON.stringify(d, null, 1) : '';
+};
+---
+
+<AdminLayout title="Nhật ký thay đổi" section="nhat-ky" wide>
+  <form method="get" class="mb-4 flex flex-wrap items-end gap-3">
+    <label class="adm-label">
+      Mục
+      <select name="muc" class="adm-input w-56">
+        <option value="">Tất cả</option>
+        {Object.entries(ENTITY_LABELS).map(([k, v]) => (
+          <option value={k} selected={k === entity}>
+            {v}
+          </option>
+        ))}
+      </select>
+    </label>
+    <button type="submit" class="btn-outline">
+      Lọc
+    </button>
+  </form>
+  <ul class="card divide-y divide-gold/30">
+    {shown.map(({ a, name }) => (
+      <li
+        class:list={[
+          'px-4 py-3',
+          (a.action === 'login_failed' || a.action === 'login_blocked') && 'bg-red-50',
+        ]}
+      >
+        <p>{describeAudit(a, name)}</p>
+        {a.diff && (
+          <details class="mt-1">
+            <summary class="cursor-pointer text-sm text-son">
+              Chi tiết ({ACTION_LABELS[a.action] ?? a.action})
+            </summary>
+            <pre class="mt-1 max-h-80 overflow-auto rounded bg-paper-dark p-2 text-sm whitespace-pre-wrap">{pretty(a.diff)}</pre>
+          </details>
+        )}
+      </li>
+    ))}
+  </ul>
+  {next && (
+    <p class="mt-4">
+      <a href={next} class="btn-small">
+        Cũ hơn →
+      </a>
+    </p>
+  )}
+</AdminLayout>

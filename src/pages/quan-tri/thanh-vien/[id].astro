@@ -1,0 +1,454 @@
+---
+// Thêm (/quan-tri/thanh-vien/moi) hoặc sửa một thành viên.
+import { eq, inArray, or } from 'drizzle-orm';
+
+import DualDateField from '~/components/admin/DualDateField';
+import ImageUpload from '~/components/admin/ImageUpload';
+import PersonPicker from '~/components/admin/PersonPicker';
+import { getDb } from '~/db/client';
+import { marriages, persons, type Person } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { lunarInputValue, solarInputValue } from '~/lib/admin/person-form';
+import { isUuid } from '~/lib/admin/form-utils';
+import { mediaUrl } from '~/lib/media';
+
+const idParam = Astro.params.id ?? '';
+const isNew = idParam === 'moi';
+if (!isNew && !isUuid(idParam)) return Astro.redirect('/quan-tri/thanh-vien?loi=khong-tim-thay');
+
+const db = getDb();
+let p: Person | undefined;
+if (!isNew) {
+  [p] = await db.select().from(persons).where(eq(persons.id, idParam));
+  if (!p) return Astro.redirect('/quan-tri/thanh-vien?loi=khong-tim-thay');
+}
+
+// Gợi ý khi thêm con từ trang của cha: ?cha=<id>
+const fatherHint = isNew ? (Astro.url.searchParams.get('cha') ?? '') : '';
+const marriageRows = p
+  ? await db
+      .select()
+      .from(marriages)
+      .where(or(eq(marriages.personAId, p.id), eq(marriages.personBId, p.id)))
+  : [];
+const relatedIds = [
+  p?.fatherId,
+  p?.motherId,
+  isUuid(fatherHint) ? fatherHint : null,
+  ...marriageRows.flatMap((m) => [m.personAId, m.personBId]),
+].filter((x): x is string => Boolean(x));
+const related = relatedIds.length
+  ? await db
+      .select({ id: persons.id, fullName: persons.fullName, generation: persons.generation })
+      .from(persons)
+      .where(inArray(persons.id, [...new Set(relatedIds)]))
+  : [];
+const byId = new Map(related.map((r) => [r.id, r]));
+const label = (id: string | null | undefined) => {
+  const r = id ? byId.get(id) : undefined;
+  return r ? `${r.fullName} (đời ${r.generation})` : null;
+};
+const father = p?.fatherId ?? (byId.has(fatherHint) ? fatherHint : null);
+const children = p
+  ? await db
+      .select({ id: persons.id, fullName: persons.fullName })
+      .from(persons)
+      .where(or(eq(persons.fatherId, p.id), eq(persons.motherId, p.id)))
+  : [];
+const living = p
+  ? p.isLiving === true
+    ? 'con-song'
+    : p.isLiving === false
+      ? 'da-mat'
+      : 'chua-ro'
+  : 'chua-ro';
+const title = p ? `Sửa: ${p.fullName}` : 'Thêm thành viên';
+const generationDefault = p?.generation ?? (father ? (byId.get(father)?.generation ?? 0) + 1 : '');
+---
+
+<AdminLayout title={title} section="thanh-vien">
+  <p class="mb-4">
+    <a href="/quan-tri/thanh-vien" class="text-son underline">
+      ← Danh sách thành viên
+    </a>
+    {p && (
+      <>
+        {' '}
+        ·{' '}
+        <a href={`/thanh-vien/${p.id}`} class="text-son underline">
+          Xem trang công khai
+        </a>
+      </>
+    )}
+  </p>
+
+  <form method="post" action="/api/quan-tri/thanh-vien/luu" data-ajax class="flex flex-col gap-5">
+    {p && <input type="hidden" name="id" value={p.id} />}
+    <fieldset class="card grid gap-4 p-5 sm:grid-cols-2">
+      <legend class="sr-only">Thông tin chính</legend>
+      <label class="adm-label sm:col-span-2">
+        Họ tên (bắt buộc)
+        <input name="ho_ten" required maxlength="150" value={p?.fullName ?? ''} class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Tên húy
+        <input name="ten_huy" maxlength="150" value={p?.tabooName ?? ''} class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Tên tự / hiệu
+        <input name="ten_tu" maxlength="150" value={p?.courtesyName ?? ''} class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Giới tính
+        <select name="gioi_tinh" class="adm-input">
+          <option value="male" selected={p?.gender === 'male'}>
+            Nam
+          </option>
+          <option value="female" selected={p?.gender === 'female'}>
+            Nữ
+          </option>
+          <option value="unknown" selected={!p || p.gender === 'unknown'}>
+            Chưa rõ
+          </option>
+        </select>
+      </label>
+      <label class="adm-label">
+        Đời thứ (bắt buộc)
+        <input
+          name="doi"
+          type="number"
+          min="1"
+          max="100"
+          required
+          value={generationDefault}
+          class="adm-input"
+        />
+      </label>
+      <label class="adm-label">
+        Chi / phái
+        <input name="chi_phai" maxlength="100" value={p?.branch ?? ''} class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Con thứ mấy
+        <input
+          name="thu_tu_con"
+          type="number"
+          min="1"
+          max="50"
+          value={p?.birthOrder ?? ''}
+          class="adm-input"
+        />
+      </label>
+      <label class="flex items-center gap-3 text-lg sm:col-span-2">
+        <input
+          type="checkbox"
+          name="trong_ho"
+          value="1"
+          checked={p ? p.isInFamilyLine : true}
+          class="size-6"
+        />
+        Người trong họ (bỏ chọn nếu là dâu/rể)
+      </label>
+    </fieldset>
+
+    <fieldset class="card grid gap-4 p-5 sm:grid-cols-2">
+      <legend class="px-1 text-xl font-bold">Cha mẹ</legend>
+      <div class="flex flex-col gap-2">
+        <PersonPicker
+          client:load
+          name="cha_id"
+          label="Cha"
+          initialId={father}
+          initialLabel={label(father)}
+          excludeId={p?.id}
+        />
+        <label class="adm-label">
+          Quan hệ với cha
+          <select name="quan_he_cha" class="adm-input">
+            <option value="biological">Con đẻ</option>
+            <option value="adopted" selected={p?.fatherRelation === 'adopted'}>
+              Con nuôi
+            </option>
+            <option value="step" selected={p?.fatherRelation === 'step'}>
+              Con riêng (của vợ)
+            </option>
+          </select>
+        </label>
+      </div>
+      <div class="flex flex-col gap-2">
+        <PersonPicker
+          client:load
+          name="me_id"
+          label="Mẹ"
+          initialId={p?.motherId}
+          initialLabel={label(p?.motherId)}
+          excludeId={p?.id}
+        />
+        <label class="adm-label">
+          Quan hệ với mẹ
+          <select name="quan_he_me" class="adm-input">
+            <option value="biological">Con đẻ</option>
+            <option value="adopted" selected={p?.motherRelation === 'adopted'}>
+              Con nuôi
+            </option>
+            <option value="step" selected={p?.motherRelation === 'step'}>
+              Con riêng (của chồng)
+            </option>
+          </select>
+        </label>
+      </div>
+      <p class="adm-hint sm:col-span-2">
+        Hệ thống chặn chọn cha/mẹ tạo vòng tổ tiên và cảnh báo khi đời của con khác đời cha + 1.
+      </p>
+    </fieldset>
+
+    <fieldset class="card flex flex-col gap-4 p-5">
+      <legend class="px-1 text-xl font-bold">Sinh, mất, giỗ</legend>
+      <DualDateField
+        client:load
+        label="Ngày sinh"
+        solarName="ngay_sinh"
+        lunarName="ngay_sinh_am"
+        solarValue={solarInputValue(p?.birthDateSolar ?? null)}
+        lunarValue={lunarInputValue(p?.birthDateLunar ?? null, p?.birthLunarLeap ?? false)}
+      />
+      <label class="adm-label">
+        Tình trạng
+        <select name="con_song" class="adm-input sm:w-72">
+          <option value="chua-ro" selected={living === 'chua-ro'}>
+            Chưa rõ
+          </option>
+          <option value="con-song" selected={living === 'con-song'}>
+            Còn sống
+          </option>
+          <option value="da-mat" selected={living === 'da-mat'}>
+            Đã mất
+          </option>
+        </select>
+      </label>
+      <DualDateField
+        client:load
+        label="Ngày mất"
+        solarName="ngay_mat"
+        lunarName="ngay_mat_am"
+        solarValue={solarInputValue(p?.deathDateSolar ?? null)}
+        lunarValue={lunarInputValue(p?.deathDateLunar ?? null, p?.deathLunarLeap ?? false)}
+      />
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="adm-label">
+          Ngày giỗ (âm lịch) — ngày
+          <input
+            name="gio_ngay"
+            type="number"
+            min="1"
+            max="30"
+            value={p?.memorialLunarDay ?? ''}
+            class="adm-input"
+          />
+        </label>
+        <label class="adm-label">
+          Tháng giỗ (âm lịch)
+          <input
+            name="gio_thang"
+            type="number"
+            min="1"
+            max="12"
+            value={p?.memorialLunarMonth ?? ''}
+            class="adm-input"
+          />
+        </label>
+      </div>
+      <p class="adm-hint">Để trống ngày giỗ thì lấy theo ngày mất âm lịch.</p>
+      <label class="adm-label">
+        Nơi an táng
+        <input name="noi_an_tang" maxlength="300" value={p?.burialPlace ?? ''} class="adm-input" />
+      </label>
+    </fieldset>
+
+    <fieldset class="card flex flex-col gap-4 p-5">
+      <legend class="px-1 text-xl font-bold">Tiểu sử, liên lạc</legend>
+      <label class="adm-label">
+        Tiểu sử
+        <textarea
+          name="tieu_su"
+          maxlength="20000"
+          rows="6"
+          class="adm-input"
+        >{p?.biography ?? ''}</textarea>
+      </label>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="adm-label">
+          Điện thoại
+          <input name="dien_thoai" maxlength="50" value={p?.phone ?? ''} class="adm-input" />
+        </label>
+        <label class="adm-label">
+          Địa chỉ
+          <input name="dia_chi" maxlength="300" value={p?.address ?? ''} class="adm-input" />
+        </label>
+      </div>
+      <label class="flex items-center gap-3 text-lg">
+        <input
+          type="checkbox"
+          name="hien_lien_lac"
+          value="1"
+          checked={p?.showContact ?? false}
+          class="size-6"
+        />
+        Người còn sống đã đồng ý hiện ngày sinh đầy đủ công khai (điện thoại, địa chỉ chỉ người đã
+        đăng nhập mới thấy)
+      </label>
+      <label class="adm-label">
+        Ghi chú nội bộ (chỉ người quản trị thấy, KHÔNG bao giờ hiện công khai)
+        <textarea
+          name="ghi_chu_noi_bo"
+          maxlength="5000"
+          rows="3"
+          class="adm-input"
+        >{p?.internalNote ?? ''}</textarea>
+      </label>
+    </fieldset>
+
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn-primary">
+        {p ? 'Lưu thay đổi' : 'Thêm thành viên'}
+      </button>
+      <a href="/quan-tri/thanh-vien" class="btn-outline">
+        Huỷ
+      </a>
+    </div>
+  </form>
+
+  {p && (
+    <>
+      <section class="card mt-8 flex flex-col gap-3 p-5" aria-labelledby="h-anh">
+        <h2 id="h-anh" class="text-2xl font-bold">
+          Ảnh chân dung
+        </h2>
+        {p.photoKey ? (
+          <img
+            src={mediaUrl(p.photoKey)}
+            alt={`Ảnh ${p.fullName}`}
+            width="160"
+            height="200"
+            class="h-48 w-auto rounded-lg object-cover"
+          />
+        ) : (
+          <p class="text-wood">Chưa có ảnh.</p>
+        )}
+        <ImageUpload
+          client:load
+          endpoint="/api/quan-tri/thanh-vien/anh"
+          fields={{ id: p.id }}
+          label={p.photoKey ? 'Thay ảnh khác' : 'Chọn ảnh chân dung'}
+          maxEdge={1000}
+        />
+        {p.photoKey && (
+          <form
+            method="post"
+            action="/api/quan-tri/thanh-vien/xoa-anh"
+            data-ajax
+            data-confirm="Xoá ảnh chân dung?"
+          >
+            <input type="hidden" name="id" value={p.id} />
+            <button type="submit" class="btn-danger">
+              Xoá ảnh
+            </button>
+          </form>
+        )}
+      </section>
+
+      <section class="card mt-6 flex flex-col gap-3 p-5" aria-labelledby="h-vc">
+        <h2 id="h-vc" class="text-2xl font-bold">
+          Vợ / chồng
+        </h2>
+        {marriageRows.length === 0 && <p class="text-wood">Chưa ghi vợ/chồng.</p>}
+        <ul class="flex flex-col gap-2">
+          {marriageRows.map((m) => {
+            const other = m.personAId === p!.id ? m.personBId : m.personAId;
+            return (
+              <li class="flex flex-wrap items-center gap-3">
+                <a href={`/quan-tri/thanh-vien/${other}`} class="font-semibold text-son underline">
+                  {label(other) ?? 'Không rõ'}
+                </a>
+                <span class="text-wood">(thứ {m.marriageOrder})</span>
+                <form
+                  method="post"
+                  action="/api/quan-tri/hon-nhan/xoa"
+                  data-ajax
+                  data-confirm="Xoá quan hệ vợ chồng này?"
+                >
+                  <input type="hidden" name="id" value={m.id} />
+                  <input type="hidden" name="person_id" value={p!.id} />
+                  <button type="submit" class="btn-small">
+                    Bỏ
+                  </button>
+                </form>
+              </li>
+            );
+          })}
+        </ul>
+        <form
+          method="post"
+          action="/api/quan-tri/hon-nhan/them"
+          data-ajax
+          class="flex flex-col gap-3 border-t border-gold/40 pt-3"
+        >
+          <input type="hidden" name="person_id" value={p.id} />
+          <PersonPicker client:load name="spouse_id" label="Thêm vợ/chồng" excludeId={p.id} />
+          <label class="adm-label">
+            Thứ tự (vợ cả = 1)
+            <input
+              type="number"
+              name="thu_tu"
+              min="1"
+              max="20"
+              value={marriageRows.length + 1}
+              class="adm-input w-32"
+            />
+          </label>
+          <button type="submit" class="btn-outline w-fit">
+            Thêm
+          </button>
+        </form>
+      </section>
+
+      <section class="card mt-6 flex flex-col gap-3 p-5" aria-labelledby="h-con">
+        <h2 id="h-con" class="text-2xl font-bold">
+          Con ({children.length})
+        </h2>
+        <ul class="list-disc pl-6">
+          {children.map((c) => (
+            <li>
+              <a href={`/quan-tri/thanh-vien/${c.id}`} class="text-son underline">
+                {c.fullName}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href={`/quan-tri/thanh-vien/moi?cha=${p.id}`} class="btn-outline w-fit">
+          Thêm con của người này
+        </a>
+      </section>
+
+      <section class="mt-6 rounded-xl border-2 border-red-800/40 p-5" aria-labelledby="h-xoa">
+        <h2 id="h-xoa" class="text-xl font-bold text-red-900">
+          Xoá thành viên
+        </h2>
+        <p class="my-2">
+          Con cái của người này sẽ mất liên kết cha/mẹ. Thao tác được ghi vào nhật ký.
+        </p>
+        <form
+          method="post"
+          action="/api/quan-tri/thanh-vien/xoa"
+          data-ajax
+          data-confirm={`Xoá hẳn "${p.fullName}" khỏi phả hệ?`}
+        >
+          <input type="hidden" name="id" value={p.id} />
+          <button type="submit" class="btn-danger">
+            Xoá thành viên này
+          </button>
+        </form>
+      </section>
+    </>
+  )}
+</AdminLayout>

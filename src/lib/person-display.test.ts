@@ -67,10 +67,18 @@ describe('person-display', () => {
     expect('internalNote' in p).toBe(false);
   });
 
-  it('show_contact = true: hiện đủ (trừ ghi chú nội bộ)', () => {
+  it('show_contact = true: hiện ngày sinh đầy đủ nhưng KHÔNG hiện liên lạc cho khách', () => {
     const p = toPublicPerson({ ...base, showContact: true });
     expect(p.birthDateSolar).toBe('1945-06-15');
+    expect(p.phone).toBeNull();
+    expect(p.address).toBeNull();
+    expect('internalNote' in p).toBe(false);
+  });
+
+  it('người đã đăng nhập: thấy liên lạc, vẫn KHÔNG thấy ghi chú nội bộ', () => {
+    const p = toPublicPerson(base, { viewerLoggedIn: true });
     expect(p.phone).toBe('0900000000');
+    expect(p.address).toBe('Địa chỉ mẫu');
     expect('internalNote' in p).toBe(false);
   });
 

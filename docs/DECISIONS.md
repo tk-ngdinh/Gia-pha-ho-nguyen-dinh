@@ -2,6 +2,122 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Milestone 6 — Đăng nhập + trang quản trị (15/12/2026)
+
+### Đo CPU đăng nhập (PBKDF2 100.000 vòng) — VƯỢT mức gói Free, cần chủ dự án quyết định
+
+Đo bằng `pnpm perf:login` trên bản `astro build --mode perf` chạy `pnpm preview` (workerd local),
+cộng CPU của tiến trình workerd trước/sau N request (đồng hồ trong Worker đứng yên khi tính toán
+nên không đo từ bên trong được). Hai lượt đo (N=40, N=60):
+
+| Request                                               | CPU workerd / request |
+| ----------------------------------------------------- | --------------------- |
+| A. Đăng nhập đúng (PBKDF2 + khoá + tạo phiên + nhật ký) | 43,0 – 45,1 ms        |
+| B. Đăng nhập email sai dạng (không băm)                | 6,0 – 7,0 ms          |
+| A − B ≈ PBKDF2-SHA256 100.000 vòng                     | 35,9 – 39,1 ms        |
+| Tham chiếu: cùng phép băm trong Node, cùng máy         | 11,9 – 12,6 ms        |
+
+Số A gồm cả D1 local (SQLite chạy trong workerd; trên Cloudflare thời gian D1 không tính vào CPU
+của Worker) nên là cận trên; nhưng riêng PBKDF2 (~36–39 ms) đã gấp ~4 lần mức **10 ms CPU mỗi
+request của gói Workers Free**. Đổi mật khẩu / tạo tài khoản / đặt lại mật khẩu cũng băm (đổi
+mật khẩu: kiểm tra mật khẩu cũ + băm mới = 2 lần). **Không tự giảm số vòng lặp** (theo yêu cầu).
+Cần chủ dự án chọn hướng trước khi deploy (M7), ví dụ: gói Workers Paid (CPU mặc định 30 s), hoặc
+thử trên Cloudflare thật xem có bị cắt không, hoặc thuật toán/thông số khác.
+
+### Xác thực
+
+- Better Auth 1.7.30, chỉ gọi qua route server riêng (`/api/auth/dang-nhap`, `dang-xuat`,
+  `doi-mat-khau`) bằng `auth.api.*`; KHÔNG mount handler mặc định `/api/auth/*` (đóng sẵn đăng ký,
+  đổi email, v.v.). `disableSignUp`, không tự đăng nhập sau tạo tài khoản.
+- Cookie phiên: HttpOnly, SameSite=Lax, Secure + tiền tố `__Secure-` khi chạy https (production);
+  phiên 30 ngày, gia hạn khi hoạt động (`updateAge` 1 ngày) → hết hạn sau 30 ngày không hoạt động.
+  Tắt `cookieCache` để khoá tài khoản / đổi mật khẩu có hiệu lực ngay ở request kế tiếp.
+- Đổi mật khẩu: `revokeOtherSessions`; admin đặt lại mật khẩu hoặc khoá tài khoản: xoá mọi phiên
+  của người đó. Khoá dùng `banned` của plugin admin (chặn tạo phiên mới).
+- Mật khẩu 10–128 ký tự, khác email, khác mật khẩu cũ. Không có "quên mật khẩu": admin đặt mật
+  khẩu tạm (`must_change_password = 1`); middleware chỉ cho vào trang/API đổi mật khẩu và đăng
+  xuất cho tới khi đổi xong.
+- Bí mật `BETTER_AUTH_SECRET` (≥ 32 ký tự) đọc qua `resolveSecret` như `IP_HASH_SECRET`.
+- Schema Better Auth viết tay; `src/lib/auth/schema.test.ts` chạy CLI `auth generate` (gói `auth`
+  1.7.30 — `@better-auth/cli` đã dừng ở 1.4) với `auth.config.ts` rồi so bảng/cột/kiểu/khoá. Khác
+  biệt cho phép (đã liệt kê trong test): `user.role`, `user.banned` NOT NULL chặt hơn bản sinh ra;
+  tên index khác (chỉ so cột).
+
+### Chống dò mật khẩu
+
+- Bảng `login_failures` trong D1 (bộ nhớ của Worker không dùng chung giữa các isolate). Mỗi lần sai
+  ghi 2 dòng: khoá theo email và theo IP, cả hai là HMAC-SHA256 với `IP_HASH_SECRET` (mục đích
+  khác nhau: `dang-nhap-email`, `dang-nhap-ip`) — không lưu email/IP thô.
+- 5 lần sai trong 15 phút → khoá 15 phút tính từ lần sai thứ 5 (theo email HOẶC theo IP). Khi bị
+  khoá không kiểm tra mật khẩu (kể cả đúng). Đăng nhập đúng xoá bộ đếm theo email (không xoá theo
+  IP). Dòng cũ hơn 1 ngày tự xoá khi ghi lần sai mới.
+- Thông báo lỗi giống hệt nhau cho sai email / sai mật khẩu (`Email hoặc mật khẩu không đúng.`).
+  Tài khoản bị khoá chỉ được báo "đã bị khoá" khi mật khẩu đúng (Better Auth kiểm tra sau mật khẩu).
+- Lưu ý: khoá theo IP ở ngưỡng 5 có thể chặn nhầm nhiều người chung một IP (mạng di động, CGNAT)
+  trong 15 phút — chấp nhận vì số người quản trị rất ít.
+- IP lấy từ `CF-Connecting-IP` (Cloudflare tự ghi đè header này ở production; local thì test tự
+  đặt để mô phỏng nhiều IP).
+
+### CSRF và phân quyền
+
+- Bật `security.checkOrigin` của Astro VÀ middleware tự kiểm tra mọi POST/PUT/PATCH/DELETE: Origin
+  phải trùng origin của site; không có Origin thì chỉ chấp nhận `Sec-Fetch-Site: same-origin`.
+  Request ghi không có cả hai (curl, script) bị từ chối 403.
+- Phân quyền ở SERVER, hai lớp: middleware theo đường dẫn (đã chuẩn hoá hoa/thường, `//`, mã hoá
+  %, dấu `/` cuối) và bộ điều phối `/api/quan-tri/[...path]` theo bảng `ADMIN_ROUTES` (phương
+  thức + vai trò cho từng route). Kiểu `Record<AdminRouteKey, AdminHandler>` buộc route nào cũng có
+  handler. Test e2e duyệt cả bảng: chưa đăng nhập → 401 mọi route; biên tập viên gọi API tài khoản
+  → 403.
+- Admin không tự khoá / tự hạ quyền mình và không khoá/hạ quyền admin cuối cùng còn hoạt động.
+
+### Thông tin riêng tư
+
+- Ghi chú nội bộ chỉ hiện trong trang quản trị (test e2e trên mọi trang công khai).
+- Theo yêu cầu M6, điện thoại/địa chỉ **chỉ người đã đăng nhập thấy** (thay quy tắc cũ của SPEC
+  5.3 "hiện khi show_contact"). Trang công khai chỉ đọc phiên khi trình duyệt có cookie phiên (khách
+  không tốn truy vấn D1); bản có liên lạc trả `Cache-Control: private, no-store`. `show_contact`
+  giờ chỉ quyết định hiện ngày sinh đầy đủ của người còn sống.
+
+### Nhật ký (audit_log)
+
+- Ghi mọi thêm/sửa/xoá (kèm các trường đổi `{trường: [cũ, mới]}` hoặc bản chụp khi xoá), nhập/xuất
+  CSV, sao lưu, đăng nhập thành công / sai / bị chặn, đăng xuất, đổi/đặt lại mật khẩu, khoá/mở
+  khoá, đổi vai trò. Bỏ trường mật khẩu/token, cắt chuỗi dài. Đăng nhập sai ghi email đã gõ (để
+  phát hiện dò mật khẩu) — chỉ admin/biên tập viên xem được.
+
+### Nhập CSV, sao lưu
+
+- Luôn xem trước (không ghi) → ghi. Đang có dữ liệu thì phải tick xác nhận ghi đè; trước khi ghi tự
+  sao lưu toàn bộ DB ra JSON vào R2 `private/sao-luu/<thời điểm>-truoc-nhap-csv.json` và trả link
+  tải (`/api/quan-tri/sao-luu/tai`, cần đăng nhập). Route `/media` không bao giờ phục vụ tiền tố
+  `private/` (có test).
+- Ghi thay toàn bộ trong MỘT `db.batch` (giao dịch D1): xoá hôn nhân, xoá người, chèn lại, ghi
+  nhật ký — lỗi giữa chừng thì không mất dữ liệu cũ (test bằng Miniflare D1).
+- Chèn hàng loạt bằng `INSERT … SELECT json_extract(value, …) FROM json_each(?)`: mỗi câu lệnh một
+  tham số JSON (≤ 400 KB) → không vướng giới hạn 100 tham số/câu và ~50 truy vấn/request của gói
+  Free. Script `db:seed`/`db:import-private` dùng chung hàm này (`src/db/write.ts`).
+- Bản sao lưu không chứa chuỗi băm mật khẩu, phiên, mã IP băm; nhật ký tối đa 5.000 dòng mới nhất.
+
+### Ảnh tải lên
+
+- Trình duyệt kiểm tra ảnh gốc (JPEG/PNG/WebP, ≤ 10 MB) rồi nén: cạnh dài 2000px, WebP 0,82 (trình
+  duyệt không mã hoá được WebP thì JPEG), thumbnail 480px; xoay theo EXIF.
+- Server kiểm tra lại: MIME khai báo phải khớp magic bytes, chỉ JPEG/PNG/WebP (SVG bị từ chối),
+  ≤ 10 MB; Content-Type lưu theo magic bytes; kích thước ảnh đọc từ header file.
+- Sắp xếp ảnh: kéo thả hoặc nút Lên/Xuống (dùng được bằng bàn phím); lưu bằng MỘT câu UPDATE với
+  danh sách id dạng JSON.
+
+### Giao diện quản trị
+
+- Form gửi bằng `fetch` (nhận JSON) để báo lỗi tại chỗ không mất dữ liệu đã nhập; không có JS thì
+  vẫn gửi form thường (303 + trang lỗi có nút quay lại).
+- Island trong form quản trị dùng `client:load` (không `client:visible`): gõ trước khi island kịp
+  hydrate sẽ mất thao tác (đã gặp khi thử ô ngày âm/dương).
+- Cảnh báo (đời con ≠ đời cha + 1, ngày giỗ khác ngày mất) trả 409 kèm nút "Vẫn lưu"; vòng lặp tổ
+  tiên là lỗi chặn hẳn.
+- `pnpm create-admin` cần terminal thật (nhập mật khẩu ẩn); `--remote` ghi qua `cf d1 query`
+  (chưa chạy với Cloudflare thật).
+
 ## Milestone 5 — Văn thơ, Thư viện ảnh, Sự kiện, Bài viết, Trang chủ (15/12/2026)
 
 ### Markdown (`src/lib/markdown.ts`)

@@ -1,0 +1,51 @@
+---
+import { asc } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import { poems } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+const rows = await getDb()
+  .select({
+    id: poems.id,
+    title: poems.title,
+    genre: poems.genre,
+    status: poems.status,
+    isFeatured: poems.isFeatured,
+  })
+  .from(poems)
+  .orderBy(asc(poems.sortOrder), asc(poems.title));
+---
+
+<AdminLayout title="Văn thơ" section="van-tho">
+  <p class="mb-4">
+    <a href="/quan-tri/van-tho/moi" class="btn-primary">
+      Thêm bài văn thơ
+    </a>
+  </p>
+  <div class="card overflow-x-auto">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th scope="col">Tiêu đề</th>
+          <th scope="col">Thể loại</th>
+          <th scope="col">Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <td>
+              <a href={`/quan-tri/van-tho/${r.id}`} class="font-semibold text-son underline">
+                {r.title}
+              </a>
+              {r.isFeatured && ' ★'}
+            </td>
+            <td>{r.genre}</td>
+            <td>{r.status === 'published' ? 'Đã đăng' : 'Bản nháp'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

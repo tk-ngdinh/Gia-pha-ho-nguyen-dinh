@@ -7,3 +7,4 @@ coverage/
 migrations/
 # Tài liệu viết tay: giữ nguyên định dạng
 *.md
+.cache/

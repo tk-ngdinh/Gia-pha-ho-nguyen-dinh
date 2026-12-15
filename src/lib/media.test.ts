@@ -5,6 +5,9 @@ import { isValidMediaKey, mediaUrl } from './media';
 describe('media', () => {
   it('chấp nhận key hợp lệ', () => {
     expect(isValidMediaKey('site/banner-ab12cd.webp')).toBe(true);
+    // Bản sao lưu DB nằm dưới private/ — không bao giờ phục vụ qua /media
+    expect(isValidMediaKey('private/sao-luu/2026-12-15T09-00-00Z-truoc-nhap-csv.json')).toBe(false);
+    expect(isValidMediaKey('Private/sao-luu/x.json')).toBe(false);
     expect(isValidMediaKey('seed/albums/gio-to-2025/1-thumb.svg')).toBe(true);
   });
   it('từ chối key nguy hiểm', () => {

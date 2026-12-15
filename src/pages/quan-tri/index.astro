@@ -1,0 +1,94 @@
+---
+import { count, desc, eq } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import {
+  albums,
+  auditLog,
+  contactMessages,
+  persons,
+  photos,
+  poems,
+  posts,
+  user,
+} from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { describeAudit } from '~/lib/admin/audit-view';
+
+const db = getDb();
+const [[p], [po], [ps], [al], [ph], [unread], recent] = await db.batch([
+  db.select({ n: count() }).from(persons),
+  db.select({ n: count() }).from(poems),
+  db.select({ n: count() }).from(posts),
+  db.select({ n: count() }).from(albums),
+  db.select({ n: count() }).from(photos),
+  db.select({ n: count() }).from(contactMessages).where(eq(contactMessages.isRead, false)),
+  db
+    .select({ a: auditLog, name: user.name })
+    .from(auditLog)
+    .leftJoin(user, eq(user.id, auditLog.userId))
+    .orderBy(desc(auditLog.createdAt))
+    .limit(8),
+]);
+const stats = [
+  { label: 'Thành viên', n: p?.n ?? 0, href: '/quan-tri/thanh-vien' },
+  { label: 'Văn thơ', n: po?.n ?? 0, href: '/quan-tri/van-tho' },
+  { label: 'Bài viết', n: ps?.n ?? 0, href: '/quan-tri/bai-viet' },
+  { label: 'Album', n: al?.n ?? 0, href: '/quan-tri/album' },
+  { label: 'Ảnh', n: ph?.n ?? 0, href: '/quan-tri/album' },
+  { label: 'Tin nhắn chưa đọc', n: unread?.n ?? 0, href: '/quan-tri/lien-he' },
+];
+---
+
+<AdminLayout title="Tổng quan" section="tong-quan">
+  <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    {stats.map((s) => (
+      <li>
+        <a href={s.href} class="card block p-4 text-wood-dark no-underline hover:bg-paper-dark">
+          <span class="block text-3xl font-bold">{s.n}</span>
+          <span class="text-lg">{s.label}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <section class="mt-8" aria-labelledby="h-viec">
+    <h2 id="h-viec" class="mb-3 text-2xl font-bold">
+      Việc thường làm
+    </h2>
+    <div class="flex flex-wrap gap-3">
+      <a href="/quan-tri/thanh-vien/moi" class="btn-primary">
+        Thêm thành viên
+      </a>
+      <a href="/quan-tri/album" class="btn-outline">
+        Tải ảnh lên album
+      </a>
+      <a href="/quan-tri/bai-viet/moi" class="btn-outline">
+        Viết bài
+      </a>
+      <a href="/quan-tri/nhap-csv" class="btn-outline">
+        Nhập / xuất / sao lưu
+      </a>
+    </div>
+  </section>
+
+  <section class="mt-8" aria-labelledby="h-gan-day">
+    <h2 id="h-gan-day" class="mb-3 text-2xl font-bold">
+      Thay đổi gần đây
+    </h2>
+    {recent.length === 0 ? (
+      <p>Chưa có thay đổi nào.</p>
+    ) : (
+      <ul class="card divide-y divide-gold/30">
+        {recent.map(({ a, name }) => (
+          <li class="px-4 py-3">{describeAudit(a, name)}</li>
+        ))}
+      </ul>
+    )}
+    <p class="mt-2">
+      <a href="/quan-tri/nhat-ky" class="text-son underline">
+        Xem toàn bộ nhật ký
+      </a>
+    </p>
+  </section>
+</AdminLayout>

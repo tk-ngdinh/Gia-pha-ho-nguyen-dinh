@@ -12,6 +12,9 @@ export default defineConfig({
   }),
   // Không dùng Astro sessions (Better Auth tự quản lý phiên trong D1) → không cần KV.
   session: false,
+  // CSRF: Astro từ chối form POST khác nguồn; middleware (src/middleware.ts) còn kiểm tra
+  // Origin cho MỌI request ghi (kể cả JSON, PUT/PATCH/DELETE).
+  security: { checkOrigin: true },
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],

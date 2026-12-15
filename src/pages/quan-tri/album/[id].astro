@@ -1,0 +1,121 @@
+---
+import { asc, eq } from 'drizzle-orm';
+
+import AlbumPhotos from '~/components/admin/AlbumPhotos';
+import { getDb } from '~/db/client';
+import { ALBUM_OCCASIONS, albums, photos } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { isUuid } from '~/lib/admin/form-utils';
+import { OCCASION_LABELS } from '~/lib/labels';
+import { mediaUrl } from '~/lib/media';
+
+const id = Astro.params.id ?? '';
+if (!isUuid(id)) return Astro.redirect('/quan-tri/album?loi=khong-tim-thay');
+const db = getDb();
+const [a] = await db.select().from(albums).where(eq(albums.id, id));
+if (!a) return Astro.redirect('/quan-tri/album?loi=khong-tim-thay');
+const list = await db
+  .select()
+  .from(photos)
+  .where(eq(photos.albumId, a.id))
+  .orderBy(asc(photos.sortOrder), asc(photos.createdAt));
+const adminPhotos = list.map((p) => ({
+  id: p.id,
+  thumbUrl: mediaUrl(p.thumbR2Key ?? p.r2Key),
+  caption: p.caption,
+  width: p.width,
+  height: p.height,
+}));
+---
+
+<AdminLayout title={`Album: ${a.title}`} section="album" wide>
+  <p class="mb-4">
+    <a href="/quan-tri/album" class="text-son underline">
+      ← Danh sách album
+    </a>{' '}
+    ·
+    <a href={`/thu-vien/${a.slug}`} class="text-son underline">
+      Xem trang công khai
+    </a>
+  </p>
+  <details class="card mb-6 p-5">
+    <summary class="cursor-pointer text-xl font-bold">Thông tin album</summary>
+    <form
+      method="post"
+      action="/api/quan-tri/album/luu"
+      data-ajax
+      class="mt-4 grid gap-4 sm:grid-cols-2"
+    >
+      <input type="hidden" name="id" value={a.id} />
+      <label class="adm-label sm:col-span-2">
+        Tên album
+        <input name="tieu_de" required maxlength="200" value={a.title} class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Đường dẫn (slug)
+        <input name="slug" maxlength="120" value={a.slug} class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Năm
+        <input
+          name="nam"
+          type="number"
+          min="1900"
+          max="2200"
+          required
+          value={a.year}
+          class="adm-input"
+        />
+      </label>
+      <label class="adm-label">
+        Dịp
+        <select name="dip" class="adm-input">
+          {ALBUM_OCCASIONS.map((o) => (
+            <option value={o} selected={a.occasion === o}>
+              {OCCASION_LABELS[o]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label class="adm-label">
+        Địa điểm
+        <input name="dia_diem" maxlength="300" value={a.location ?? ''} class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Ngày dương (dd/mm/yyyy)
+        <input name="ngay_duong" maxlength="10" value={a.dateSolar ?? ''} class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Ngày âm (dd/mm)
+        <input name="ngay_am" maxlength="10" value={a.dateLunar ?? ''} class="adm-input" />
+      </label>
+      <label class="adm-label sm:col-span-2">
+        Mô tả
+        <textarea
+          name="mo_ta"
+          maxlength="2000"
+          rows="3"
+          class="adm-input"
+        >{a.description ?? ''}</textarea>
+      </label>
+      <button type="submit" class="btn-primary w-fit">
+        Lưu thông tin
+      </button>
+    </form>
+  </details>
+
+  <AlbumPhotos client:load albumId={a.id} coverId={a.coverPhotoId} photos={adminPhotos} />
+
+  <form
+    method="post"
+    action="/api/quan-tri/album/xoa"
+    data-ajax
+    data-confirm={`Xoá album "${a.title}" và toàn bộ ${list.length} ảnh? Không khôi phục được.`}
+    class="mt-10"
+  >
+    <input type="hidden" name="id" value={a.id} />
+    <button type="submit" class="btn-danger">
+      Xoá album
+    </button>
+  </form>
+</AdminLayout>

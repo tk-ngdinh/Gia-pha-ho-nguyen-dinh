@@ -1,0 +1,44 @@
+---
+import { asc } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import { events } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+const dateLabel = (r: { day: number; month: number; year: number | null; calendar: string }) =>
+  `${r.day}/${r.month}${r.year ? `/${r.year}` : ' hằng năm'} (${r.calendar === 'lunar' ? 'âm lịch' : 'dương lịch'})`;
+const rows = await getDb().select().from(events).orderBy(asc(events.month), asc(events.day));
+---
+
+<AdminLayout title="Sự kiện" section="su-kien">
+  <p class="mb-4">
+    <a href="/quan-tri/su-kien/moi" class="btn-primary">
+      Thêm sự kiện
+    </a>
+  </p>
+  <p class="mb-4 text-wood">Ngày giỗ của từng người lấy tự động từ phả hệ, không cần thêm ở đây.</p>
+  <div class="card overflow-x-auto">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th scope="col">Sự kiện</th>
+          <th scope="col">Ngày</th>
+          <th scope="col">Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <td>
+              <a href={`/quan-tri/su-kien/${r.id}`} class="font-semibold text-son underline">
+                {r.title}
+              </a>
+            </td>
+            <td>{dateLabel(r)}</td>
+            <td>{r.status === 'published' ? 'Đã đăng' : 'Bản nháp'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

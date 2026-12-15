@@ -59,6 +59,8 @@ export const user = sqliteTable('user', {
   banned: integer('banned', { mode: 'boolean' }).notNull().default(false),
   banReason: text('ban_reason'),
   banExpires: integer('ban_expires', { mode: 'timestamp_ms' }),
+  /** Mật khẩu tạm do admin đặt → buộc đổi ở lần đăng nhập kế tiếp */
+  mustChangePassword: integer('must_change_password', { mode: 'boolean' }).notNull().default(false),
   ...timestamps(),
 });
 
@@ -111,6 +113,21 @@ export const verification = sqliteTable(
     ...timestamps(),
   },
   (t) => [index('verification_identifier_idx').on(t.identifier)],
+);
+
+/**
+ * Lần đăng nhập sai, để khoá tạm theo tài khoản và theo IP (D1 dùng chung mọi isolate, bộ nhớ
+ * Worker thì không). `key_hash` = HMAC của email hoặc IP (xem src/lib/ip-hash.ts).
+ */
+export const loginFailures = sqliteTable(
+  'login_failures',
+  {
+    id: id(),
+    kind: text('kind', { enum: ['email', 'ip'] }).notNull(),
+    keyHash: text('key_hash').notNull(),
+    ...timestamps(),
+  },
+  (t) => [index('login_failures_key_idx').on(t.keyHash, t.createdAt)],
 );
 
 // =====================================================================
@@ -328,3 +345,8 @@ export const auditLog = sqliteTable(
     index('audit_log_created_idx').on(t.createdAt),
   ],
 );
+
+export type Person = typeof persons.$inferSelect;
+export type Poem = typeof poems.$inferSelect;
+export type Post = typeof posts.$inferSelect;
+export type Event = typeof events.$inferSelect;

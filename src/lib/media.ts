@@ -14,7 +14,14 @@ const KEY_PATTERN = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*$/i;
 
 /** Key hợp lệ: chữ/số/`._-`, phân cách bằng `/`, không có `..`, không quá 300 ký tự. */
 export function isValidMediaKey(key: string): boolean {
-  return key.length > 0 && key.length <= 300 && KEY_PATTERN.test(key) && !key.includes('..');
+  return (
+    key.length > 0 &&
+    key.length <= 300 &&
+    KEY_PATTERN.test(key) &&
+    !key.includes('..') &&
+    // Tiền tố private/ (bản sao lưu DB…) KHÔNG BAO GIỜ phục vụ công khai
+    !/^private\//i.test(key)
+  );
 }
 
 export function mediaUrl(key: string): string {

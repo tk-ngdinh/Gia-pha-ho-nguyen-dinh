@@ -1,0 +1,206 @@
+---
+// CHỈ admin (middleware chặn editor; API tai-khoan/* cũng kiểm tra lại vai trò ở server).
+import { asc, desc, max } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import { session, user } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { formatDateTime } from '~/lib/admin/audit-view';
+import { PASSWORD_MIN_LENGTH } from '~/lib/auth/options';
+
+const db = getDb();
+const me = Astro.locals.user!;
+const [users, lastSeen] = await db.batch([
+  db.select().from(user).orderBy(desc(user.role), asc(user.name)),
+  db
+    .select({ userId: session.userId, at: max(session.updatedAt) })
+    .from(session)
+    .groupBy(session.userId),
+]);
+const seen = new Map(lastSeen.map((s) => [s.userId, s.at]));
+---
+
+<AdminLayout title="Tài khoản" section="tai-khoan" wide>
+  <details class="card mb-6 p-5">
+    <summary class="cursor-pointer text-xl font-bold">Tạo tài khoản mới</summary>
+    <form
+      method="post"
+      action="/api/quan-tri/tai-khoan/tao"
+      data-ajax
+      class="mt-4 grid gap-4 sm:grid-cols-2"
+    >
+      <label class="adm-label">
+        Tên hiển thị
+        <input name="ten" required maxlength="100" class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Email
+        <input
+          name="email"
+          type="email"
+          required
+          maxlength="254"
+          class="adm-input"
+          autocomplete="off"
+        />
+      </label>
+      <label class="adm-label">
+        Vai trò
+        <select name="vai_tro" class="adm-input">
+          <option value="editor">Biên tập viên (sửa nội dung)</option>
+          <option value="admin">Quản trị viên (thêm quản lý tài khoản)</option>
+        </select>
+      </label>
+      <label class="adm-label">
+        Mật khẩu tạm (≥ {PASSWORD_MIN_LENGTH} ký tự)
+        <span class="flex gap-2">
+          <input
+            name="mat_khau"
+            required
+            minlength={PASSWORD_MIN_LENGTH}
+            maxlength="128"
+            class="adm-input font-mono"
+            autocomplete="off"
+          />
+          <button type="button" class="btn-small shrink-0" data-fill-password>
+            Tạo ngẫu nhiên
+          </button>
+        </span>
+      </label>
+      <p class="adm-hint sm:col-span-2">
+        Gửi mật khẩu tạm cho người dùng qua kênh riêng (gặp trực tiếp, gọi điện). Họ buộc phải đổi ở
+        lần đăng nhập đầu.
+      </p>
+      <button type="submit" class="btn-primary w-fit">
+        Tạo tài khoản
+      </button>
+    </form>
+  </details>
+
+  <div class="card overflow-x-auto">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th scope="col">Người dùng</th>
+          <th scope="col">Vai trò</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Hoạt động gần nhất</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {users.map((u) => {
+          const self = u.id === me.id;
+          return (
+            <tr>
+              <td>
+                <strong>{u.name}</strong>
+                {self && ' (bạn)'}
+                <br />
+                <span class="text-wood">{u.email}</span>
+              </td>
+              <td>
+                {self ? (
+                  u.role === 'admin' ? (
+                    'Quản trị viên'
+                  ) : (
+                    'Biên tập viên'
+                  )
+                ) : (
+                  <form
+                    method="post"
+                    action="/api/quan-tri/tai-khoan/doi-vai-tro"
+                    data-ajax
+                    data-confirm={`Đổi vai trò của ${u.name}?`}
+                    class="flex gap-2"
+                  >
+                    <input type="hidden" name="user_id" value={u.id} />
+                    <select
+                      name="vai_tro"
+                      class="adm-input min-h-11 w-40 text-base"
+                      aria-label={`Vai trò của ${u.name}`}
+                    >
+                      <option value="editor" selected={u.role === 'editor'}>
+                        Biên tập viên
+                      </option>
+                      <option value="admin" selected={u.role === 'admin'}>
+                        Quản trị viên
+                      </option>
+                    </select>
+                    <button type="submit" class="btn-small">
+                      Đổi
+                    </button>
+                  </form>
+                )}
+              </td>
+              <td>
+                {u.banned ? (
+                  <strong class="text-red-800">Đã khoá</strong>
+                ) : u.mustChangePassword ? (
+                  'Chờ đổi mật khẩu tạm'
+                ) : (
+                  'Hoạt động'
+                )}
+              </td>
+              <td>{formatDateTime(seen.get(u.id) ?? null) || '—'}</td>
+              <td>
+                {!self && (
+                  <div class="flex flex-col gap-2">
+                    {u.banned ? (
+                      <form method="post" action="/api/quan-tri/tai-khoan/mo-khoa" data-ajax>
+                        <input type="hidden" name="user_id" value={u.id} />
+                        <button type="submit" class="btn-small">
+                          Mở khoá
+                        </button>
+                      </form>
+                    ) : (
+                      <form
+                        method="post"
+                        action="/api/quan-tri/tai-khoan/khoa"
+                        data-ajax
+                        data-confirm={`Khoá tài khoản ${u.name}? Mọi phiên đăng nhập của người này bị huỷ ngay.`}
+                      >
+                        <input type="hidden" name="user_id" value={u.id} />
+                        <button type="submit" class="btn-small border-red-800 text-red-800">
+                          Khoá
+                        </button>
+                      </form>
+                    )}
+                    <details>
+                      <summary class="cursor-pointer text-son underline">Đặt lại mật khẩu</summary>
+                      <form
+                        method="post"
+                        action="/api/quan-tri/tai-khoan/dat-lai-mat-khau"
+                        data-ajax
+                        class="mt-2 flex flex-col gap-2"
+                      >
+                        <input type="hidden" name="user_id" value={u.id} />
+                        <span class="flex gap-2">
+                          <input
+                            name="mat_khau"
+                            required
+                            minlength={PASSWORD_MIN_LENGTH}
+                            maxlength="128"
+                            class="adm-input min-h-11 font-mono text-base"
+                            aria-label={`Mật khẩu tạm mới cho ${u.name}`}
+                            autocomplete="off"
+                          />
+                          <button type="button" class="btn-small shrink-0" data-fill-password>
+                            Ngẫu nhiên
+                          </button>
+                        </span>
+                        <button type="submit" class="btn-small w-fit">
+                          Đặt mật khẩu tạm
+                        </button>
+                      </form>
+                    </details>
+                  </div>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

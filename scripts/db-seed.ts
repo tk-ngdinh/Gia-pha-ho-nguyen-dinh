@@ -1,11 +1,24 @@
 // pnpm db:seed — nạp dữ liệu mẫu HƯ CẤU vào D1/R2 local. Chạy lại nhiều lần được:
 // xoá và ghi lại thành viên, văn thơ, album, ảnh mẫu, bài viết, sự kiện; cập nhật site_settings
 // (giữ nguyên banner). Dữ liệu thật: dùng `pnpm db:import-private` sau lệnh này.
-import { albums, events, photos, poems, posts } from '../src/db/schema';
+import { inArray } from 'drizzle-orm';
+
+import {
+  account,
+  albums,
+  events,
+  loginFailures,
+  photos,
+  poems,
+  posts,
+  user,
+} from '../src/db/schema';
+import { hashPassword } from '../src/lib/password';
 import { formatCsvIssue, validatePersonCsv } from '../src/lib/person-csv';
 import { toSiteSettingRows } from '../src/lib/site-settings';
 import { openLocalDb } from './lib/local-d1';
 import { replacePersons, runBatches, upsertSettings } from './lib/write-db';
+import { SEED_ACCOUNTS } from './seed/accounts';
 import { SEED_ALBUMS, SEED_EVENTS, SEED_POEMS, SEED_POSTS } from './seed/content';
 import { seedPersonsCsv } from './seed/persons';
 import { placeholderSvg } from './seed/placeholder-svg';
@@ -137,6 +150,27 @@ try {
     ...SEED_EVENTS.map((e) => db.insert(events).values({ ...e, status: 'published' })),
   ]);
 
+  // Tài khoản mẫu (xoá rồi tạo lại để mật khẩu/vai trò luôn đúng như trong scripts/seed/accounts.ts)
+  const emails = SEED_ACCOUNTS.map((a) => a.email);
+  await db.delete(user).where(inArray(user.email, emails)); // phiên + account xoá theo (CASCADE)
+  await db.delete(loginFailures);
+  for (const a of SEED_ACCOUNTS) {
+    const id = crypto.randomUUID();
+    await db
+      .insert(user)
+      .values({ id, name: a.name, email: a.email, emailVerified: true, role: a.role });
+    await db.insert(account).values({
+      id: crypto.randomUUID(),
+      accountId: id,
+      providerId: 'credential',
+      userId: id,
+      password: await hashPassword(a.password),
+    });
+  }
+
+  console.log(
+    `Tài khoản mẫu: ${SEED_ACCOUNTS.map((a) => `${a.email} (${a.role})`).join(', ')} — mật khẩu trong scripts/seed/accounts.ts.`,
+  );
   console.log(
     `Đã nạp dữ liệu mẫu: ${personRows.length} thành viên, ${marriages.length} hôn nhân, ` +
       `${SEED_POEMS.length} văn thơ, ${SEED_ALBUMS.length} album (${photoCount} ảnh), ` +

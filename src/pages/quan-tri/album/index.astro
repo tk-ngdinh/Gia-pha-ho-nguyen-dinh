@@ -1,0 +1,88 @@
+---
+import { count, desc, eq } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import { ALBUM_OCCASIONS, albums, photos } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { OCCASION_LABELS } from '~/lib/labels';
+
+const db = getDb();
+const rows = await db
+  .select({
+    id: albums.id,
+    title: albums.title,
+    year: albums.year,
+    occasion: albums.occasion,
+    n: count(photos.id),
+  })
+  .from(albums)
+  .leftJoin(photos, eq(photos.albumId, albums.id))
+  .groupBy(albums.id)
+  .orderBy(desc(albums.year), desc(albums.createdAt));
+---
+
+<AdminLayout title="Album ảnh" section="album">
+  <details class="card mb-6 p-5" open={rows.length === 0}>
+    <summary class="cursor-pointer text-xl font-bold">Tạo album mới</summary>
+    <form
+      method="post"
+      action="/api/quan-tri/album/luu"
+      data-ajax
+      class="mt-4 grid gap-4 sm:grid-cols-2"
+    >
+      <label class="adm-label sm:col-span-2">
+        Tên album (bắt buộc)
+        <input name="tieu_de" required maxlength="200" class="adm-input" />
+      </label>
+      <label class="adm-label">
+        Năm
+        <input
+          name="nam"
+          type="number"
+          min="1900"
+          max="2200"
+          required
+          value={new Date().getFullYear()}
+          class="adm-input"
+        />
+      </label>
+      <label class="adm-label">
+        Dịp
+        <select name="dip" class="adm-input">
+          {ALBUM_OCCASIONS.map((o) => (
+            <option value={o}>{OCCASION_LABELS[o]}</option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" class="btn-primary w-fit">
+        Tạo album
+      </button>
+    </form>
+  </details>
+  <div class="card overflow-x-auto">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th scope="col">Album</th>
+          <th scope="col">Năm</th>
+          <th scope="col">Dịp</th>
+          <th scope="col">Số ảnh</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <td>
+              <a href={`/quan-tri/album/${r.id}`} class="font-semibold text-son underline">
+                {r.title}
+              </a>
+            </td>
+            <td>{r.year}</td>
+            <td>{OCCASION_LABELS[r.occasion]}</td>
+            <td>{r.n}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

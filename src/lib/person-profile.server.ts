@@ -29,7 +29,10 @@ export interface PersonProfile {
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export async function loadPersonProfile(id: string): Promise<PersonProfile | null> {
+export async function loadPersonProfile(
+  id: string,
+  { viewerLoggedIn = false } = {},
+): Promise<PersonProfile | null> {
   if (!UUID.test(id)) return null;
   const db = getDb();
   const [row] = await db.select().from(persons).where(eq(persons.id, id)).limit(1);
@@ -92,7 +95,7 @@ export async function loadPersonProfile(id: string): Promise<PersonProfile | nul
   ];
 
   return {
-    person: toPublicPerson(row),
+    person: toPublicPerson(row, { viewerLoggedIn }),
     father: row.fatherId ? (byId.get(row.fatherId) ?? null) : null,
     mother: row.motherId ? (byId.get(row.motherId) ?? null) : null,
     spouses,

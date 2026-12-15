@@ -46,3 +46,6 @@ desktop.ini
 
 # Claude Code: cau hinh ca nhan
 .claude/settings.local.json
+
+# Schema Better Auth do CLI sinh ra trong test
+.cache/

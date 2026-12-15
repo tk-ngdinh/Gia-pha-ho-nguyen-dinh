@@ -1,0 +1,114 @@
+---
+// Khung trang quản trị: không index, không cache (middleware đặt header), menu theo vai trò.
+import '~/styles/global.css';
+
+import { flashFrom } from '~/lib/admin/flash';
+
+interface Props {
+  title: string;
+  /** Mục menu đang mở */
+  section?: string;
+  wide?: boolean;
+}
+const { title, section, wide = false } = Astro.props;
+const me = Astro.locals.user;
+const isAdmin = me?.role === 'admin';
+const flash = flashFrom(Astro.url);
+
+const NAV: { href: string; label: string; key: string; adminOnly?: boolean }[] = [
+  { href: '/quan-tri', label: 'Tổng quan', key: 'tong-quan' },
+  { href: '/quan-tri/thanh-vien', label: 'Thành viên', key: 'thanh-vien' },
+  { href: '/quan-tri/nhap-csv', label: 'Nhập / xuất', key: 'nhap-csv' },
+  { href: '/quan-tri/van-tho', label: 'Văn thơ', key: 'van-tho' },
+  { href: '/quan-tri/bai-viet', label: 'Bài viết', key: 'bai-viet' },
+  { href: '/quan-tri/su-kien', label: 'Sự kiện', key: 'su-kien' },
+  { href: '/quan-tri/album', label: 'Album ảnh', key: 'album' },
+  { href: '/quan-tri/lien-he', label: 'Tin nhắn', key: 'lien-he' },
+  { href: '/quan-tri/cai-dat', label: 'Cài đặt', key: 'cai-dat' },
+  { href: '/quan-tri/tai-khoan', label: 'Tài khoản', key: 'tai-khoan', adminOnly: true },
+  { href: '/quan-tri/nhat-ky', label: 'Nhật ký', key: 'nhat-ky' },
+];
+const mustChange = Boolean(me?.mustChangePassword);
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#5b3a29" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} · Quản trị gia phả</title>
+    <slot name="head" />
+  </head>
+  <body class="flex min-h-dvh flex-col bg-paper">
+    <header class="bg-wood-dark text-paper">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+        <a href="/quan-tri" class="font-serif text-xl font-bold text-paper no-underline">
+          Quản trị gia phả
+        </a>
+        <a href="/" class="text-paper/90 underline underline-offset-4">
+          Xem trang công khai
+        </a>
+        {me && (
+          <div class="ml-auto flex items-center gap-3">
+            <span class="text-paper/90">
+              {me.name} ({me.role === 'admin' ? 'quản trị viên' : 'biên tập viên'})
+            </span>
+            <a href="/quan-tri/doi-mat-khau" class="text-paper/90 underline underline-offset-4">
+              Đổi mật khẩu
+            </a>
+            <form method="post" action="/api/auth/dang-xuat">
+              <button type="submit" class="btn min-h-11 border-2 border-paper/60 text-paper">
+                Đăng xuất
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+      {!mustChange && (
+        <nav aria-label="Mục quản trị" class="border-t border-paper/20">
+          <ul class="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2 py-1">
+            {NAV.filter((n) => !n.adminOnly || isAdmin).map((n) => (
+              <li class="shrink-0">
+                <a
+                  href={n.href}
+                  aria-current={n.key === section ? 'page' : undefined}
+                  class:list={[
+                    'inline-flex min-h-11 items-center rounded-lg px-3 font-semibold whitespace-nowrap no-underline',
+                    n.key === section ? 'bg-paper text-wood-dark' : 'text-paper hover:bg-paper/15',
+                  ]}
+                >
+                  {n.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </header>
+    <main
+      id="noi-dung"
+      class:list={['mx-auto w-full flex-1 px-4 py-6', wide ? 'max-w-7xl' : 'max-w-4xl']}
+    >
+      <h1 class="mb-4 text-3xl font-bold">{title}</h1>
+      {flash && (
+        <p
+          role={flash.kind === 'error' ? 'alert' : 'status'}
+          class:list={[
+            'mb-5 rounded-xl px-4 py-3 text-lg font-semibold',
+            flash.kind === 'ok' ? 'bg-green-100 text-green-900' : 'bg-red-100 text-red-900',
+          ]}
+          data-flash
+        >
+          {flash.message}
+        </p>
+      )}
+      <slot />
+    </main>
+    <script>
+      import '~/scripts/admin-forms';
+    </script>
+  </body>
+</html>

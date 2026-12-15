@@ -1,0 +1,133 @@
+---
+import { eq } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import { events, type Event } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { isUuid } from '~/lib/admin/form-utils';
+
+const idParam = Astro.params.id ?? '';
+const isNew = idParam === 'moi';
+if (!isNew && !isUuid(idParam)) return Astro.redirect('/quan-tri/su-kien?loi=khong-tim-thay');
+let e: Event | undefined;
+if (!isNew) {
+  [e] = await getDb().select().from(events).where(eq(events.id, idParam));
+  if (!e) return Astro.redirect('/quan-tri/su-kien?loi=khong-tim-thay');
+}
+---
+
+<AdminLayout title={e ? `Sửa: ${e.title}` : 'Thêm sự kiện'} section="su-kien">
+  <p class="mb-4">
+    <a href="/quan-tri/su-kien" class="text-son underline">
+      ← Danh sách sự kiện
+    </a>
+  </p>
+  <form
+    method="post"
+    action="/api/quan-tri/su-kien/luu"
+    data-ajax
+    class="card grid gap-4 p-5 sm:grid-cols-2"
+  >
+    {e && <input type="hidden" name="id" value={e.id} />}
+    <label class="adm-label sm:col-span-2">
+      Tên sự kiện (bắt buộc)
+      <input name="tieu_de" required maxlength="200" value={e?.title ?? ''} class="adm-input" />
+    </label>
+    <label class="adm-label">
+      Theo lịch
+      <select name="lich" class="adm-input">
+        <option value="lunar" selected={!e || e.calendar === 'lunar'}>
+          Âm lịch
+        </option>
+        <option value="solar" selected={e?.calendar === 'solar'}>
+          Dương lịch
+        </option>
+      </select>
+    </label>
+    <div class="grid grid-cols-3 gap-3">
+      <label class="adm-label">
+        Ngày
+        <input
+          name="ngay"
+          type="number"
+          min="1"
+          max="31"
+          required
+          value={e?.day ?? ''}
+          class="adm-input"
+        />
+      </label>
+      <label class="adm-label">
+        Tháng
+        <input
+          name="thang"
+          type="number"
+          min="1"
+          max="12"
+          required
+          value={e?.month ?? ''}
+          class="adm-input"
+        />
+      </label>
+      <label class="adm-label">
+        Năm
+        <input
+          name="nam"
+          type="number"
+          min="1900"
+          max="2200"
+          value={e?.year ?? ''}
+          class="adm-input"
+          placeholder="hằng năm"
+        />
+      </label>
+    </div>
+    <p class="adm-hint sm:col-span-2">Để trống năm nếu sự kiện lặp lại hằng năm.</p>
+    <label class="adm-label sm:col-span-2">
+      Địa điểm
+      <input name="dia_diem" maxlength="300" value={e?.location ?? ''} class="adm-input" />
+    </label>
+    <label class="adm-label sm:col-span-2">
+      Mô tả
+      <textarea
+        name="mo_ta"
+        maxlength="2000"
+        rows="4"
+        class="adm-input"
+      >{e?.description ?? ''}</textarea>
+    </label>
+    <label class="adm-label">
+      Trạng thái
+      <select name="trang_thai" class="adm-input">
+        <option value="published" selected={!e || e.status === 'published'}>
+          Đăng công khai
+        </option>
+        <option value="draft" selected={e?.status === 'draft'}>
+          Bản nháp
+        </option>
+      </select>
+    </label>
+    <div class="flex flex-wrap items-end gap-3 sm:col-span-2">
+      <button type="submit" class="btn-primary">
+        Lưu
+      </button>
+      <a href="/quan-tri/su-kien" class="btn-outline">
+        Huỷ
+      </a>
+    </div>
+  </form>
+  {e && (
+    <form
+      method="post"
+      action="/api/quan-tri/su-kien/xoa"
+      data-ajax
+      data-confirm={`Xoá sự kiện "${e.title}"?`}
+      class="mt-8"
+    >
+      <input type="hidden" name="id" value={e.id} />
+      <button type="submit" class="btn-danger">
+        Xoá sự kiện
+      </button>
+    </form>
+  )}
+</AdminLayout>

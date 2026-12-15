@@ -1,0 +1,147 @@
+---
+import { asc } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import { persons } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { foldVietnamese } from '~/lib/vn-text';
+
+const PAGE_SIZE = 50;
+const db = getDb();
+const rows = await db
+  .select({
+    id: persons.id,
+    fullName: persons.fullName,
+    generation: persons.generation,
+    fatherId: persons.fatherId,
+    birth: persons.birthDateSolar,
+    death: persons.deathDateSolar,
+    isLiving: persons.isLiving,
+    isInFamilyLine: persons.isInFamilyLine,
+    branch: persons.branch,
+  })
+  .from(persons)
+  .orderBy(asc(persons.generation), asc(persons.fullName));
+
+const q = (Astro.url.searchParams.get('q') ?? '').slice(0, 60);
+const doiRaw = Astro.url.searchParams.get('doi') ?? '';
+const doi = /^\d{1,3}$/.test(doiRaw) ? Number(doiRaw) : null;
+const words = foldVietnamese(q).split(' ').filter(Boolean);
+const names = new Map(rows.map((r) => [r.id, r.fullName]));
+const generations = [...new Set(rows.map((r) => r.generation))].sort((a, b) => a - b);
+
+const filtered = rows.filter(
+  (r) =>
+    (doi === null || r.generation === doi) &&
+    words.every((w) => foldVietnamese(r.fullName).includes(w)),
+);
+const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+const pageRaw = Number(Astro.url.searchParams.get('trang') ?? '1');
+const page = Number.isInteger(pageRaw) ? Math.min(Math.max(1, pageRaw), pages) : 1;
+const shown = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+const pageHref = (n: number) => {
+  const u = new URLSearchParams();
+  if (q) u.set('q', q);
+  if (doi !== null) u.set('doi', String(doi));
+  if (n > 1) u.set('trang', String(n));
+  const s = u.toString();
+  return `/quan-tri/thanh-vien${s ? `?${s}` : ''}`;
+};
+const year = (d: string | null) => (d ? d.slice(0, 4) : '');
+---
+
+<AdminLayout title="Thành viên" section="thanh-vien" wide>
+  <div class="mb-4 flex flex-wrap items-end gap-3">
+    <form method="get" class="flex flex-wrap items-end gap-3" role="search">
+      <label class="adm-label">
+        Tìm theo tên
+        <input
+          type="search"
+          name="q"
+          value={q}
+          class="adm-input w-72"
+          placeholder="Không cần gõ dấu"
+        />
+      </label>
+      <label class="adm-label">
+        Đời
+        <select name="doi" class="adm-input w-32">
+          <option value="">Tất cả</option>
+          {generations.map((g) => (
+            <option value={g} selected={g === doi}>
+              Đời {g}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" class="btn-outline">
+        Lọc
+      </button>
+    </form>
+    <a href="/quan-tri/thanh-vien/moi" class="btn-primary ml-auto">
+      Thêm thành viên
+    </a>
+  </div>
+
+  <p class="mb-2 text-wood" role="status">
+    {filtered.length} người{filtered.length !== rows.length && ` (trong tổng ${rows.length})`}
+  </p>
+
+  <div class="card overflow-x-auto">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th scope="col">Họ tên</th>
+          <th scope="col">Đời</th>
+          <th scope="col">Cha</th>
+          <th scope="col">Năm sinh – mất</th>
+          <th scope="col">Ghi chú</th>
+        </tr>
+      </thead>
+      <tbody>
+        {shown.map((r) => (
+          <tr>
+            <td>
+              <a href={`/quan-tri/thanh-vien/${r.id}`} class="font-semibold text-son underline">
+                {r.fullName}
+              </a>
+            </td>
+            <td>{r.generation}</td>
+            <td>{r.fatherId ? names.get(r.fatherId) : ''}</td>
+            <td>
+              {year(r.birth) || '?'}
+              {r.isLiving === false
+                ? ` – ${year(r.death) || '?'}`
+                : r.isLiving
+                  ? ' (còn sống)'
+                  : ''}
+            </td>
+            <td>
+              {!r.isInFamilyLine && 'dâu/rể'}
+              {r.branch && ` ${r.branch}`}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  {pages > 1 && (
+    <nav aria-label="Phân trang" class="mt-4 flex flex-wrap items-center gap-2">
+      {page > 1 && (
+        <a href={pageHref(page - 1)} class="btn-small">
+          ← Trang trước
+        </a>
+      )}
+      <span class="px-2">
+        Trang {page}/{pages}
+      </span>
+      {page < pages && (
+        <a href={pageHref(page + 1)} class="btn-small">
+          Trang sau →
+        </a>
+      )}
+    </nav>
+  )}
+</AdminLayout>

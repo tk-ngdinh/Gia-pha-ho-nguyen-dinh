@@ -130,3 +130,34 @@
 @utility tree-ctl {
   @apply flex size-12 items-center justify-center rounded-full border-2 border-son bg-white text-2xl font-bold text-son shadow hover:bg-son hover:text-white;
 }
+
+/* Trang quản trị: ô nhập, nhãn, bảng */
+@layer components {
+  .adm-label {
+    @apply flex flex-col gap-1 text-lg font-semibold;
+  }
+  .adm-input {
+    @apply min-h-12 w-full rounded-lg border-2 border-wood/40 bg-white px-3 py-2 text-lg font-normal focus:border-son focus:outline-none;
+  }
+  textarea.adm-input {
+    @apply min-h-40 font-mono text-base leading-relaxed;
+  }
+  .adm-hint {
+    @apply text-base font-normal text-wood;
+  }
+  .adm-table {
+    @apply w-full border-collapse text-base;
+  }
+  .adm-table th {
+    @apply bg-paper-dark px-3 py-2 text-left font-semibold whitespace-nowrap text-wood-dark;
+  }
+  .adm-table td {
+    @apply border-t border-gold/30 px-3 py-2 align-top;
+  }
+  .btn-danger {
+    @apply inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-red-800 bg-white px-5 py-2 font-semibold text-red-800 hover:bg-red-50;
+  }
+  .btn-small {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-son/60 bg-white px-3 font-semibold text-son hover:bg-paper-dark;
+  }
+}

@@ -1,10 +1,11 @@
-// Ghi dữ liệu vào D1 theo lô (giới hạn D1: tối đa 100 tham số mỗi câu lệnh → mỗi dòng một lệnh).
+// Ghi dữ liệu vào D1 theo lô cho script Node. Thay phả hệ dùng chung src/db/write.ts với trang quản trị.
 import { sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 
-import { marriages, persons, siteSettings } from '../../src/db/schema';
-import { type PersonCsvResult, toPersonInsertRows } from '../../src/lib/person-csv';
+import { siteSettings } from '../../src/db/schema';
 import type { LocalDb } from './local-d1';
+
+export { replacePersons } from '../../src/db/write';
 
 const BATCH_SIZE = 50;
 
@@ -13,18 +14,6 @@ export async function runBatches(db: LocalDb, statements: BatchItem<'sqlite'>[])
     const chunk = statements.slice(i, i + BATCH_SIZE);
     if (chunk.length > 0) await db.batch(chunk as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
   }
-}
-
-/** Xoá toàn bộ thành viên + hôn nhân rồi ghi lại từ kết quả CSV đã kiểm tra. */
-export async function replacePersons(db: LocalDb, result: PersonCsvResult) {
-  const rows = toPersonInsertRows(result);
-  await db.delete(marriages);
-  await db.delete(persons);
-  await runBatches(db, [
-    ...rows.persons.map((p) => db.insert(persons).values(p)),
-    ...rows.marriages.map((m) => db.insert(marriages).values(m)),
-  ]);
-  return rows;
 }
 
 export async function upsertSettings(db: LocalDb, rows: { key: string; value: string }[]) {

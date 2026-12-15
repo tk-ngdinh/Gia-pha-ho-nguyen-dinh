@@ -19,7 +19,10 @@ import {
 } from '~/lib/person-profile';
 import { loadPersonProfile } from '~/lib/person-profile.server';
 
-const profile = await loadPersonProfile(Astro.params.id ?? '');
+const viewerLoggedIn = Boolean(Astro.locals.user);
+// Bản có liên lạc (chỉ cho người đã đăng nhập) không được lưu ở bộ nhớ đệm dùng chung
+if (viewerLoggedIn) Astro.response.headers.set('Cache-Control', 'private, no-store');
+const profile = await loadPersonProfile(Astro.params.id ?? '', { viewerLoggedIn });
 if (!profile) {
   Astro.response.status = 404;
   return Astro.rewrite('/404');
@@ -63,8 +66,8 @@ const facts: [string, string | null][] = [
     [deathSolar, deathLunar ? `âm lịch: ${deathLunar}` : null].filter(Boolean).join(' · ') || null,
   ],
   ['Nơi an táng', p.burialPlace],
-  ['Điện thoại', p.phone],
-  ['Địa chỉ', p.address],
+  ['Điện thoại (chỉ người đã đăng nhập thấy)', p.phone],
+  ['Địa chỉ (chỉ người đã đăng nhập thấy)', p.address],
 ];
 const lifeYears = formatLifeYears({
   birthYear: p.birthDateSolar?.slice(0, 4) ?? null,

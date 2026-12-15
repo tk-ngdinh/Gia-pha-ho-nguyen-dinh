@@ -1,0 +1,58 @@
+---
+import { desc } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import { contactMessages } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { formatDateTime } from '~/lib/admin/audit-view';
+
+const rows = await getDb()
+  .select({
+    id: contactMessages.id,
+    name: contactMessages.name,
+    contact: contactMessages.contact,
+    message: contactMessages.message,
+    isRead: contactMessages.isRead,
+    createdAt: contactMessages.createdAt,
+  })
+  .from(contactMessages)
+  .orderBy(desc(contactMessages.createdAt))
+  .limit(300);
+---
+
+<AdminLayout title="Tin nhắn liên hệ" section="lien-he">
+  {rows.length === 0 && <p>Chưa có tin nhắn nào.</p>}
+  <ul class="flex flex-col gap-4">
+    {rows.map((m) => (
+      <li class:list={['card p-5', !m.isRead && 'border-2 border-son']}>
+        <p class="text-lg">
+          <strong>{m.name}</strong>
+          {m.contact && <span> · {m.contact}</span>}
+          <span class="text-wood"> · {formatDateTime(m.createdAt)}</span>
+          {!m.isRead && <strong class="ml-2 text-son">Mới</strong>}
+        </p>
+        <p class="mt-2 text-lg whitespace-pre-line">{m.message}</p>
+        <div class="mt-3 flex flex-wrap gap-3">
+          <form method="post" action="/api/quan-tri/lien-he/da-doc" data-ajax>
+            <input type="hidden" name="id" value={m.id} />
+            <input type="hidden" name="da_doc" value={m.isRead ? '0' : '1'} />
+            <button type="submit" class="btn-small">
+              {m.isRead ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'}
+            </button>
+          </form>
+          <form
+            method="post"
+            action="/api/quan-tri/lien-he/xoa"
+            data-ajax
+            data-confirm="Xoá tin nhắn này?"
+          >
+            <input type="hidden" name="id" value={m.id} />
+            <button type="submit" class="btn-small border-red-800 text-red-800">
+              Xoá
+            </button>
+          </form>
+        </div>
+      </li>
+    ))}
+  </ul>
+</AdminLayout>
