@@ -8,7 +8,14 @@ import { zoom, type ZoomBehavior, zoomIdentity, type ZoomTransform } from 'd3-zo
 import { memo, useLayoutEffect, useRef } from 'react';
 
 import { formatLifeYears } from '~/lib/family-tree';
-import { CARD_H, CARD_W, type CardBox, type TreeLayout } from '~/lib/tree-layout';
+import {
+  AVATAR_SIZE,
+  CARD_H,
+  CARD_PAD_TOP,
+  CARD_W,
+  type CardBox,
+  type TreeLayout,
+} from '~/lib/tree-layout';
 
 import { Avatar } from './PersonCard';
 
@@ -54,17 +61,29 @@ const Card = memo(function Card({
       data-person={p.id}
       onClick={() => onSelect(p.id)}
       // Tên đọc bằng trình đọc màn hình = đúng chữ hiển thị (WCAG 2.5.3), thêm dấu phẩy ẩn để ngắt
-      className={`absolute flex items-center gap-2 rounded-xl border-2 px-2 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-son ${tone} ${selected ? 'ring-4 ring-gold' : ''} ${highlighted ? 'ring-4 ring-son' : ''}`}
-      style={{ left: card.x, top: card.y, width: CARD_W, height: CARD_H }}
+      // Thẻ dọc: ảnh ở trên, tên ở giữa (tối đa 2 dòng, ngắt giữa các từ, dài quá thì "…" — chữ
+      // đầy đủ vẫn nằm trong DOM cho trình đọc màn hình, rê chuột thấy qua `title`).
+      className={`absolute flex flex-col items-center rounded-xl border-2 px-1.5 text-center shadow-sm transition-shadow hover:shadow-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-son ${tone} ${selected ? 'ring-4 ring-gold' : ''} ${highlighted ? 'ring-4 ring-son' : ''}`}
+      style={{
+        left: card.x,
+        top: card.y,
+        width: CARD_W,
+        height: CARD_H,
+        // viền 2px nằm trong thẻ → trừ ra để tâm ảnh đúng SPOUSE_LINK_Y
+        paddingTop: CARD_PAD_TOP - 2,
+      }}
     >
-      <Avatar person={p} className="size-11" />
-      <span className="min-w-0 leading-tight">
-        <span className="line-clamp-2 font-serif text-[0.92rem] font-semibold text-ink">
+      <Avatar person={p} style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }} />
+      <span className="mt-1 flex w-full min-w-0 flex-col leading-tight">
+        <span
+          title={p.name}
+          className="line-clamp-2 font-serif text-[0.9rem] font-semibold [overflow-wrap:normal] text-ink"
+        >
           {p.name}
           {card.isSpouse && <span className="sr-only"> (vợ/chồng)</span>}
         </span>
         {years && (
-          <span className="block text-[0.8rem] text-wood">
+          <span className="mt-0.5 block text-[0.78rem] whitespace-nowrap text-wood">
             <span className="sr-only">, </span>
             {years}
           </span>
@@ -194,8 +213,10 @@ export default function TreeCanvas({ layout, command, selectedId, highlightId, o
                 key={l.key}
                 d={l.d}
                 fill="none"
-                stroke={l.kind === 'spouse' ? '#b8860b' : '#8c6d5a'}
-                strokeWidth={l.kind === 'spouse' ? 3 : 1.6}
+                // Cha–con: nâu gỗ (tương phản ~10:1 với nền giấy), 2px; vợ–chồng: vàng đồng, 3.5px
+                stroke={l.kind === 'spouse' ? '#b8860b' : '#5b3a29'}
+                strokeWidth={l.kind === 'spouse' ? 3.5 : 2}
+                strokeLinejoin="round"
               />
             ))}
           </svg>

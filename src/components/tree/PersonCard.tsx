@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import { formatLifeYears, type TreePerson } from '~/lib/family-tree';
 
 export const DEFAULT_AVATARS = {
@@ -11,7 +13,15 @@ export function avatarOf(p: TreePerson): string {
 }
 
 /** Ảnh đại diện: người đã mất có ảnh riêng → đen trắng; "chưa rõ" giữ màu. */
-export function Avatar({ person, className = '' }: { person: TreePerson; className?: string }) {
+export function Avatar({
+  person,
+  className = '',
+  style,
+}: {
+  person: TreePerson;
+  className?: string;
+  style?: CSSProperties;
+}) {
   const gray = person.living === false && person.photo !== null;
   return (
     <img
@@ -21,6 +31,7 @@ export function Avatar({ person, className = '' }: { person: TreePerson; classNa
       height={44}
       loading="lazy"
       decoding="async"
+      style={style}
       className={`shrink-0 rounded-full object-cover ${gray ? 'grayscale' : ''} ${className}`}
     />
   );

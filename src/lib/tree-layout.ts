@@ -4,8 +4,14 @@ import { hierarchy, tree } from 'd3-hierarchy';
 
 import type { TreePerson, ViewNode, ViewTree } from './family-tree';
 
-export const CARD_W = 184;
-export const CARD_H = 96;
+// Thẻ dọc (góp ý mục 7): ảnh đại diện ở trên, tên (≤ 2 dòng), năm sinh–mất, "Đời N" ở dưới.
+// Kích thước phải khớp với thẻ trong TreeCanvas (đệm, cỡ ảnh, số dòng) để d3 tính khoảng cách đúng.
+export const CARD_W = 128;
+export const CARD_H = 136;
+/** Đệm trên của thẻ + cỡ ảnh đại diện (px) — vạch vợ/chồng nối ngang tâm ảnh */
+export const CARD_PAD_TOP = 8;
+export const AVATAR_SIZE = 44;
+export const SPOUSE_LINK_Y = CARD_PAD_TOP + AVATAR_SIZE / 2;
 export const SPOUSE_GAP = 14;
 const SIBLING_GAP = 24;
 const COUSIN_GAP = 40;
@@ -107,7 +113,7 @@ export function layoutTree(view: ViewTree): TreeLayout {
       // Nối vợ/chồng: đoạn ngắn qua khe giữa hai thẻ liền kề
       const prev = slot(o, i);
       const key = `s-${node.person.id}-${s.id}`;
-      links.push({ key, kind: 'spouse', d: `M${prev.x + CARD_W},${o.y + CARD_H / 2}H${pos.x}` });
+      links.push({ key, kind: 'spouse', d: `M${prev.x + CARD_W},${o.y + SPOUSE_LINK_Y}H${pos.x}` });
     });
   }
 
@@ -121,7 +127,7 @@ export function layoutTree(view: ViewTree): TreeLayout {
     const k = d.data.node!.parentSpouseIndex;
     const key = `c-${parent.person.id}-${d.data.node!.person.id}`;
     const sx = k >= 0 ? slot(po, k + 1).x - SPOUSE_GAP / 2 : po.x + CARD_W / 2;
-    const sy = k >= 0 ? po.y + CARD_H / 2 : po.y + CARD_H;
+    const sy = k >= 0 ? po.y + SPOUSE_LINK_Y : po.y + CARD_H;
     const cx = co.x + CARD_W / 2;
     const midY = co.y - LEVEL_GAP / 2 + 6;
     links.push({ key, kind: 'child', d: `M${sx},${sy}V${midY}H${cx}V${co.y}` });
