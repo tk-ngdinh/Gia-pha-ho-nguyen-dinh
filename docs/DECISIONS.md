@@ -2,6 +2,17 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Sửa lỗi trên iPhone: nút menu, ô tìm trang chủ (16/12/2026)
+
+- **Nút menu chỉ còn biểu tượng ☰** (48×48px, `aria-label="Mở menu"`) ở mọi bề rộng dưới `lg`.
+  Trước đó từ 400px trở lên nút có thêm chữ "Menu", rộng ~110px, đè lên tên dòng họ (ảnh chụp
+  iPhone của chủ dự án). e2e trước chỉ đo 360/390px nên không bắt được; nay đo 360, 390, 393,
+  414, 430, 480, 600, 768px: tên không bị cắt, không chạm nút, nút không có chữ.
+- **Ô "Tra cứu phả đồ" ở trang chủ cao 340px trên điện thoại**: form xếp dọc (`flex-col`) nên
+  `flex-[1_1_20rem]` lấy 20rem làm chiều *cao*. Nay `w-full`, chỉ dùng `flex-basis` từ `sm`
+  (form nằm ngang). Ô đường dẫn lịch (`SubscribeCalendar`) sửa cùng kiểu để phòng hờ. e2e kiểm
+  tra ô cao 48–64px ở mọi bề rộng trên.
+
 ## Trang chủ trên điện thoại — banner, header, chữ Hán (16/12/2026)
 
 - **Chữ Hán riêng của dòng họ** (阮廷氏族譜, 阮廷宗祠…) bỏ khỏi code: chữ "Đình" chưa được dòng họ

@@ -156,9 +156,16 @@ test('đầu trang: tiêu đề "DÒNG HỌ NGUYỄN ĐÌNH", không logo tròn,
 test('trang chủ trên điện thoại: header một hàng, nút ☰ 48px, thấy mép khối dưới banner, không chữ Hán tự đặt', async ({
   page,
 }) => {
+  // Cả dải điện thoại / máy tính bảng dọc (trước đây chữ "Menu" hiện từ 400px và đè lên tên)
   for (const [width, height] of [
     [390, 844],
     [360, 780],
+    [393, 852],
+    [414, 896],
+    [430, 932],
+    [480, 900],
+    [600, 960],
+    [768, 1024],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -171,14 +178,25 @@ test('trang chủ trên điện thoại: header một hàng, nút ☰ 48px, th�
     ).toBeLessThan(12);
     expect(nameBox.height, `${width}`).toBeLessThan(32);
     expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(buttonBox.x);
-    // Dưới 400px chỉ còn biểu tượng; vùng chạm ≥ 48px
-    expect(buttonBox.width).toBeGreaterThanOrEqual(48);
+    // Chỉ biểu tượng ☰, không chữ "Menu"; vùng chạm 48px
+    expect(buttonBox.width, `${width}`).toBeGreaterThanOrEqual(48);
+    expect(buttonBox.width, `${width}`).toBeLessThanOrEqual(52);
     expect(buttonBox.height).toBeGreaterThanOrEqual(48);
-    await expect(button.getByText('Menu', { exact: true })).toBeHidden();
-    // Mép trên khối nội dung kế tiếp nằm trong màn hình đầu
-    const next = page.locator('section.hero + *');
-    const nextTop = (await next.boundingBox())!.y;
-    expect(nextTop, `${width}×${height}`).toBeLessThan(height - 24);
+    await expect(button).not.toContainText('Menu');
+    // Tên không bị cắt: chiều rộng hiển thị bằng chiều rộng nội dung
+    const clipped = await name.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    expect(clipped, `${width}`).toBe(false);
+    if (width < 768) {
+      // Mép trên khối nội dung kế tiếp nằm trong màn hình đầu
+      const next = page.locator('section.hero + *');
+      const nextTop = (await next.boundingBox())!.y;
+      expect(nextTop, `${width}×${height}`).toBeLessThan(height - 24);
+    }
+    // Ô tìm trên phả đồ ở trang chủ: cao một dòng (form xếp dọc không được kéo cao ô nhập)
+    const search = page.getByTestId('home-search-input');
+    const searchBox = (await search.boundingBox())!;
+    expect(searchBox.height, `${width}`).toBeGreaterThanOrEqual(48);
+    expect(searchBox.height, `${width}`).toBeLessThan(64);
   }
   // Chữ Hán riêng của dòng họ chỉ hiện khi có trong cài đặt (dữ liệu mẫu để trống)
   await expect(page.getByTestId('banner-han')).toHaveCount(0);

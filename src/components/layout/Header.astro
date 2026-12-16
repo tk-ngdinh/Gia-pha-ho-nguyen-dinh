@@ -79,10 +79,11 @@ const clan = clanTitle(settings.clanName);
     </nav>
 
     <div class="flex shrink-0 items-center lg:hidden">
-      <!-- Dưới 400px chỉ còn biểu tượng ☰ (48×48); tên truy cập luôn là "Mở menu" -->
+      <!-- Chỉ biểu tượng ☰ (48×48) ở mọi bề rộng, không chữ "Menu" để tên dòng họ không bị đè;
+           tên truy cập là "Mở menu" -->
       <button
         type="button"
-        class="btn-outline min-h-12 min-w-12 gap-2 px-0 min-[400px]:px-3"
+        class="btn-outline size-12 min-h-12 min-w-12 px-0"
         aria-label="Mở menu"
         aria-haspopup="dialog"
         aria-controls="mobile-menu"
@@ -96,7 +97,6 @@ const clan = clanTitle(settings.clanName);
             stroke-linecap="round"
           ></path>
         </svg>
-        <span class="hidden min-[400px]:inline">Menu</span>
       </button>
     </div>
   </div>
