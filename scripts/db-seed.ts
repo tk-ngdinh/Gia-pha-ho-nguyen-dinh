@@ -1,15 +1,22 @@
 // pnpm db:seed — nạp dữ liệu mẫu HƯ CẤU vào D1/R2 local. Chạy lại nhiều lần được:
-// xoá và ghi lại thành viên, album, ảnh mẫu, bài viết (cả văn thơ), công đức, sự kiện; cập nhật site_settings
+// xoá và ghi lại thành viên, album, ảnh mẫu, bài viết (cả văn thơ, công đức), sự kiện; cập nhật site_settings
 // (giữ nguyên banner). Dữ liệu thật: dùng `pnpm db:import-private` sau lệnh này.
-import { albums, donationBatches, donations, events, photos, posts, users } from '../src/db/schema';
-import { validateDonationSheet } from '../src/lib/donations';
+import { fileFigureHtml, sheetTable } from '../src/components/admin/file-preview';
+import { albums, events, photos, posts, users } from '../src/db/schema';
+import { htmlToPlainText, sanitizeRichHtml } from '../src/lib/rich-html';
 import { formatCsvIssue, validatePersonCsv } from '../src/lib/person-csv';
 import { coverKeyFromBody } from '../src/lib/post-images';
 import { toSiteSettingRows } from '../src/lib/site-settings';
 import { openLocalDb } from './lib/local-d1';
 import { replacePersons, runBatches, upsertSettings } from './lib/write-db';
 import { SEED_ACCOUNTS } from './seed/accounts';
-import { SEED_ALBUMS, SEED_DONATION_BATCHES, SEED_EVENTS, SEED_POSTS } from './seed/content';
+import {
+  SEED_ALBUMS,
+  SEED_DONATION_SHEET,
+  SEED_EVENTS,
+  SEED_POSTS,
+  SEED_RICH_POSTS,
+} from './seed/content';
 import { seedPersonsCsv } from './seed/persons';
 import { placeholderSvg } from './seed/placeholder-svg';
 import { SEED_SITE_SETTINGS } from './seed/site-settings';
@@ -30,8 +37,6 @@ try {
   // Xoá nội dung cũ (thứ tự theo khoá ngoại)
   await db.delete(photos);
   await db.delete(albums);
-  await db.delete(donations);
-  await db.delete(donationBatches);
   await db.delete(posts);
   await db.delete(events);
 
@@ -121,39 +126,42 @@ try {
     ...SEED_EVENTS.map((e) => db.insert(events).values({ ...e, status: 'published' })),
   ]);
 
-  // Công đức mẫu: đi qua đúng hàm kiểm tra file Excel của trang quản trị
-  let donationCount = 0;
-  for (const b of SEED_DONATION_BATCHES) {
-    const sheet = validateDonationSheet(b.grid);
-    if (!sheet.ok) throw new Error(`Công đức mẫu không hợp lệ: ${JSON.stringify(sheet.errors)}`);
-    const batchId = crypto.randomUUID();
-    const at = new Date(`${b.createdAt}T08:00:00+07:00`);
-    await db.insert(donationBatches).values({
-      id: batchId,
-      title: b.title,
-      totalAmount: sheet.total,
-      rowCount: sheet.rows.length,
-      sourceFile: 'cong-duc-mau.xlsx',
-      createdAt: at,
-      updatedAt: at,
-    });
-    await runBatches(
-      db,
-      sheet.rows.map((r, i) =>
-        db.insert(donations).values({
-          batchId,
-          position: i + 1,
-          stt: r.stt,
-          fullName: r.fullName,
-          branch: r.branch,
-          amount: r.amount,
-          inKind: r.inKind,
-          note: r.note,
-        }),
-      ),
-    );
-    donationCount += sheet.rows.length;
-  }
+  // Bài soạn bằng trình soạn thảo kiểu Word: đi qua đúng bộ lọc HTML của server. Bài Công đức
+  // có khung Excel (như người soạn kéo file vào; bản mẫu không có file gốc để tải).
+  await runBatches(
+    db,
+    SEED_RICH_POSTS.map((p) => {
+      const raw = p.donationSheet
+        ? p.body +
+          fileFigureHtml({
+            kind: 'xlsx',
+            key: '',
+            url: '',
+            name: SEED_DONATION_SHEET.name,
+            size: 0,
+            inner: sheetTable({
+              name: 'Công đức',
+              rows: SEED_DONATION_SHEET.rows,
+              merges: [],
+              truncated: false,
+            }),
+          })
+        : p.body;
+      const body = sanitizeRichHtml(raw);
+      return db.insert(posts).values({
+        slug: p.slug,
+        title: p.title,
+        category: p.category,
+        excerpt: htmlToPlainText(body, 200) || null,
+        body,
+        bodyFormat: 'html',
+        coverKey: coverKeyFromBody(body, 'html'),
+        isFeatured: p.isFeatured ?? false,
+        status: p.status,
+        publishedAt: p.publishedAt ? new Date(`${p.publishedAt}T08:00:00+07:00`) : null,
+      });
+    }),
+  );
 
   // Tài khoản mẫu: chỉ email + vai trò (đăng nhập do Cloudflare Access lo; local giả lập bằng
   // DEV_AUTH_EMAIL). Ghi đè vai trò/trạng thái cho đúng scripts/seed/accounts.ts.
@@ -172,8 +180,8 @@ try {
   );
   console.log(
     `Đã nạp dữ liệu mẫu: ${personRows.length} thành viên, ${marriages.length} hôn nhân, ` +
-      `${SEED_ALBUMS.length} album (${photoCount} ảnh), ${SEED_POSTS.length} bài viết, ` +
-      `${SEED_DONATION_BATCHES.length} đợt công đức (${donationCount} dòng), ${SEED_EVENTS.length} sự kiện.`,
+      `${SEED_ALBUMS.length} album (${photoCount} ảnh), ` +
+      `${SEED_POSTS.length + SEED_RICH_POSTS.length} bài viết, ${SEED_EVENTS.length} sự kiện.`,
   );
 } catch (error) {
   console.error('Seed thất bại. Đã chạy `pnpm db:migrate` chưa?');

@@ -1,14 +1,12 @@
 ---
 // Tin tức (SPEC 5.7, góp ý mục 4): tab Tin tức · Phả ký · Văn thơ · Công đức (?muc=…).
-// Tab Công đức: bảng các đợt nhập từ Excel, rồi tới bài viết chuyên mục công đức.
+// Tab Công đức: bài viết chuyên mục Công đức (danh sách công đức là khung bảng Excel trong bài);
+// tab có noindex vì chứa họ tên + số tiền.
 import CategoryTabs from '~/components/CategoryTabs.astro';
 import PageHeading from '~/components/decor/PageHeading.astro';
-import DonationTables from '~/components/DonationTables.astro';
-import EmptyState from '~/components/EmptyState.astro';
 import PostListing from '~/components/PostListing.astro';
 import { POST_CATEGORIES, type PostCategory } from '~/db/schema';
 import BaseLayout from '~/layouts/BaseLayout.astro';
-import { type DonationBatchView, loadDonationBatches } from '~/lib/content.server';
 import { SECTION_HAN } from '~/lib/han-decor';
 import { CATEGORY_LABELS } from '~/lib/labels';
 
@@ -22,14 +20,6 @@ const INTRO: Record<PostCategory, string> = {
   'cong-duc': 'Ghi nhận tấm lòng của con cháu gần xa đóng góp cho dòng họ.',
 };
 
-let batches: DonationBatchView[] = [];
-if (category === 'cong-duc') {
-  try {
-    batches = await loadDonationBatches();
-  } catch (error) {
-    console.warn('[cong-duc] Không đọc được dữ liệu:', error);
-  }
-}
 const title = CATEGORY_LABELS[category];
 const SEAL: Record<PostCategory, string> = {
   'tin-tuc': SECTION_HAN.newsPage,
@@ -39,11 +29,7 @@ const SEAL: Record<PostCategory, string> = {
 };
 ---
 
-<BaseLayout
-  title={title}
-  description={INTRO[category]}
-  noindex={category === 'cong-duc' && batches.length > 0}
->
+<BaseLayout title={title} description={INTRO[category]} noindex={category === 'cong-duc'}>
   <PageHeading
     title={title}
     han={SEAL[category]}
@@ -51,20 +37,5 @@ const SEAL: Record<PostCategory, string> = {
     description={INTRO[category]}
   />
   <CategoryTabs current={category} />
-  {category === 'cong-duc' ? (
-    <>
-      {batches.length > 0 ? (
-        <DonationTables batches={batches} />
-      ) : (
-        <EmptyState
-          title="Chưa có danh sách công đức"
-          description="Danh sách công đức sẽ hiển thị tại đây khi Ban tộc biểu cập nhật."
-          adminHint="Ban quản trị: nhập file Excel ở mục Công đức trong trang quản trị."
-        />
-      )}
-      <PostListing category={category} hideEmpty heading="Bài viết về công đức" />
-    </>
-  ) : (
-    <PostListing category={category} />
-  )}
+  <PostListing category={category} />
 </BaseLayout>

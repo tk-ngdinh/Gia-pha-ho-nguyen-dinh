@@ -4,6 +4,8 @@
 export const FLASH_OK = {
   'da-luu': 'Đã lưu.',
   'da-tao': 'Đã tạo.',
+  'da-luu-nhap': 'Đã lưu bản nháp (chưa hiện ở trang công khai).',
+  'da-dang': 'Đã đăng bài lên trang công khai.',
   'da-xoa': 'Đã xoá.',
   'da-nhap': 'Đã nhập dữ liệu.',
   'da-tai-len': 'Đã tải ảnh lên.',

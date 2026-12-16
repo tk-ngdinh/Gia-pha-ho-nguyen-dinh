@@ -13,14 +13,16 @@ export interface AdminRouteSpec {
 }
 
 export const ADMIN_ROUTES = {
-  // Thành viên & hôn nhân
-  'thanh-vien/luu': { method: 'POST', role: 'editor', label: 'Thêm/sửa thành viên' },
-  'thanh-vien/xoa': { method: 'POST', role: 'editor', label: 'Xoá thành viên' },
+  // Thành viên: sửa nhanh ở trang Nhập / xuất (trang Thành viên riêng đã bỏ)
+  'thanh-vien/chi-tiet': { method: 'GET', role: 'editor', label: 'Xem nhanh một thành viên' },
+  'thanh-vien/sua-nhanh': {
+    method: 'POST',
+    role: 'editor',
+    label: 'Sửa nhanh tình trạng, ngày giỗ',
+  },
   'thanh-vien/anh': { method: 'POST', role: 'editor', label: 'Tải ảnh chân dung' },
   'thanh-vien/xoa-anh': { method: 'POST', role: 'editor', label: 'Xoá ảnh chân dung' },
   'thanh-vien/tim': { method: 'GET', role: 'editor', label: 'Tìm thành viên (combobox)' },
-  'hon-nhan/them': { method: 'POST', role: 'editor', label: 'Thêm vợ/chồng' },
-  'hon-nhan/xoa': { method: 'POST', role: 'editor', label: 'Bỏ quan hệ vợ/chồng' },
   // Nhập / xuất
   'nhap-csv/xem-truoc': { method: 'POST', role: 'editor', label: 'Xem trước CSV' },
   'nhap-csv/ghi': { method: 'POST', role: 'editor', label: 'Ghi CSV vào phả hệ' },
@@ -31,11 +33,9 @@ export const ADMIN_ROUTES = {
   'bai-viet/luu': { method: 'POST', role: 'editor', label: 'Lưu bài viết' },
   'bai-viet/xoa': { method: 'POST', role: 'editor', label: 'Xoá bài viết' },
   'bai-viet/anh': { method: 'POST', role: 'editor', label: 'Chèn ảnh vào bài viết' },
-  'cong-duc/luu': { method: 'POST', role: 'editor', label: 'Nhập đợt công đức (Excel)' },
-  'cong-duc/xoa': { method: 'POST', role: 'editor', label: 'Xoá đợt công đức' },
+  'bai-viet/tep': { method: 'POST', role: 'editor', label: 'Chèn video / PDF / Word / Excel' },
   'su-kien/luu': { method: 'POST', role: 'editor', label: 'Lưu sự kiện' },
   'su-kien/xoa': { method: 'POST', role: 'editor', label: 'Xoá sự kiện' },
-  'xem-truoc-markdown': { method: 'POST', role: 'editor', label: 'Xem trước markdown' },
   // Album & ảnh
   'album/luu': { method: 'POST', role: 'editor', label: 'Lưu album' },
   'album/xoa': { method: 'POST', role: 'editor', label: 'Xoá album' },

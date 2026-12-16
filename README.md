@@ -49,15 +49,20 @@ ngẫu nhiên (lệnh tạo có trong file). Thiếu `.dev.vars` thì khi chạy
 
 ### Nội dung trong trang quản trị
 
-- **Bài viết** (chuyên mục Tin tức · Phả ký · Văn thơ · Công đức): soạn markdown, nút **Chèn ảnh**
-  (hoặc dán / kéo thả ảnh) — ảnh đầu tiên trong bài tự làm ảnh bìa.
-- **Công đức**: tải file Excel mẫu, điền danh sách, nhập file `.xlsx` (xem trước, báo lỗi theo
-  dòng) → hiện ở tab Công đức của `/tin-tuc`. Sửa một đợt = nhập lại file đã sửa.
+- **Tin tức** (chuyên mục Tin tức · Phả ký · Văn thơ · Công đức): chỉ có Tiêu đề, Mục, Nội dung;
+  nút **Lưu nháp** / **Đăng bài**, ô **Ghim lên trang chủ**. Ô nội dung kiểu Word (phông Times New
+  Roman mặc định, cỡ chữ, đậm/nghiêng/gạch chân, IN HOA, màu, căn lề, bảng, link). Chèn (nút, kéo
+  thả, dán): ảnh, video MP4 (≤ 95 MB) hoặc link YouTube/Facebook, file PDF / Word (.docx) / Excel
+  (.xlsx) — hiện thành khung xem trong bài kèm nút tải file gốc. Ảnh đầu tiên tự làm ảnh bìa.
+- **Công đức**: viết bài chuyên mục Công đức, kéo file Excel danh sách vào ô nội dung (file mẫu:
+  `/quan-tri/mau-cong-duc.xlsx`).
+- **Nhập / xuất → Sửa nhanh một người**: ảnh chân dung, còn sống / đã mất, ngày mất, ngày giỗ. Sửa
+  tên, quan hệ hoặc nhiều người: xuất CSV, sửa, nhập lại.
 
 ### Dữ liệu mẫu và dữ liệu thật
 
 - `pnpm db:seed` nạp dữ liệu **hư cấu** (họ "Nguyễn Mẫu", 42 người; album ảnh SVG, bài viết các
-  chuyên mục Tin tức · Phả ký · Văn thơ · Công đức, một đợt công đức mẫu, sự kiện mẫu). Dùng cho test và CI.
+  chuyên mục Tin tức · Phả ký · Văn thơ · Công đức — có bài soạn bằng trình soạn thảo mới và bài công đức có khung Excel, sự kiện mẫu). Dùng cho test và CI.
 - Dữ liệu thật của dòng họ để trong `data/private/` (đã gitignore, **không bao giờ commit**):
   `pha_do_tieu_chi_III.csv` (mẫu cột: `docs/SPEC.md` mục 6) và `bia_nha_tho_ho.webp` (banner).
   Nạp vào D1/R2 **local** (thay toàn bộ thành viên của dữ liệu mẫu):

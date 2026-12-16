@@ -1,9 +1,9 @@
-// sitemap.xml: trang tĩnh + bài viết đã xuất bản (cả văn thơ), album, hồ sơ người ĐÃ MẤT.
+// sitemap.xml: trang tĩnh + bài viết đã xuất bản (cả văn thơ; trừ Công đức), album, hồ sơ người ĐÃ MẤT.
 // Hồ sơ người còn sống hoặc CHƯA RÕ không đưa vào sitemap (và trang của họ có noindex) để tên
 // người có thể đang sống không bị máy tìm kiếm lập chỉ mục; trang vẫn mở được cho con cháu có
 // link. Cùng quy tắc với isIndexablePerson (src/lib/person-display.ts).
 import type { APIRoute } from 'astro';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, isNotNull, ne } from 'drizzle-orm';
 
 import { getDb } from '~/db/client';
 import { albums, persons, posts } from '~/db/schema';
@@ -16,7 +16,14 @@ async function loadEntries(): Promise<SitemapEntry[]> {
     db
       .select({ slug: posts.slug, at: posts.updatedAt })
       .from(posts)
-      .where(and(eq(posts.status, 'published'), isNotNull(posts.publishedAt))),
+      .where(
+        and(
+          eq(posts.status, 'published'),
+          isNotNull(posts.publishedAt),
+          // Bài Công đức có danh sách họ tên + số tiền: không lập chỉ mục (trang có noindex)
+          ne(posts.category, 'cong-duc'),
+        ),
+      ),
     db.select({ slug: albums.slug, at: albums.updatedAt }).from(albums),
     db
       .select({ id: persons.id, at: persons.updatedAt })

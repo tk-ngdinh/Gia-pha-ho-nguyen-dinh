@@ -1,0 +1,140 @@
+---
+// Soạn tin (mọi chuyên mục). Form gọn theo chủ dự án: Tiêu đề, Mục, Nội dung (trình soạn thảo
+// kiểu Word), ô Ghim lên trang chủ; hai nút Lưu nháp / Đăng bài. Đường dẫn, tóm tắt, ngày đăng tự
+// tạo ở server. Bài cũ soạn bằng markdown được chuyển sang HTML để sửa tiếp (lưu lại là HTML).
+import { eq } from 'drizzle-orm';
+
+import RichEditor from '~/components/admin/RichEditor';
+import { getDb } from '~/db/client';
+import { POST_CATEGORIES, posts, type Post } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { isUuid } from '~/lib/admin/form-utils';
+import { CATEGORY_LABELS, formatPostDate } from '~/lib/labels';
+import { renderMarkdown } from '~/lib/markdown';
+import '~/styles/rich-fonts.css';
+
+const idParam = Astro.params.id ?? '';
+const isNew = idParam === 'moi';
+if (!isNew && !isUuid(idParam)) return Astro.redirect('/quan-tri/tin-tuc?loi=khong-tim-thay');
+let p: Post | undefined;
+if (!isNew) {
+  [p] = await getDb().select().from(posts).where(eq(posts.id, idParam));
+  if (!p) return Astro.redirect('/quan-tri/tin-tuc?loi=khong-tim-thay');
+}
+const muc = Astro.url.searchParams.get('muc');
+const category = p?.category ?? POST_CATEGORIES.find((c) => c === muc) ?? 'tin-tuc';
+const initialHtml = !p
+  ? ''
+  : p.bodyFormat === 'html'
+    ? p.body
+    : renderMarkdown(p.body, { breaks: p.category === 'van-tho' });
+const published = p?.status === 'published';
+---
+
+<AdminLayout title={p ? `Sửa: ${p.title}` : 'Viết bài mới'} section="tin-tuc" wide>
+  <p class="mb-4 flex flex-wrap gap-x-5 gap-y-2">
+    <a href="/quan-tri/tin-tuc" class="text-son underline">
+      ← Danh sách tin
+    </a>
+    {p && published && (
+      <a href={`/bai-viet/${p.slug}`} class="text-son underline" target="_blank">
+        Xem bài trên trang công khai ↗
+      </a>
+    )}
+  </p>
+  <form method="post" action="/api/quan-tri/bai-viet/luu" data-ajax class="flex flex-col gap-4">
+    {p && <input type="hidden" name="id" value={p.id} />}
+    <div class="card grid gap-4 p-5 sm:grid-cols-[1fr_16rem]">
+      <label class="adm-label">
+        Tiêu đề
+        <input
+          name="tieu_de"
+          required
+          maxlength="200"
+          value={p?.title ?? ''}
+          class="adm-input text-xl"
+          placeholder="Tiêu đề bài"
+        />
+      </label>
+      <label class="adm-label">
+        Mục
+        <select name="muc" class="adm-input">
+          {POST_CATEGORIES.map((c) => (
+            <option value={c} selected={c === category}>
+              {CATEGORY_LABELS[c]}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <div class="card p-3 sm:p-4">
+      <RichEditor client:only="react" name="noi_dung" value={initialHtml} />
+    </div>
+
+    <div class="card flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
+      <label class="flex items-center gap-3 text-lg">
+        <input
+          type="checkbox"
+          name="ghim"
+          value="1"
+          checked={p?.isFeatured ?? false}
+          class="size-6"
+        />
+        <span>
+          Ghim lên trang chủ
+          <span class="block text-base text-wood">
+            Bài Phả ký → mục "Giới thiệu dòng họ"; bài Văn thơ → mục "Văn thơ truyền đời" (tối đa 3
+            bài). Không ghim bài nào thì trang chủ ẩn mục đó.
+          </span>
+        </span>
+      </label>
+      <p class="text-wood">
+        {p
+          ? published
+            ? `Đang hiện công khai từ ${formatPostDate(p.publishedAt)}.`
+            : 'Bản nháp — chưa hiện ở trang công khai.'
+          : 'Bài mới.'}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" name="hanh_dong" value="dang" class="btn-primary">
+        {published ? 'Lưu và cập nhật bài đã đăng' : 'Đăng bài'}
+      </button>
+      {!published && (
+        <button type="submit" name="hanh_dong" value="nhap" class="btn-outline">
+          Lưu nháp
+        </button>
+      )}
+      {published && (
+        <button
+          type="submit"
+          name="hanh_dong"
+          value="nhap"
+          class="btn-outline"
+          data-confirm="Gỡ bài khỏi trang công khai và chuyển về bản nháp?"
+        >
+          Gỡ xuống thành bản nháp
+        </button>
+      )}
+      <a href="/quan-tri/tin-tuc" class="btn-outline">
+        Huỷ
+      </a>
+    </div>
+  </form>
+  {p && (
+    <form
+      method="post"
+      action="/api/quan-tri/bai-viet/xoa"
+      data-ajax
+      data-confirm={`Xoá hẳn bài "${p.title}"? Ảnh, video, file đã chèn trong bài cũng bị xoá.`}
+      class="mt-8"
+    >
+      <input type="hidden" name="id" value={p.id} />
+      <button type="submit" class="btn-danger">
+        Xoá bài này
+      </button>
+    </form>
+  )}
+</AdminLayout>

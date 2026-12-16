@@ -28,6 +28,9 @@ async function samplePaths() {
       '/tin-tuc?muc=van-tho',
       '/tin-tuc?muc=cong-duc',
       '/bai-viet/to-duc-luu-phuong',
+      // Bài soạn bằng trình soạn thảo kiểu Word (HTML), có khung Excel
+      '/bai-viet/thu-moi-hop-ho-mau',
+      '/bai-viet/cong-duc-tu-bo-nha-tho-2025-mau',
       first('/thu-vien/'),
       first('/bai-viet/'),
       first('/thanh-vien/'),
@@ -214,22 +217,46 @@ test('sitemap + robots: không có trang quản trị; hồ sơ người còn s�
       Accept: 'application/json',
     },
   });
-  const create = async (con_song: string) => {
-    const res = await admin.post('/api/quan-tri/thanh-vien/luu', {
+  // Trang Thành viên đã bỏ: đổi tình trạng 3 người mẫu bằng "Sửa nhanh", xong trả lại như cũ
+  type Detail = {
+    id: string;
+    conSong: string;
+    ngayMat: string;
+    ngayMatAm: string;
+    gioThang: number | null;
+    gioNgay: number | null;
+  };
+  const found = (await (await admin.get('/api/quan-tri/thanh-vien/tim?q=mau')).json()) as {
+    items: { id: string }[];
+  };
+  const blank: Detail[] = [];
+  for (const { id } of found.items) {
+    const d = (
+      (await (await admin.get(`/api/quan-tri/thanh-vien/chi-tiet?id=${id}`)).json()) as {
+        person: Detail;
+      }
+    ).person;
+    if (!d.ngayMat && !d.ngayMatAm && d.gioThang === null) blank.push(d);
+    if (blank.length === 3) break;
+  }
+  expect(blank).toHaveLength(3);
+  const setLiving = async (d: Detail, con_song: string) => {
+    const res = await admin.post('/api/quan-tri/thanh-vien/sua-nhanh', {
       form: {
-        ho_ten: `Nguyễn Mẫu ${con_song}`,
-        gioi_tinh: 'female',
-        doi: '9',
+        id: d.id,
         con_song,
-        trong_ho: '1',
+        ngay_mat: d.ngayMat,
+        ngay_mat_am: d.ngayMatAm,
+        gio_thang: String(d.gioThang ?? ''),
+        gio_ngay: String(d.gioNgay ?? ''),
       },
     });
     expect(res.status()).toBe(200);
-    return String((await res.json()).redirect).match(/[0-9a-f-]{36}/)![0];
   };
-  const living = await create('con-song');
-  const unknown = await create('chua-ro');
-  const deceased = await create('da-mat');
+  const [living, unknown, deceased] = blank.map((d) => d.id) as [string, string, string];
+  await setLiving(blank[0]!, 'con-song');
+  await setLiving(blank[1]!, 'chua-ro');
+  await setLiving(blank[2]!, 'da-mat');
 
   const anon = await pwRequest.newContext({ baseURL: BASE });
   const xml = await (await anon.get('/sitemap.xml')).text();
@@ -249,9 +276,7 @@ test('sitemap + robots: không có trang quản trị; hồ sơ người còn s�
   await page.goto(`/thanh-vien/${deceased}`);
   expect(await page.locator('meta[name="robots"]').count()).toBe(0);
 
-  for (const id of [living, unknown, deceased]) {
-    expect((await admin.post('/api/quan-tri/thanh-vien/xoa', { form: { id } })).status()).toBe(200);
-  }
+  for (const d of blank) await setLiving(d, d.conSong);
   await admin.dispose();
   await anon.dispose();
 });

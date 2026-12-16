@@ -34,9 +34,10 @@ const callRoute = (
 
 const ADMIN_PAGES = [
   '/quan-tri',
-  '/quan-tri/cong-duc',
+  '/quan-tri/tin-tuc',
+  '/quan-tri/tin-tuc/moi',
+  '/quan-tri/nhap-csv',
   '/quan-tri/mau-cong-duc.xlsx',
-  '/quan-tri/thanh-vien',
   '/quan-tri/tai-khoan',
   '/quan-tri/nhat-ky',
 ];
@@ -53,7 +54,7 @@ test('chưa đăng nhập: MỌI API quản trị và trang quản trị trả 4
   }
   // Phương thức ghi khác cũng bị chặn trước khi tới handler
   for (const method of ['PUT', 'PATCH', 'DELETE'] as const) {
-    const res = await ctx.fetch('/api/quan-tri/thanh-vien/luu', { method });
+    const res = await ctx.fetch('/api/quan-tri/bai-viet/luu', { method });
     expect(res.status(), method).toBe(401);
   }
   for (const path of ADMIN_PAGES) {
@@ -135,7 +136,7 @@ test('CSRF: request ghi khác nguồn bị từ chối (403), kể cả đã đ�
     const evil = await as(SEED_ADMIN.email, { origin: null, headers });
     for (const [path, method] of [
       ['/api/quan-tri/su-kien/luu', 'POST'],
-      ['/api/quan-tri/thanh-vien/xoa', 'DELETE'],
+      ['/api/quan-tri/bai-viet/xoa', 'DELETE'],
       ['/api/quan-tri/tai-khoan/khoa', 'PATCH'],
       ['/api/quan-tri/tai-khoan/tao', 'POST'],
       ['/api/lien-he', 'POST'],
@@ -282,46 +283,20 @@ test('tài khoản: xoá hẳn chỉ khi đã khoá, hỏi lại bằng hộp tr
   await editor.dispose();
 });
 
-test('ghi chú nội bộ không bao giờ công khai; liên lạc theo show_contact', async () => {
+test('ghi chú nội bộ chỉ có trong file xuất (quản trị); không có trong "Sửa nhanh" hay trang công khai', async () => {
   const admin = await as(SEED_ADMIN.email);
-  const note = `E2E-NOTE-${RUN}`;
-  const phone = `0900${RUN.slice(-4)}`;
-  const base = {
-    ho_ten: 'Nguyễn Mẫu Kiểm Thử',
-    gioi_tinh: 'male',
-    doi: '9',
-    con_song: 'con-song',
-    trong_ho: '1',
-    dien_thoai: phone,
-    dia_chi: 'Xóm Mẫu',
-    ghi_chu_noi_bo: note,
+  const note = 'SEED-INTERNAL-NOTE';
+  const csv = await (await admin.get('/api/quan-tri/xuat/thanh-vien.csv')).text();
+  expect(csv).toContain(note);
+  const found = (await (await admin.get('/api/quan-tri/thanh-vien/tim?q=mau')).json()) as {
+    items: { id: string }[];
   };
-  const res = await admin.post('/api/quan-tri/thanh-vien/luu', {
-    form: { ...base, hien_lien_lac: '1' },
-  });
-  expect(res.status()).toBe(200);
-  const id = String((await res.json()).redirect).match(/[0-9a-f-]{36}/)![0];
-
   const anon = await as(ANON);
-  // show_contact bật: điện thoại, địa chỉ hiện công khai; ghi chú nội bộ thì không
-  let html = await (await anon.get(`/thanh-vien/${id}`)).text();
-  expect(html).toContain(phone);
-  expect(html).toContain('Xóm Mẫu');
-  expect(html).not.toContain(note);
-  // Người đã đăng nhập xem trang công khai cũng không thấy ghi chú nội bộ
-  expect(await (await admin.get(`/thanh-vien/${id}`)).text()).not.toContain(note);
-  expect(await (await admin.get(`/quan-tri/thanh-vien/${id}`)).text()).toContain(note);
-
-  // show_contact tắt: ẩn liên lạc
-  expect(
-    (await admin.post('/api/quan-tri/thanh-vien/luu', { form: { ...base, id } })).status(),
-  ).toBe(200);
-  html = await (await anon.get(`/thanh-vien/${id}`)).text();
-  expect(html).not.toContain(phone);
-  expect(html).not.toContain('Xóm Mẫu');
-  expect(html).not.toContain(note);
-
-  expect((await admin.post('/api/quan-tri/thanh-vien/xoa', { form: { id } })).status()).toBe(200);
+  for (const { id } of found.items.slice(0, 20)) {
+    const detail = await (await admin.get(`/api/quan-tri/thanh-vien/chi-tiet?id=${id}`)).text();
+    expect(detail).not.toContain(note);
+    expect(await (await anon.get(`/thanh-vien/${id}`)).text()).not.toContain(note);
+  }
   await anon.dispose();
   await admin.dispose();
 });

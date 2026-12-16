@@ -3,8 +3,11 @@
 //   `posts/<uuid>-vua.<ext>` (≤ 800px) cho ảnh bìa ở danh sách/trang chủ.
 // - Ảnh bìa (`posts.cover_key`) = ảnh ĐẦU TIÊN trong nội dung nằm trên site (/media/…); tính lại mỗi
 //   lần lưu. Ảnh ngoài site (https://…) không làm ảnh bìa.
+import type { PostBodyFormat } from '~/db/schema';
+
 import { imageSources } from './markdown';
 import { isValidMediaKey, mediaUrl } from './media';
+import { htmlImageSources, htmlMediaKeys, POST_FILE_KEY } from './rich-html';
 
 const POST_KEY =
   /^posts\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(webp|jpg|png)$/;
@@ -22,24 +25,41 @@ export function mediaKeyFromSrc(src: string): string | null {
   return isValidMediaKey(key) ? key : null;
 }
 
-/** Ảnh bìa = ảnh trong site đầu tiên của bài. */
-export function coverKeyFromBody(body: string | null | undefined): string | null {
-  for (const src of imageSources(body)) {
+const sourcesOf = (body: string | null | undefined, format: PostBodyFormat) =>
+  format === 'html' ? htmlImageSources(body) : imageSources(body);
+
+/** Ảnh bìa = ảnh trong site đầu tiên của bài (bài HTML: không tính ảnh trang PDF trong khung file). */
+export function coverKeyFromBody(
+  body: string | null | undefined,
+  format: PostBodyFormat = 'markdown',
+): string | null {
+  for (const src of sourcesOf(body, format)) {
     const key = mediaKeyFromSrc(src);
     if (key) return key;
   }
   return null;
 }
 
-/** Mọi ảnh do nút "Chèn ảnh" tải lên có trong bài (kể cả bản vừa) — để dọn R2 khi xoá bài. */
-export function uploadedPostImageKeys(body: string | null | undefined): string[] {
+/**
+ * Mọi file do trình soạn thảo tải lên có trong bài (ảnh + bản vừa, ảnh trang PDF, video, file
+ * Word/Excel/PDF) — để dọn R2 khi xoá bài hoặc bỏ khỏi bài. Ảnh mẫu, ảnh album không tính.
+ */
+export function uploadedPostImageKeys(
+  body: string | null | undefined,
+  format: PostBodyFormat = 'markdown',
+): string[] {
   const keys = new Set<string>();
-  for (const src of imageSources(body)) {
-    const key = mediaKeyFromSrc(src);
-    if (key && POST_KEY.test(key)) {
+  const found =
+    format === 'html'
+      ? htmlMediaKeys(body)
+      : imageSources(body)
+          .map(mediaKeyFromSrc)
+          .filter((k): k is string => k !== null);
+  for (const key of found) {
+    if (POST_KEY.test(key)) {
       keys.add(key);
       keys.add(smallImageKey(key));
-    }
+    } else if (POST_FILE_KEY.test(key)) keys.add(key);
   }
   return [...keys];
 }

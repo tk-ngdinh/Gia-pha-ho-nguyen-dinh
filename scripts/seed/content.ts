@@ -1,4 +1,4 @@
-// Nội dung mẫu HƯ CẤU: album, bài viết (cả văn thơ), công đức, sự kiện. Văn bản do dự án tự viết.
+// Nội dung mẫu HƯ CẤU: album, bài viết (cả văn thơ, bài soạn kiểu Word, công đức), sự kiện. Văn bản do dự án tự viết.
 import type { AlbumOccasion, PostCategory } from '../../src/db/schema';
 
 export interface SeedPost {
@@ -8,6 +8,8 @@ export interface SeedPost {
   excerpt: string;
   body: string;
   isFeatured?: boolean;
+  /** 'html' = soạn bằng trình soạn thảo kiểu Word (mặc định markdown — bài cũ) */
+  bodyFormat?: 'markdown' | 'html';
   status: 'draft' | 'published';
   publishedAt?: string;
 }
@@ -251,25 +253,50 @@ export const SEED_POSTS: SeedPost[] = [
 ];
 
 /** Đợt công đức mẫu: lưới ô như đọc từ file Excel (đi qua đúng hàm kiểm tra của trang quản trị). */
-export const SEED_DONATION_BATCHES: {
-  title: string;
-  createdAt: string;
-  grid: (string | number | null)[][];
-}[] = [
+/** Danh sách công đức mẫu — như một file Excel người soạn kéo vào bài Công đức. */
+export const SEED_DONATION_SHEET: { name: string; rows: string[][] } = {
+  name: 'cong-duc-tu-bo-2025-mau.xlsx',
+  rows: [
+    ['STT', 'Họ và tên', 'Chi/Địa chỉ', 'Số tiền (đồng)', 'Hiện vật', 'Ghi chú'],
+    ['1', 'Nguyễn Mẫu An', 'Chi Cả', '5.000.000', '', ''],
+    ['2', 'Nguyễn Mẫu Cường', 'Chi Cả', '3.000.000', '', ''],
+    ['3', 'Nguyễn Mẫu Định', 'Chi Cả — Hà Nội', '2.000.000', '', 'Gửi từ xa'],
+    ['4', 'Nguyễn Mẫu Hải', 'Chi Cả', '2.000.000', '', ''],
+    ['5', 'Gia đình cụ Khang', 'Chi Hai', '1.500.000', '2 bộ đỉnh đồng', ''],
+    ['6', 'Nguyễn Thị Mẫu Lan', 'Chi Hai — TP. Hồ Chí Minh', '', '100 viên ngói mũi hài', ''],
+    ['', 'Tổng cộng', '', '13.500.000', '', ''],
+  ],
+};
+
+/** Bài soạn bằng trình soạn thảo kiểu Word (HTML) — phần thân bài; khung Excel ghép ở db-seed. */
+export const SEED_RICH_POSTS: (SeedPost & { donationSheet?: boolean })[] = [
   {
+    slug: 'cong-duc-tu-bo-nha-tho-2025-mau',
     title: 'Công đức tu bổ nhà thờ họ 2025 (mẫu)',
-    createdAt: '2025-05-05',
-    grid: [
-      ['DANH SÁCH CÔNG ĐỨC (DỮ LIỆU MẪU)'],
-      ['STT', 'Họ và tên', 'Chi/Địa chỉ', 'Số tiền (đồng)', 'Hiện vật', 'Ghi chú'],
-      [1, 'Nguyễn Mẫu An', 'Chi Cả', 5000000, null, null],
-      [2, 'Nguyễn Mẫu Cường', 'Chi Cả', '3.000.000', null, null],
-      [3, 'Nguyễn Mẫu Định', 'Chi Cả — Hà Nội', 2000000, null, 'Gửi từ xa'],
-      [4, 'Nguyễn Mẫu Hải', 'Chi Cả', 2000000, null, null],
-      [5, 'Gia đình cụ Khang', 'Chi Hai', 1500000, '2 bộ đỉnh đồng', null],
-      [6, 'Nguyễn Thị Mẫu Lan', 'Chi Hai — TP. Hồ Chí Minh', null, '100 viên ngói mũi hài', null],
-      [null, 'Tổng cộng', null, 13500000, null, null],
-    ],
+    category: 'cong-duc',
+    bodyFormat: 'html',
+    status: 'published',
+    publishedAt: '2025-05-05',
+    excerpt: '',
+    donationSheet: true,
+    body:
+      '<p style="text-align: center"><strong><span style="text-transform: uppercase">Danh sách công đức</span></strong></p>' +
+      '<p>Ban tộc biểu trân trọng ghi nhận tấm lòng của con cháu gần xa đóng góp tu bổ nhà thờ họ (dữ liệu mẫu, hư cấu).</p>',
+  },
+  {
+    slug: 'thu-moi-hop-ho-mau',
+    title: 'Thư mời họp họ cuối năm (mẫu, soạn bằng trình soạn thảo mới)',
+    category: 'tin-tuc',
+    bodyFormat: 'html',
+    status: 'published',
+    publishedAt: '2025-12-01',
+    excerpt: '',
+    body:
+      '<h2 style="text-align: center">THƯ MỜI</h2>' +
+      '<p style="text-align: center"><em>(Bài mẫu hư cấu)</em></p>' +
+      '<p style="text-align: justify">Kính gửi các cụ, các ông bà, cô chú và anh chị em trong dòng họ. Ban tộc biểu trân trọng kính mời về dự buổi <strong>họp họ cuối năm</strong> tại nhà thờ họ.</p>' +
+      '<ul><li><p>Thời gian: 8 giờ sáng ngày 28 tháng 12</p></li><li><p>Địa điểm: nhà văn hoá thôn</p></li></ul>' +
+      '<p style="text-align: right"><span style="font-family: Arial, Arimo, sans-serif; font-size: 14pt; color: #96261d">TM. Ban tộc biểu</span></p>',
   },
 ];
 

@@ -19,6 +19,8 @@ interface Props {
   hint?: string;
   /** Id không được chọn (chính người đang sửa) */
   excludeId?: string;
+  /** Báo ra ngoài khi chọn / bỏ chọn */
+  onSelect?: (id: string | null) => void;
 }
 
 const describe = (i: Item) =>
@@ -37,6 +39,7 @@ export default function PersonPicker({
   initialLabel,
   hint,
   excludeId,
+  onSelect,
 }: Props) {
   const uid = useId();
   const [selectedId, setSelectedId] = useState(initialId ?? '');
@@ -76,6 +79,7 @@ export default function PersonPicker({
     setQuery('');
     setOpen(false);
     setItems([]);
+    onSelect?.(i.id);
   };
 
   const listId = `${uid}-list`;
@@ -92,6 +96,7 @@ export default function PersonPicker({
             onClick={() => {
               setSelectedId('');
               setSelectedLabel('');
+              onSelect?.(null);
               setTimeout(() => inputRef.current?.focus(), 0);
             }}
           >

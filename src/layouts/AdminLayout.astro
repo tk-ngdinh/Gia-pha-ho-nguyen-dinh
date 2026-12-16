@@ -17,10 +17,10 @@ const flash = flashFrom(Astro.url);
 
 const NAV: { href: string; label: string; key: string; adminOnly?: boolean }[] = [
   { href: '/quan-tri', label: 'Tổng quan', key: 'tong-quan' },
-  { href: '/quan-tri/thanh-vien', label: 'Thành viên', key: 'thanh-vien' },
+  // Chủ dự án chốt (sau M7): bỏ Thành viên (sửa qua Nhập / xuất), Bài viết + Công đức gộp thành
+  // Tin tức (chọn chuyên mục khi soạn)
   { href: '/quan-tri/nhap-csv', label: 'Nhập / xuất', key: 'nhap-csv' },
-  { href: '/quan-tri/bai-viet', label: 'Bài viết', key: 'bai-viet' },
-  { href: '/quan-tri/cong-duc', label: 'Công đức', key: 'cong-duc' },
+  { href: '/quan-tri/tin-tuc', label: 'Tin tức', key: 'tin-tuc' },
   { href: '/quan-tri/su-kien', label: 'Sự kiện', key: 'su-kien' },
   { href: '/quan-tri/album', label: 'Album ảnh', key: 'album' },
   { href: '/quan-tri/lien-he', label: 'Tin nhắn', key: 'lien-he' },

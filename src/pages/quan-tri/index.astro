@@ -2,32 +2,22 @@
 import { count, desc, eq } from 'drizzle-orm';
 
 import { getDb } from '~/db/client';
-import {
-  albums,
-  auditLog,
-  contactMessages,
-  donationBatches,
-  persons,
-  photos,
-  posts,
-} from '~/db/schema';
+import { albums, auditLog, contactMessages, persons, photos, posts } from '~/db/schema';
 import AdminLayout from '~/layouts/AdminLayout.astro';
 import { describeAudit } from '~/lib/admin/audit-view';
 
 const db = getDb();
-const [[p], [ps], [cd], [al], [ph], [unread], recent] = await db.batch([
+const [[p], [ps], [al], [ph], [unread], recent] = await db.batch([
   db.select({ n: count() }).from(persons),
   db.select({ n: count() }).from(posts),
-  db.select({ n: count() }).from(donationBatches),
   db.select({ n: count() }).from(albums),
   db.select({ n: count() }).from(photos),
   db.select({ n: count() }).from(contactMessages).where(eq(contactMessages.isRead, false)),
   db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(8),
 ]);
 const stats = [
-  { label: 'Thành viên', n: p?.n ?? 0, href: '/quan-tri/thanh-vien' },
-  { label: 'Bài viết', n: ps?.n ?? 0, href: '/quan-tri/bai-viet' },
-  { label: 'Đợt công đức', n: cd?.n ?? 0, href: '/quan-tri/cong-duc' },
+  { label: 'Thành viên', n: p?.n ?? 0, href: '/quan-tri/nhap-csv' },
+  { label: 'Bài tin tức', n: ps?.n ?? 0, href: '/quan-tri/tin-tuc' },
   { label: 'Album', n: al?.n ?? 0, href: '/quan-tri/album' },
   { label: 'Ảnh', n: ph?.n ?? 0, href: '/quan-tri/album' },
   { label: 'Tin nhắn chưa đọc', n: unread?.n ?? 0, href: '/quan-tri/lien-he' },
@@ -51,14 +41,17 @@ const stats = [
       Việc thường làm
     </h2>
     <div class="flex flex-wrap gap-3">
-      <a href="/quan-tri/thanh-vien/moi" class="btn-primary">
-        Thêm thành viên
+      <a href="/quan-tri/tin-tuc/moi" class="btn-primary">
+        Viết tin mới
+      </a>
+      <a href="/quan-tri/tin-tuc/moi?muc=cong-duc" class="btn-outline">
+        Đăng danh sách công đức
+      </a>
+      <a href="/quan-tri/nhap-csv#sua-nhanh" class="btn-outline">
+        Sửa nhanh một người
       </a>
       <a href="/quan-tri/album" class="btn-outline">
         Tải ảnh lên album
-      </a>
-      <a href="/quan-tri/bai-viet/moi" class="btn-outline">
-        Viết bài
       </a>
       <a href="/quan-tri/nhap-csv" class="btn-outline">
         Nhập / xuất / sao lưu

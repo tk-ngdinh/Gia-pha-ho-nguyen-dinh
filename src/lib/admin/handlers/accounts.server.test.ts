@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Db } from '~/db/client';
 import * as schema from '~/db/schema';
-import { auditLog, donationBatches, posts, type User, users } from '~/db/schema';
+import { auditLog, posts, type User, users } from '~/db/schema';
 import { audit } from '~/lib/audit.server';
 
 import type { AdminCtx } from '../context.server';
@@ -48,7 +48,6 @@ const ADMIN = { id: 'u-admin', email: 'quan-tri@vi-du.test', role: 'admin' as co
 beforeEach(async () => {
   await db.delete(auditLog);
   await db.delete(posts);
-  await db.delete(donationBatches);
   await db.delete(users);
   await db
     .insert(users)
@@ -91,7 +90,7 @@ const exists = async (id: string) =>
   (await db.select({ id: users.id }).from(users).where(eq(users.id, id))).length > 0;
 
 describe('tai-khoan/xoa', () => {
-  it('xoá được tài khoản đã khoá; bài viết, đợt công đức, nhật ký cũ vẫn còn (khoá ngoại → NULL)', async () => {
+  it('xoá được tài khoản đã khoá; bài viết, nhật ký cũ vẫn còn (khoá ngoại → NULL)', async () => {
     await db.insert(posts).values({
       id: 'p1',
       slug: 'bai-thu',
@@ -99,9 +98,6 @@ describe('tai-khoan/xoa', () => {
       category: 'tin-tuc',
       authorUserId: 'u-khoa',
     });
-    await db
-      .insert(donationBatches)
-      .values({ id: 'd1', title: 'Đợt thử', createdByUserId: 'u-khoa' });
     await audit(db, {
       userId: 'u-khoa',
       actorEmail: 'da-khoa@vi-du.test',
@@ -117,8 +113,6 @@ describe('tai-khoan/xoa', () => {
 
     const [post] = await db.select().from(posts).where(eq(posts.id, 'p1'));
     expect(post?.authorUserId).toBeNull();
-    const [batch] = await db.select().from(donationBatches).where(eq(donationBatches.id, 'd1'));
-    expect(batch?.createdByUserId).toBeNull();
     const logs = await db.select().from(auditLog);
     const old = logs.find((l) => l.entity === 'post');
     expect(old?.userId).toBeNull();

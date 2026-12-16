@@ -8,8 +8,6 @@ import {
   albums,
   auditLog,
   contactMessages,
-  donationBatches,
-  donations,
   events,
   marriages,
   persons,
@@ -23,15 +21,13 @@ export const BACKUP_PREFIX = 'private/sao-luu/';
 export const BACKUP_FORMAT = 'gia-pha-nguyen-dinh/sao-luu';
 
 export async function buildBackup(db: Db, reason: string) {
-  const [p, m, al, ph, ev, ps, db1, dn, cm, ss, us, au] = await db.batch([
+  const [p, m, al, ph, ev, ps, cm, ss, us, au] = await db.batch([
     db.select().from(persons),
     db.select().from(marriages),
     db.select().from(albums),
     db.select().from(photos),
     db.select().from(events),
     db.select().from(posts),
-    db.select().from(donationBatches),
-    db.select().from(donations),
     db
       .select({
         id: contactMessages.id,
@@ -48,8 +44,8 @@ export async function buildBackup(db: Db, reason: string) {
   ]);
   return {
     format: BACKUP_FORMAT,
-    // v2: bỏ bảng poems (văn thơ thành bài viết), thêm công đức (góp ý mục 4, 5)
-    version: 2,
+    // v3: bỏ bảng công đức riêng (đợt công đức thành bài viết), posts có body_format
+    version: 3,
     createdAt: new Date().toISOString(),
     reason,
     counts: {
@@ -59,8 +55,6 @@ export async function buildBackup(db: Db, reason: string) {
       photos: ph.length,
       events: ev.length,
       posts: ps.length,
-      donationBatches: db1.length,
-      donations: dn.length,
     },
     tables: {
       persons: p,
@@ -69,8 +63,6 @@ export async function buildBackup(db: Db, reason: string) {
       photos: ph,
       events: ev,
       posts: ps,
-      donationBatches: db1,
-      donations: dn,
       contactMessages: cm,
       siteSettings: ss,
       users: us,

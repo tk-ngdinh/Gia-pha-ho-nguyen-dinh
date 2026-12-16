@@ -9,6 +9,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   poem: 'văn thơ (cũ)',
   post: 'bài viết',
   donation_batch: 'đợt công đức',
+  post_file: 'file trong bài',
   event: 'sự kiện',
   album: 'album',
   photo: 'ảnh',

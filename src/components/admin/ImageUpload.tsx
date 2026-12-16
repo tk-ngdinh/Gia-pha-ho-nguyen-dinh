@@ -14,6 +14,8 @@ interface Props {
   mediumEdge?: number;
   /** Banner: vẽ thêm ảnh chia sẻ 1200×630 (trường `anh_chia_se`) với chữ này */
   shareText?: ShareText;
+  /** Có thì gọi khi xong (không chuyển trang) */
+  onDone?: (res: Record<string, unknown>) => void;
 }
 
 export default function ImageUpload({
@@ -23,6 +25,7 @@ export default function ImageUpload({
   maxEdge,
   mediumEdge,
   shareText,
+  onDone,
 }: Props) {
   const uid = useId();
   const [busy, setBusy] = useState(false);
@@ -46,7 +49,10 @@ export default function ImageUpload({
         if (share) data.set(SHARE_IMAGE_FIELD, share, 'anh-chia-se.jpg');
       }
       const res = await postForm(endpoint, data);
-      if (res.ok && res.redirect) window.location.assign(res.redirect);
+      if (res.ok && onDone) {
+        onDone(res);
+        setMessage('Đã tải ảnh lên.');
+      } else if (res.ok && res.redirect) window.location.assign(res.redirect);
       else setMessage(res.message ?? 'Chưa tải lên được.');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Không xử lý được ảnh.');

@@ -1,0 +1,95 @@
+---
+// Tin tức (gộp Bài viết + Công đức cũ — chủ dự án chốt sau M7): mọi bài của 4 chuyên mục
+// Tin tức · Phả ký · Văn thơ · Công đức; lọc theo chuyên mục bằng ?muc=.
+import { desc, eq } from 'drizzle-orm';
+
+import { getDb } from '~/db/client';
+import { POST_CATEGORIES, posts, type PostCategory } from '~/db/schema';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { CATEGORY_LABELS, formatPostDate } from '~/lib/labels';
+
+const muc = Astro.url.searchParams.get('muc');
+const filter: PostCategory | null = POST_CATEGORIES.find((c) => c === muc) ?? null;
+const query = getDb()
+  .select({
+    id: posts.id,
+    slug: posts.slug,
+    title: posts.title,
+    category: posts.category,
+    status: posts.status,
+    isFeatured: posts.isFeatured,
+    publishedAt: posts.publishedAt,
+    updatedAt: posts.updatedAt,
+  })
+  .from(posts);
+const rows = await (filter ? query.where(eq(posts.category, filter)) : query).orderBy(
+  desc(posts.updatedAt),
+);
+const tabClass =
+  'inline-flex min-h-11 items-center border border-gold/60 px-4 font-semibold no-underline aria-[current=page]:border-son aria-[current=page]:bg-son aria-[current=page]:text-card';
+---
+
+<AdminLayout title="Tin tức" section="tin-tuc">
+  <div class="mb-5 flex flex-wrap items-center gap-3">
+    <a href="/quan-tri/tin-tuc/moi" class="btn-primary" data-testid="viet-bai-moi">
+      Viết bài mới
+    </a>
+    <nav aria-label="Lọc theo chuyên mục" class="flex flex-wrap gap-2">
+      <a href="/quan-tri/tin-tuc" class={tabClass} aria-current={!filter ? 'page' : undefined}>
+        Tất cả
+      </a>
+      {POST_CATEGORIES.map((c) => (
+        <a
+          href={`/quan-tri/tin-tuc?muc=${c}`}
+          class={tabClass}
+          aria-current={filter === c ? 'page' : undefined}
+        >
+          {CATEGORY_LABELS[c]}
+        </a>
+      ))}
+    </nav>
+  </div>
+  {rows.length === 0 ? (
+    <p class="card p-5 text-lg">Chưa có bài nào. Bấm "Viết bài mới" để bắt đầu.</p>
+  ) : (
+    <div class="card overflow-x-auto">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th scope="col">Tiêu đề</th>
+            <th scope="col">Mục</th>
+            <th scope="col">Ngày đăng</th>
+            <th scope="col">Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr>
+              <td>
+                <a href={`/quan-tri/tin-tuc/${r.id}`} class="font-semibold text-son underline">
+                  {r.title}
+                </a>
+                {r.isFeatured && (
+                  <span class="ml-2 inline-block border border-gold px-1.5 text-sm text-gold-text">
+                    Ghim trang chủ
+                  </span>
+                )}
+              </td>
+              <td>{CATEGORY_LABELS[r.category]}</td>
+              <td>{r.publishedAt ? formatPostDate(r.publishedAt) : '—'}</td>
+              <td>
+                {r.status === 'published' ? (
+                  <a href={`/bai-viet/${r.slug}`} class="underline">
+                    Đã đăng
+                  </a>
+                ) : (
+                  'Bản nháp'
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</AdminLayout>

@@ -2,6 +2,73 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Trang quản trị gọn lại, trình soạn thảo kiểu Word (16/12/2026)
+
+### Chủ dự án chốt
+- Menu 9 mục: Tổng quan · Nhập / xuất · Tin tức · Sự kiện · Album ảnh · Tin nhắn · Cài đặt · Tài
+  khoản · Nhật ký. Bỏ **Thành viên** (sửa hàng loạt bằng CSV; "Sửa nhanh một người" ở trang Nhập /
+  xuất: ảnh chân dung, tình trạng, ngày mất, ngày giỗ). **Bài viết + Công đức** gộp thành **Tin
+  tức**, chọn chuyên mục khi soạn. Form soạn chỉ còn Tiêu đề, Mục, Nội dung (+ ô Ghim lên trang chủ).
+- Ô nội dung kiểu Word; phông mặc định Times New Roman. Chèn ảnh, video (MP4 tải lên hoặc link
+  YouTube/Facebook), file PDF/Word/Excel hiện **khung xem** trong bài; công đức = kéo file Excel vào
+  bài Công đức.
+- Khung xem file **chuyển sẵn lúc chèn** ở trình duyệt người soạn (không dùng Microsoft Office Online).
+- Đợt công đức đã nhập trước đây **tự chuyển thành bài Công đức** (migration `0004`).
+- Trang chủ: "Giới thiệu dòng họ" và "Văn thơ truyền đời" chỉ hiện bài **được ghim**; không ghim thì
+  ẩn mục (dùng lại cột `is_featured`).
+
+### Lưu trữ và an toàn
+- `posts.body_format`: `markdown` (bài cũ, render như trước) | `html` (bài mới). Bài cũ mở sửa thì
+  chuyển sang HTML bằng chính bộ render markdown an toàn; lưu lại thành HTML.
+- Server lọc **mọi** lần lưu bằng `xss` (js-xss, thuần JS, chạy trong Worker, ~30 KB) với danh sách
+  cho phép riêng (`src/lib/rich-html.ts`): thẻ định dạng + bảng + `figure/details`; thuộc tính kiểm
+  từng cái (link an toàn, ảnh `/media/…`/https, video chỉ `posts/tep/*.mp4`, iframe chỉ
+  `youtube-nocookie.com/embed` và plugin video Facebook, luôn thêm `sandbox`); `style` chỉ giữ
+  `text-align`, `font-family` (4 phông, chuẩn hoá), `font-size` (pt/px trong khoảng), `color`,
+  `text-transform`, `text-decoration`, `font-weight/style`, `width` %; `class` chỉ các lớp trình soạn
+  thảo tạo. Trang công khai chèn thẳng HTML đã lọc (không lọc lại mỗi lượt xem — đỡ CPU). Không
+  dùng HTMLRewriter vì Vitest/Node không có; `xss` cũng chạy được ở script seed.
+- Unit test: giữ định dạng hợp lệ + 19 kiểu chèn mã (`javascript:` có thực thể/tab, `onerror`,
+  `srcdoc`, `url()` trong style, svg/math/form…).
+- Giới hạn bài 1,5 MB HTML (D1 tối đa 2 MB/dòng) — đủ bảng vài nghìn dòng.
+
+### File đính kèm
+- `POST /api/quan-tri/bai-viet/tep?loai=&ten=`: thân request là nội dung file, **chuyển thẳng luồng
+  vào R2** (video ~95 MB không nạp vào bộ nhớ Worker); sau đó đọc 16 byte đầu để kiểm tra chữ ký
+  (MP4 `ftyp`, PDF `%PDF-`, DOCX/XLSX zip `PK\x03\x04`), sai thì xoá. Giới hạn: video 95 MB
+  (Workers Free nhận thân request tối đa 100 MB), tài liệu 20 MB. Trình duyệt tải bằng
+  XMLHttpRequest để hiện %.
+- Tải về: `Content-Disposition: attachment` + tên gốc (RFC 5987) lưu sẵn trong R2; route `/media`
+  thêm **Range/206** (Safari trên iPhone không phát `<video>` nếu máy chủ không trả từng đoạn) và
+  `HEAD`.
+- Khung xem: Excel đọc bằng bộ đọc tự viết (mở rộng `src/lib/xlsx.ts`: mọi trang tính trừ trang
+  ẩn, ô gộp, định dạng số/ngày/phần trăm, số nguyên ≥ 10.000 tự tách nghìn; tối đa 2.000 dòng × 40
+  cột mỗi trang). Word: `mammoth` (bản trình duyệt), ảnh trong file tải lên như ảnh chèn bài. PDF:
+  `pdfjs-dist`, mỗi trang vẽ ảnh WebP rộng 1.240px, tối đa 40 trang. mammoth/pdf.js chỉ nạp khi chèn
+  đúng loại (import động); trình soạn thảo ~190 KB gzip chỉ ở trang soạn tin. Bundle Worker 15,8%.
+- Ảnh bìa = ảnh đầu tiên của nội dung chính, **không** tính ảnh trang PDF trong khung file.
+- Xoá bài / bỏ khối khỏi bài: xoá ảnh (+ bản vừa), ảnh trang PDF, video, file gốc khỏi R2 nếu không
+  bài nào khác dùng. File tải lên rồi bỏ, không lưu bài → mồ côi (như ảnh trước đây).
+- Phông: Tinos/Arimo (`@fontsource`, chỉ Latin + tiếng Việt) nạp ở trang bài viết và trang soạn,
+  tải khi chữ thật sự dùng phông đó.
+
+### Migration 0004
+- Thêm `posts.body_format`; mỗi `donation_batches` → một bài `cong-duc` (giữ id, slug
+  `cong-duc-<8 ký tự id>`, ngày đăng = ngày nhập), nội dung là khung Excel với bảng 6 cột + dòng
+  Tổng cộng; chữ thoát HTML ngay trong SQL, số tiền `printf('%,d')` → dấu chấm. Rồi xoá
+  `donations`, `donation_batches`. Unit test chạy migration thật trên D1 (Miniflare).
+- Sao lưu JSON lên `version: 3` (không còn hai bảng công đức).
+
+### Chỗ khác / lưu ý
+- Sau khi chọn trong danh sách (phông, cỡ chữ…), TipTap trả con trỏ về ô soạn ở khung hình kế tiếp
+  (vùng bôi đen giữ nguyên, như Word). e2e chờ 2 khung hình trước khi gõ tiếp.
+- Ô ẩn chứa nội dung gửi đi **không** dùng `defaultValue` (với `type=hidden`, React ghi lại mỗi lần
+  vẽ lại và xoá nội dung) — đồng bộ qua editor khi tạo và mỗi lần sửa; e2e kiểm tra mở lại bản nháp
+  rồi lưu không mất nội dung.
+- Trên điện thoại thanh công cụ một hàng vuốt ngang (không che nửa màn hình).
+- Lighthouse mobile (`--mode perf`): mọi trang công khai Hiệu năng 96–100, Tiếp cận 100; hai bài
+  soạn bằng trình soạn thảo mới 100/100 (SEO 66 ở tab/bài Công đức là do `noindex` cố ý).
+
 ## Sửa lỗi trên iPhone: nút menu, ô tìm trang chủ (16/12/2026)
 
 - **Nút menu chỉ còn biểu tượng ☰** (48×48px, `aria-label="Mở menu"`) ở mọi bề rộng dưới `lg`.

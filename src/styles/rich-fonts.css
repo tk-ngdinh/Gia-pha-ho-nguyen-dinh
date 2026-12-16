@@ -1,0 +1,21 @@
+/* Phông thay thế tự host cho bài soạn bằng trình soạn thảo kiểu Word: Tinos (= số đo Times New
+   Roman), Arimo (= số đo Arial). Máy có sẵn Times New Roman/Arial (Windows, iPhone, Mac) dùng phông
+   máy; Android không có thì dùng hai phông này. Chỉ phần ký tự Latin + tiếng Việt; trình duyệt chỉ
+   tải file khi trang thật sự dùng tới (unicode-range + chỉ khi chữ cần phông đó). */
+@import '@fontsource/tinos/latin-400.css';
+@import '@fontsource/tinos/latin-700.css';
+@import '@fontsource/tinos/latin-400-italic.css';
+@import '@fontsource/tinos/latin-700-italic.css';
+@import '@fontsource/tinos/latin-ext-400.css';
+@import '@fontsource/tinos/latin-ext-700.css';
+@import '@fontsource/tinos/vietnamese-400.css';
+@import '@fontsource/tinos/vietnamese-700.css';
+@import '@fontsource/tinos/vietnamese-400-italic.css';
+@import '@fontsource/tinos/vietnamese-700-italic.css';
+@import '@fontsource/arimo/latin-400.css';
+@import '@fontsource/arimo/latin-700.css';
+@import '@fontsource/arimo/latin-400-italic.css';
+@import '@fontsource/arimo/latin-ext-400.css';
+@import '@fontsource/arimo/vietnamese-400.css';
+@import '@fontsource/arimo/vietnamese-700.css';
+@import '@fontsource/arimo/vietnamese-400-italic.css';

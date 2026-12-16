@@ -1,7 +1,8 @@
 // Đọc/ghi file Excel (.xlsx) TỐI GIẢN, không thư viện ngoài (góp ý mục 5).
-// - Đọc: chạy ở TRÌNH DUYỆT (trang quản trị Công đức). .xlsx là file zip chứa XML; giải nén bằng
-//   DecompressionStream('deflate-raw') có sẵn trong trình duyệt (và Node ≥ 18 để test). Chỉ đọc
-//   trang tính ĐẦU TIÊN, trả về lưới giá trị ô (chuỗi / số / boolean / null).
+// - Đọc: chạy ở TRÌNH DUYỆT. .xlsx là file zip chứa XML; giải nén bằng
+//   DecompressionStream('deflate-raw') có sẵn trong trình duyệt (và Node ≥ 18 để test).
+//   `readXlsx`: lưới giá trị trang tính ĐẦU TIÊN. `readWorkbook`: mọi trang tính, chữ đã định dạng
+//   như Excel hiển thị + ô gộp — cho khung xem Excel trong bài viết.
 // - Ghi: tạo file mẫu (zip "store", không nén) — chạy được trong Worker, không cần thư viện.
 // Không hỗ trợ: .xls (định dạng cũ), file có mật khẩu, zip64. Gặp các trường hợp đó → báo lỗi rõ.
 
@@ -190,6 +191,224 @@ export async function readXlsx(
   }
   for (let i = 0; i < grid.length; i++) grid[i] ??= [];
   return grid;
+}
+
+// ---------------------------------------------------------------- đọc cả sổ (khung xem Excel)
+
+export interface SheetView {
+  name: string;
+  /** Chữ hiển thị của từng ô (đã định dạng số/ngày như Excel), '' = ô trống */
+  rows: string[][];
+  /** Ô gộp: hàng/cột bắt đầu (0-based) + số hàng/cột */
+  merges: { r: number; c: number; rows: number; cols: number }[];
+  /** Cắt bớt vì quá nhiều dòng/cột */
+  truncated: boolean;
+}
+
+const BUILTIN_DATE_FORMATS = new Set([14, 15, 16, 17, 22, 27, 30, 36, 50, 57]);
+const BUILTIN_TIME_FORMATS = new Set([18, 19, 20, 21, 45, 46, 47]);
+const BUILTIN_PERCENT = new Set([9, 10]);
+const BUILTIN_THOUSANDS = new Set([3, 4, 37, 38, 39, 40]);
+
+type NumKind = 'date' | 'datetime' | 'time' | 'percent' | 'thousands' | 'general';
+
+function kindOfFormat(id: number, code: string | undefined): NumKind {
+  if (BUILTIN_DATE_FORMATS.has(id)) return id === 22 ? 'datetime' : 'date';
+  if (BUILTIN_TIME_FORMATS.has(id)) return 'time';
+  if (BUILTIN_PERCENT.has(id)) return 'percent';
+  if (BUILTIN_THOUSANDS.has(id)) return 'thousands';
+  if (!code) return 'general';
+  // Bỏ phần trong ngoặc kép / [màu] / ký tự thoát trước khi tìm d m y h s
+  const bare = code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '');
+  if (/[dy]/i.test(bare) || /m{3,}/i.test(bare)) return /[hs]/i.test(bare) ? 'datetime' : 'date';
+  if (/[hs]/i.test(bare)) return 'time';
+  if (bare.includes('%')) return 'percent';
+  if (/#[,.]##0|0[,.]000/.test(bare)) return 'thousands';
+  return 'general';
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** Số ngày kiểu Excel (1900) → ngày giờ. */
+function excelDate(serial: number) {
+  const ms = Math.round((serial - 25569) * 86400 * 1000);
+  const d = new Date(ms);
+  return {
+    date: `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`,
+    time: `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`,
+  };
+}
+
+/** Chữ hiển thị của một số theo loại định dạng (kiểu Việt Nam: 1.234.567; 12,5). */
+export function formatCellNumber(n: number, kind: NumKind): string {
+  switch (kind) {
+    case 'date':
+      return n > 0 && n < 2958466 ? excelDate(n).date : String(n);
+    case 'datetime': {
+      if (!(n > 0 && n < 2958466)) return String(n);
+      const d = excelDate(n);
+      return `${d.date} ${d.time}`;
+    }
+    case 'time':
+      return excelDate(n).time;
+    case 'percent':
+      return `${(n * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
+    case 'thousands':
+      return n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+    default:
+      // Không định dạng: số nguyên lớn (tiền) vẫn tách nghìn; số nhỏ (STT, năm) giữ nguyên
+      if (Number.isInteger(n)) return Math.abs(n) >= 10_000 ? n.toLocaleString('vi-VN') : String(n);
+      return n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+  }
+}
+
+function parseRange(ref: string) {
+  const [a, b] = ref.split(':');
+  const rowOf = (x: string) => Number(/\d+$/.exec(x)?.[0] ?? '0') - 1;
+  if (!a || !b) return null;
+  const r1 = rowOf(a);
+  const r2 = rowOf(b);
+  const c1 = columnIndex(a);
+  const c2 = columnIndex(b);
+  if (r1 < 0 || c1 < 0 || r2 < r1 || c2 < c1) return null;
+  return { r: r1, c: c1, rows: r2 - r1 + 1, cols: c2 - c1 + 1 };
+}
+
+/**
+ * Đọc MỌI trang tính (trừ trang ẩn) để hiện khung xem Excel trong bài viết. Chạy ở trình duyệt
+ * người soạn, lúc chèn file. Giá trị đã định dạng thành chữ như Excel hiển thị (gần đúng).
+ */
+export async function readWorkbook(
+  input: ArrayBuffer | Uint8Array,
+  limits = { maxRows: 2000, maxCols: 40, maxSheets: 20 },
+): Promise<SheetView[]> {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) {
+    throw new XlsxError(
+      'Đây là file .xls (Excel đời cũ). Hãy mở bằng Excel và lưu lại dạng .xlsx.',
+    );
+  }
+  const zip = readZipDirectory(bytes);
+  const get = async (name: string) => {
+    const e = zip.get(name);
+    return e ? readEntry(bytes, e) : null;
+  };
+  const workbook = await get('xl/workbook.xml');
+  if (!workbook) throw new XlsxError('Không phải file Excel .xlsx (thiếu workbook).');
+  const rels = (await get('xl/_rels/workbook.xml.rels')) ?? '';
+  const targets = new Map<string, string>();
+  for (const m of rels.matchAll(/<Relationship\b([^>]*)\/?>/g)) {
+    const id = attr(m[1]!, 'Id');
+    const target = attr(m[1]!, 'Target');
+    if (id && target) targets.set(id, resolveTarget(target));
+  }
+
+  const sharedXml = await get('xl/sharedStrings.xml');
+  const shared = sharedXml
+    ? [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>|<si\b[^>]*\/>/g)].map((m) =>
+        textOf(m[1] ?? ''),
+      )
+    : [];
+
+  // Định dạng số: style (thuộc tính s của ô) → numFmtId → loại
+  const stylesXml = (await get('xl/styles.xml')) ?? '';
+  const customFormats = new Map<number, string>();
+  for (const m of stylesXml.matchAll(/<numFmt\b([^>]*)\/?>/g)) {
+    const id = Number(attr(m[1]!, 'numFmtId'));
+    const code = attr(m[1]!, 'formatCode');
+    if (Number.isFinite(id) && code) customFormats.set(id, decodeXml(code));
+  }
+  const xfKinds: NumKind[] = [];
+  const cellXfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml)?.[1] ?? '';
+  for (const m of cellXfs.matchAll(/<xf\b([^>]*?)(?:\/>|>)/g)) {
+    const id = Number(attr(m[1]!, 'numFmtId') ?? '0');
+    xfKinds.push(kindOfFormat(id, customFormats.get(id)));
+  }
+
+  const sheets: SheetView[] = [];
+  for (const sm of workbook.matchAll(/<sheet\b([^>]*?)\/?>/g)) {
+    if (sheets.length >= limits.maxSheets) break;
+    const a = sm[1]!;
+    if (/state="(hidden|veryHidden)"/.test(a)) continue;
+    const name = decodeXml(attr(a, 'name') ?? `Trang ${sheets.length + 1}`);
+    const path = targets.get(attr(a, 'r:id') ?? '');
+    const xml = path ? await get(path) : null;
+    if (!xml) continue;
+
+    const rows: string[][] = [];
+    let truncated = false;
+    for (const row of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+      const r = Number(attr(row[1]!, 'r') ?? rows.length + 1) - 1;
+      if (!(r >= 0)) continue;
+      if (r >= limits.maxRows) {
+        truncated = true;
+        break;
+      }
+      const cells: string[] = [];
+      let next = 0;
+      for (const c of (row[2] ?? '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const ref = attr(c[1]!, 'r');
+        const col = ref ? columnIndex(ref) : next;
+        next = col + 1;
+        if (col < 0) continue;
+        if (col >= limits.maxCols) {
+          truncated = true;
+          continue;
+        }
+        const type = attr(c[1]!, 't');
+        const body = c[2] ?? '';
+        const v = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(body)?.[1];
+        let text: string;
+        if (type === 'inlineStr') text = textOf(body);
+        else if (v === undefined) text = '';
+        else if (type === 's') text = shared[Number(v)] ?? '';
+        else if (type === 'str' || type === 'e') text = decodeXml(v);
+        else if (type === 'b') text = v === '1' ? 'TRUE' : 'FALSE';
+        else {
+          const n = Number(v);
+          const kind = xfKinds[Number(attr(c[1]!, 's') ?? '0')] ?? 'general';
+          text = Number.isFinite(n) ? formatCellNumber(n, kind) : decodeXml(v);
+        }
+        cells[col] = text;
+      }
+      for (let i = 0; i < cells.length; i++) cells[i] ??= '';
+      rows[r] = cells;
+    }
+    for (let i = 0; i < rows.length; i++) rows[i] ??= [];
+
+    const merges: SheetView['merges'] = [];
+    for (const m of xml.matchAll(/<mergeCell\b[^>]*\bref="([^"]+)"/g)) {
+      const range = parseRange(m[1]!);
+      if (range && range.r < rows.length && range.c < limits.maxCols) merges.push(range);
+    }
+    // Bỏ hàng trống ở đầu và cuối, cột trống ở bên phải
+    let last = rows.length - 1;
+    while (
+      last >= 0 &&
+      rows[last]!.every((x) => x === '') &&
+      !merges.some((g) => g.r <= last && last < g.r + g.rows)
+    )
+      last--;
+    const trimmed = rows.slice(0, last + 1);
+    let width = 0;
+    for (const r of trimmed) {
+      for (let i = r.length - 1; i >= 0; i--) {
+        if (r[i] !== '') {
+          width = Math.max(width, i + 1);
+          break;
+        }
+      }
+    }
+    for (const g of merges) width = Math.max(width, Math.min(g.c + g.cols, limits.maxCols));
+    sheets.push({
+      name,
+      rows: trimmed.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? '')),
+      merges,
+      truncated,
+    });
+  }
+  if (sheets.length === 0) throw new XlsxError('File Excel không có trang tính nào để hiển thị.');
+  return sheets;
 }
 
 // ---------------------------------------------------------------- ghi (file mẫu)

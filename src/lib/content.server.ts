@@ -18,8 +18,6 @@ import { getDb } from '~/db/client';
 import {
   type AlbumOccasion,
   albums,
-  donationBatches,
-  donations,
   events,
   persons,
   photos,
@@ -206,68 +204,16 @@ export async function loadPostPage(category: PostCategory, page: number) {
 
 export async function loadPost(slug: string) {
   const [row] = await getDb()
-    .select({ ...postListColumns, body: posts.body })
+    .select({ ...postListColumns, body: posts.body, bodyFormat: posts.bodyFormat })
     .from(posts)
     .where(and(eq(posts.slug, slug), published))
     .limit(1);
   return row ?? null;
 }
 
-// ---------------- Công đức (nhập từ Excel) ----------------
-
-export interface DonationBatchView {
-  id: string;
-  title: string;
-  totalAmount: number;
-  rowCount: number;
-  createdAt: Date;
-  rows: {
-    stt: string | null;
-    fullName: string;
-    branch: string | null;
-    amount: number | null;
-    inKind: string | null;
-    note: string | null;
-  }[];
-}
-
-/** Mọi đợt công đức, mới nhất trước, kèm các dòng (theo thứ tự trong file Excel). */
-export async function loadDonationBatches(): Promise<DonationBatchView[]> {
-  const db = getDb();
-  const batches = await db
-    .select({
-      id: donationBatches.id,
-      title: donationBatches.title,
-      totalAmount: donationBatches.totalAmount,
-      rowCount: donationBatches.rowCount,
-      createdAt: donationBatches.createdAt,
-    })
-    .from(donationBatches)
-    .orderBy(desc(donationBatches.createdAt));
-  if (batches.length === 0) return [];
-  const rows = await db
-    .select({
-      batchId: donations.batchId,
-      stt: donations.stt,
-      fullName: donations.fullName,
-      branch: donations.branch,
-      amount: donations.amount,
-      inKind: donations.inKind,
-      note: donations.note,
-    })
-    .from(donations)
-    .orderBy(asc(donations.batchId), asc(donations.position));
-  const byBatch = new Map<string, DonationBatchView['rows']>();
-  for (const { batchId, ...r } of rows) {
-    if (!byBatch.has(batchId)) byBatch.set(batchId, []);
-    byBatch.get(batchId)!.push(r);
-  }
-  return batches.map((b) => ({ ...b, rows: byBatch.get(b.id) ?? [] }));
-}
-
 // ---------------- Trang chủ (cache 5 phút) ----------------
 
-export const HOME_CACHE_KEY = 'home-v2';
+export const HOME_CACHE_KEY = 'home-v3';
 export const HOME_CACHE_SECONDS = 300;
 
 export interface HomePostCard {
@@ -309,17 +255,19 @@ async function queryHomeData(): Promise<HomeData> {
   const db = getDb();
   const [[personStats], intro, poemRows, albumList, news, calendar] = await Promise.all([
     db.select({ members: count(), generations: countDistinct(persons.generation) }).from(persons),
+    // Chủ dự án chốt: "Giới thiệu dòng họ" và "Văn thơ truyền đời" chỉ hiện bài được GHIM
+    // (ô "Ghim lên trang chủ" khi soạn bài); không ghim bài nào thì ẩn mục đó.
     db
       .select({ slug: posts.slug, title: posts.title, excerpt: posts.excerpt })
       .from(posts)
-      .where(and(published, eq(posts.category, 'pha-ky')))
-      .orderBy(desc(posts.isFeatured), desc(posts.publishedAt))
+      .where(and(published, eq(posts.category, 'pha-ky'), eq(posts.isFeatured, true)))
+      .orderBy(desc(posts.publishedAt))
       .limit(1),
     db
-      .select({ ...cardColumns, isFeatured: posts.isFeatured })
+      .select(cardColumns)
       .from(posts)
-      .where(and(published, eq(posts.category, 'van-tho')))
-      .orderBy(desc(posts.isFeatured), desc(posts.publishedAt))
+      .where(and(published, eq(posts.category, 'van-tho'), eq(posts.isFeatured, true)))
+      .orderBy(desc(posts.publishedAt))
       .limit(3),
     loadAlbumList(),
     db
@@ -336,11 +284,7 @@ async function queryHomeData(): Promise<HomeData> {
       members: personStats?.members ?? 0,
     },
     intro: intro[0] ?? null,
-    // Ưu tiên bài nổi bật; nếu không có bài nổi bật nào thì lấy 1 bài mới nhất
-    poems: (poemRows.some((p) => p.isFeatured)
-      ? poemRows.filter((p) => p.isFeatured)
-      : poemRows.slice(0, 1)
-    ).map(({ isFeatured: _f, ...p }) => toCard(p)),
+    poems: poemRows.map(toCard),
     latestAlbum: albumList[0] ?? null,
     news: news.map(toCard),
     calendar,

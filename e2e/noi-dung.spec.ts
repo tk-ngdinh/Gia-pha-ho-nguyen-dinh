@@ -202,29 +202,33 @@ test('tin tức: 4 tab chuyên mục; ảnh đầu tiên trong bài làm ảnh b
   await expect(img).toHaveAttribute('height', '1067');
 });
 
-test('công đức: bảng nhập từ Excel có tổng cộng, cuộn ngang; tab có noindex; bài nháp không công khai', async ({
+test('công đức: bài có khung Excel (tổng cộng, cuộn ngang); tab + bài có noindex; bài nháp không công khai', async ({
   page,
   request,
 }) => {
   await page.goto('/tin-tuc?muc=cong-duc');
   expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex');
-  const batch = page.locator('details', { hasText: 'Công đức tu bổ nhà thờ họ 2025 (mẫu)' });
-  const region = batch.getByRole('region');
-  await expect(region).toBeVisible();
-  expect(await region.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
-  await expect(region.locator('tbody tr')).toHaveCount(6);
-  await expect(region.locator('tfoot')).toContainText('Tổng cộng');
-  await expect(region.locator('tfoot')).toContainText('13.500.000');
-  await expect(region.locator('tbody')).toContainText('100 viên ngói mũi hài');
-  await expect(region.locator('tbody')).not.toContainText('Tổng cộng');
   await page
-    .getByRole('link', { name: /Danh sách công đức/ })
+    .getByRole('link', { name: /Công đức tu bổ nhà thờ họ 2025 \(mẫu\)/ })
     .first()
     .click();
+  expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex');
+  const frame = page.locator('figure.tep[data-tep="xlsx"]');
+  await expect(frame.locator('.tep-loai')).toHaveText('Excel');
+  const region = frame.getByRole('region');
+  await expect(region).toBeVisible();
+  expect(await region.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
+  await expect(region.locator('tbody tr')).toHaveCount(7);
+  await expect(region).toContainText('Tổng cộng');
+  await expect(region).toContainText('13.500.000');
+  await expect(region).toContainText('100 viên ngói mũi hài');
+  // Bài công đức không vào sitemap
+  expect(await (await request.get('/sitemap.xml')).text()).not.toContain('cong-duc-tu-bo-nha-tho');
+  // Bài markdown cũ vẫn hiện bảng cuộn ngang
+  await page.goto('/bai-viet/cong-duc-xay-nha-tho-mau');
   const table = page.locator('.md .md-table');
   await expect(table).toBeVisible();
-  const overflow = await table.evaluate((el) => getComputedStyle(el).overflowX);
-  expect(overflow).toBe('auto');
+  expect(await table.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
   expect((await request.get('/bai-viet/ban-nhap-ke-hoach-2027')).status()).toBe(404);
   await page.goto('/tin-tuc');
   await expect(page.getByText('Kế hoạch hoạt động năm 2027')).toHaveCount(0);

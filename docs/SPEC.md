@@ -96,12 +96,10 @@ Cách `astro dev` lấy binding D1/R2 local làm **theo tài liệu của phiên
 - Ngày giỗ **không** lưu ở đây: sinh tự động từ `persons.memorial_lunar_*`.
 
 **posts** — bài viết
-- `id`, `slug`, `title`, `category` (`tin-tuc`, `pha-ky`, `van-tho`, `cong-duc` — thứ tự = thứ tự tab), `excerpt`, `body` (markdown), `cover_key`, `is_featured`, `published_at`, `status` (`draft`/`published`), `author_user_id`
+- `id`, `slug`, `title`, `category` (`tin-tuc`, `pha-ky`, `van-tho`, `cong-duc` — thứ tự = thứ tự tab), `excerpt`, `body`, `body_format` (`markdown` = bài cũ | `html` = soạn bằng trình soạn thảo kiểu Word, lọc an toàn ở server khi lưu), `cover_key`, `is_featured`, `published_at`, `status` (`draft`/`published`), `author_user_id`
 - `cover_key` **tự lấy** từ ảnh `/media/...` đầu tiên trong `body` mỗi lần lưu (không chọn tay); bài không có ảnh dùng ảnh mặc định.
 
-**donation_batches** & **donations** — công đức nhập từ Excel (góp ý mục 5)
-- donation_batches: `id`, `title`, `total_amount` (đồng), `row_count`, `source_file`, `created_by_user_id`
-- donations: `id`, `batch_id` (FK, xoá theo đợt), `position`, `stt`, `full_name`, `branch` (chi/địa chỉ), `amount` (đồng, nullable), `in_kind` (hiện vật), `note`
+~~**donation_batches** & **donations**~~ — đã bỏ khi gọn trang quản trị (sau M7): migration `0004` chuyển mỗi đợt thành một bài chuyên mục Công đức (khung bảng Excel trong nội dung) rồi xoá hai bảng.
 
 **contact_messages** — tin nhắn liên hệ (lưu DB, admin đọc trong trang quản trị)
 - `id`, `name`, `contact`, `message`, `is_read`
@@ -121,9 +119,9 @@ Menu chính (5 mục, sau góp ý mục 4): **Trang chủ · Phả đồ · Tin 
 ### 5.1 Trang chủ `/`
 1. Hero: tên dòng họ, câu khẩu hiệu, giới thiệu ngắn, ảnh banner, hai nút **Xem Phả đồ** và **Lịch giỗ & Sự kiện**.
 2. Số liệu tự tính: **2 ô — số đời, số thành viên** (góp ý mục 6), cùng cỡ, nằm giữa, không giãn hết bề ngang.
-3. Giới thiệu dòng họ (lấy từ bài Phả ký nổi bật, có nút "Xem thêm").
+3. Giới thiệu dòng họ: bài Phả ký được **ghim lên trang chủ** (ô "Ghim lên trang chủ" khi soạn), có nút "Xem thêm". Không ghim bài nào thì ẩn mục (chủ dự án chốt).
 4. Xem trước phả đồ: ô tìm nhanh theo tên + nút mở phả đồ.
-5. Văn thơ truyền đời: 1–3 bài chuyên mục Văn thơ (ưu tiên bài nổi bật).
+5. Văn thơ truyền đời: tối đa 3 bài Văn thơ được ghim lên trang chủ; không ghim thì ẩn mục.
 6. Lịch giỗ & sự kiện sắp tới: 4 mục gần nhất, hiện **ngày âm + ngày dương + số ngày còn lại**.
 7. Album mới nhất.
 8. Tin tức mới nhất (có ảnh bìa nếu bài có ảnh).
@@ -159,7 +157,7 @@ Ba chế độ xem, chuyển bằng tab:
 
 ### 5.7 Tin tức `/tin-tuc` (tab Tin tức · Phả ký · Văn thơ · Công đức)
 - Một trang, tab chọn bằng `?muc=pha-ky|van-tho|cong-duc` (không có = Tin tức): bài nổi bật, phân trang, ảnh bìa nhỏ. Trang chi tiết bài `/bai-viet/[slug]`. `/pha-ky` → 301 `/tin-tuc?muc=pha-ky`.
-- Tab **Công đức**: các đợt nhập từ Excel (mới nhất ở trên, mở sẵn) dạng bảng có dòng tổng cộng, cuộn ngang được trên mobile; bên dưới là bài viết chuyên mục Công đức (nếu có). Tab này có `noindex` và không vào sitemap (danh sách họ tên + số tiền).
+- Tab **Công đức**: bài viết chuyên mục Công đức; danh sách công đức là **khung Excel** trong bài (người soạn kéo file `.xlsx` vào ô soạn), dạng bảng cuộn ngang được trên mobile. Tab và các bài Công đức có `noindex`, không vào sitemap (danh sách họ tên + số tiền).
 - Markdown bài viết vẫn render bảng đẹp, cuộn ngang được trên mobile.
 
 ### 5.8 Khác
@@ -170,7 +168,7 @@ Ba chế độ xem, chuyển bằng tab:
 
 - Đăng nhập qua **Cloudflare Access** (mã PIN qua email, xem mục 2 và docs/DEPLOY.md). Mọi route `/quan-tri/*` và API ghi dữ liệu kiểm tra JWT của Access + email/role trong bảng `users` ở server (middleware Astro).
 - **Tài khoản đầu tiên**: `pnpm create-admin -- <email>` (thêm email + role `admin` vào bảng `users`; `--role editor`, `--name`) — chạy được với D1 local và `--remote --database-id <uuid>`. Email cũng phải nằm trong policy của ứng dụng Cloudflare Access (docs/DEPLOY.md).
-- **Thành viên**: bảng có tìm kiếm/lọc theo đời; form thêm/sửa với ô chọn cha, mẹ, vợ/chồng dạng tìm kiếm (combobox); nhập ngày theo dương **hoặc** âm, hệ thống tự quy đổi và hiển thị ngày còn lại để xác nhận; tải ảnh chân dung. Chặn vòng lặp (một người không thể là tổ tiên của chính mình) và cảnh báo khi đời của con ≠ đời cha + 1.
+- ~~**Thành viên**~~ — trang riêng đã bỏ (chủ dự án chốt sau M7). Sửa hàng loạt: xuất CSV → sửa → nhập lại. Trang **Nhập / xuất** có ô **Sửa nhanh một người**: tìm tên (không dấu), đổi ảnh chân dung, tình trạng còn sống / đã mất / chưa rõ, ngày mất (dương **hoặc** âm, tự quy đổi), ngày giỗ — kiểm tra bằng đúng quy tắc của form đầy đủ cũ (`parsePersonForm`).
 - **Nhập từ CSV**: tải file CSV theo mẫu (có nút tải mẫu), xem trước, báo lỗi theo dòng, rồi mới ghi. Cột mẫu: `ma, ho_ten, ten_huy, ten_tu, gioi_tinh, doi, chi_phai, ma_cha, ma_me, ma_vo_chong, thu_tu_vo_chong, thu_tu_con, nam_sinh, ngay_sinh, ngay_mat, ngay_mat_am, gio_am_thang, gio_am_ngay, con_song, noi_an_tang, tieu_su`. `ma` là mã tạm trong file để nối quan hệ; nhiều vợ/chồng ngăn cách bằng `;`.
   - Cột tuỳ chọn: `ghi_chu_noi_bo` → `persons.internal_note`; `quan_he_cha`, `quan_he_me` (`ruột` | `nuôi` | `riêng`, trống = ruột) → `father_relation`, `mother_relation`.
   - **Quy ước**: quan hệ vợ chồng ghi ở **dòng người vợ** (`ma_vo_chong` + `thu_tu_vo_chong`). Người có `ma_vo_chong` mà không có cha/mẹ trong file là dâu/rể (`is_in_family_line = false`). `ma_me` có thể trống khi cha có nhiều vợ.
@@ -178,12 +176,17 @@ Ba chế độ xem, chuyển bằng tab:
   - `con_song` trống = chưa rõ (`NULL`); nếu có ngày mất/ngày giỗ thì coi là đã mất.
   - Module parse + validate CSV dùng chung (`src/lib/person-csv.ts`) cho script nhập và trang quản trị.
 - **Xuất dữ liệu**: nút xuất toàn bộ thành viên ra CSV và toàn bộ DB ra JSON (sao lưu).
-- **Bài viết, Sự kiện**: CRUD, soạn markdown có xem trước, trạng thái nháp/xuất bản. (Mục Văn thơ riêng đã bỏ — văn thơ là bài viết chuyên mục Văn thơ.)
-  - Ô soạn bài có nút **Chèn ảnh** (và dán / kéo thả): nén ở trình duyệt (cạnh dài ≤ 1600px + bản nhỏ 800px), tải lên R2 qua đúng luồng kiểm tra ảnh, chèn `![](/media/...?w=&h=)` tại con trỏ. Ảnh đầu tiên làm ảnh bìa. Xoá bài (hoặc bỏ ảnh khỏi bài rồi lưu) thì xoá ảnh đó khỏi R2 nếu không bài nào khác dùng.
-- **Công đức**: chỉ nhập file Excel `.xlsx` (nút tải file mẫu; cột `STT, Họ và tên, Chi/Địa chỉ, Số tiền (đồng), Hiện vật, Ghi chú`). Mỗi lần nhập = một đợt (tiêu đề + file). Đọc file **ở trình duyệt**, xem trước, báo lỗi theo dòng; server kiểm tra lại bằng cùng module (`src/lib/donations.ts`). Sửa = nhập lại file thay toàn bộ danh sách đợt; xoá đợt. Ghi `audit_log`.
+- **Menu quản trị** (chủ dự án chốt sau M7): Tổng quan · Nhập / xuất · Tin tức · Sự kiện · Album ảnh · Tin nhắn · Cài đặt · Tài khoản · Nhật ký. Link cũ `/quan-tri/bai-viet*`, `/quan-tri/cong-duc*`, `/quan-tri/thanh-vien*` chuyển hướng 301.
+- **Tin tức** (gộp Bài viết + Công đức cũ): danh sách mọi bài, lọc theo chuyên mục. Form soạn chỉ có **Tiêu đề**, **Mục** (Tin tức · Phả ký · Văn thơ · Công đức), **Nội dung**, ô **Ghim lên trang chủ**; nút **Lưu nháp** / **Đăng bài**. Đường dẫn (slug) tự tạo từ tiêu đề lúc tạo bài và không đổi khi sửa tiêu đề; tóm tắt tự lấy từ đầu nội dung; ngày đăng = lần đầu đăng.
+  - **Ô nội dung kiểu Word** (TipTap, chỉ nạp ở trang quản trị): phông Times New Roman (mặc định), Arial, Noto Serif, Be Vietnam Pro — Times New Roman/Arial có phông thay thế tự host Tinos/Arimo cùng số đo cho máy không có sẵn (Android); cỡ chữ 10–36pt (mặc định 13pt ≈ 17px); đậm, nghiêng, gạch chân, gạch ngang, IN HOA, màu chữ; căn trái/giữa/phải/đều; tiêu đề mục; danh sách; trích dẫn; bảng; link; hoàn tác.
+  - **Chèn** (nút, kéo thả hoặc dán): ảnh (nén ở trình duyệt ≤ 1600px + bản 800px, căn trái/giữa/phải, mô tả ảnh); video **MP4** tải lên (≤ 95 MB — giới hạn thân request của Workers Free) hoặc dán link **YouTube / Facebook** (khung nhúng `youtube-nocookie.com` / plugin Facebook, có `sandbox`); file **PDF, Word (.docx), Excel (.xlsx)** (≤ 20 MB) hiện thành **khung xem** trong bài kèm nút tải file gốc. Khung xem chuyển **sẵn ở trình duyệt người soạn lúc chèn** (chủ dự án chốt): Excel → bảng từng trang tính (ô gộp, định dạng số/ngày kiểu Việt Nam); Word → nội dung văn bản (mammoth); PDF → ảnh từng trang (pdf.js, tối đa 40 trang). File `.doc`/`.xls` đời cũ: báo lưu lại thành `.docx`/`.xlsx`.
+  - Server lọc HTML bằng danh sách cho phép (`src/lib/rich-html.ts`): chỉ các thẻ/thuộc tính/kiểu chữ trình soạn thảo tạo ra; link chỉ http(s)/mailto/tel/trong site; ảnh chỉ `/media/…`/https; video chỉ file đã tải lên; iframe chỉ YouTube/Facebook. File tải lên kiểm tra chữ ký đầu file (MP4 `ftyp`, PDF `%PDF-`, DOCX/XLSX zip), lưu R2 `posts/tep/<uuid>.<đuôi>`, tải về kèm tên gốc (`Content-Disposition`). Xoá bài / bỏ khỏi bài thì xoá file khỏi R2 nếu không bài nào khác dùng.
+  - Bài cũ soạn bằng markdown vẫn hiển thị như trước; mở sửa thì chuyển sang HTML.
+  - **Công đức**: không còn mục riêng — bài chuyên mục Công đức, kéo file Excel danh sách vào (file Excel mẫu 6 cột `STT, Họ và tên, Chi/Địa chỉ, Số tiền (đồng), Hiện vật, Ghi chú` tải ở `/quan-tri/mau-cong-duc.xlsx`).
+- **Sự kiện**: CRUD, trạng thái nháp/xuất bản.
 - **Album & ảnh**: tạo album, tải nhiều ảnh cùng lúc. **Nén và resize ở trình duyệt trước khi tải** (cạnh dài tối đa 2000px, WebP/JPEG chất lượng ~0.82; thumbnail 480px) để tiết kiệm dung lượng R2. Kéo thả sắp xếp, sửa chú thích, chọn ảnh bìa.
 - **Kiểm tra ảnh tải lên** (mọi chỗ nhận ảnh: album, chân dung, banner, ảnh trong bài viết): server chỉ nhận **JPEG, PNG, WebP**, kiểm tra **cả** MIME khai báo **lẫn magic bytes** của nội dung (`FF D8 FF`; `89 50 4E 47 0D 0A 1A 0A`; `RIFF....WEBP`), hai bên phải khớp nhau. **Không nhận SVG** (và mọi định dạng khác). Content-Type lưu vào R2 lấy theo magic bytes, không theo khai báo của trình duyệt. Ảnh SVG placeholder của seed hư cấu chỉ có ở local.
-- **Route `/media/<key>`**: mọi phản hồi (200, 304, 404) đều có `X-Content-Type-Options: nosniff` và CSP chặt `default-src 'none'; style-src 'unsafe-inline'; sandbox`.
+- **Route `/media/<key>`**: hỗ trợ `Range` (206 — Safari/iPhone cần để phát video); mọi phản hồi (200, 206, 304, 404, 416) đều có `X-Content-Type-Options: nosniff` và CSP chặt `default-src 'none'; style-src 'unsafe-inline'; sandbox`.
 - **Tin nhắn liên hệ**: danh sách, đánh dấu đã đọc.
 - **Cài đặt chung**: các key trong `site_settings`.
 - **Tài khoản** (chỉ admin): thêm email, khoá/mở khoá, đổi role (không có mật khẩu để đặt lại).

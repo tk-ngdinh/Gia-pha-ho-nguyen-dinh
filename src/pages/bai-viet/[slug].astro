@@ -1,5 +1,6 @@
 ---
-// Chi tiết bài viết (SPEC 5.7). Nội dung markdown render an toàn (src/lib/markdown.ts).
+// Chi tiết bài viết (SPEC 5.7). Bài mới soạn bằng trình soạn thảo kiểu Word: HTML đã lọc an toàn
+// lúc lưu (src/lib/rich-html.ts), chèn thẳng. Bài cũ: markdown render an toàn (src/lib/markdown.ts).
 // Văn thơ (góp ý mục 4): giữ nguyên xuống dòng; có chữ Hán – Nôm thì nạp phông Hán.
 // Ảnh bìa = ảnh đầu tiên trong bài (góp ý mục 5) — đã nằm trong nội dung nên không hiện lặp lại;
 // chỉ dùng cho thẻ Open Graph.
@@ -9,6 +10,8 @@ import { loadPost } from '~/lib/content.server';
 import { containsHan } from '~/lib/han';
 import { CATEGORY_LABELS, categoryHref, formatPostDate } from '~/lib/labels';
 import { markdownToPlainText, renderMarkdown } from '~/lib/markdown';
+import { htmlToPlainText } from '~/lib/rich-html';
+import '~/styles/rich-fonts.css';
 import { mediaUrl } from '~/lib/media';
 import { OG_IMAGES } from '~/lib/seo';
 import SealMark from '~/components/decor/SealMark.astro';
@@ -20,7 +23,8 @@ if (!post) {
   return Astro.rewrite('/404');
 }
 const isPoem = post.category === 'van-tho';
-const html = renderMarkdown(post.body, { breaks: isPoem });
+const isRich = post.bodyFormat === 'html';
+const html = isRich ? post.body : renderMarkdown(post.body, { breaks: isPoem });
 const hasHan = containsHan(post.body) || containsHan(post.title);
 const ogImage = post.coverKey ? mediaUrl(post.coverKey) : isPoem ? OG_IMAGES['van-tho'] : null;
 
@@ -34,7 +38,10 @@ const CATEGORY_SEAL = {
 
 <BaseLayout
   title={post.title}
-  description={post.excerpt ?? markdownToPlainText(post.body, 300)}
+  description={
+    post.excerpt ?? (isRich ? htmlToPlainText(post.body, 300) : markdownToPlainText(post.body, 300))
+  }
+  noindex={post.category === 'cong-duc'}
   image={ogImage}
   ogType="article"
 >
@@ -61,7 +68,16 @@ const CATEGORY_SEAL = {
         </p>
       </div>
     </header>
-    {post.excerpt && <p class="font-serif text-xl text-wood">{post.excerpt}</p>}
-    <div class:list={['md max-w-none', { 'md-tho': isPoem, 'md-han': hasHan }]} set:html={html} />
+    {isRich ? (
+      <div class="rich" data-testid="noi-dung-bai" set:html={html} />
+    ) : (
+      <>
+        {post.excerpt && <p class="font-serif text-xl text-wood">{post.excerpt}</p>}
+        <div
+          class:list={['md max-w-none', { 'md-tho': isPoem, 'md-han': hasHan }]}
+          set:html={html}
+        />
+      </>
+    )}
   </article>
 </BaseLayout>

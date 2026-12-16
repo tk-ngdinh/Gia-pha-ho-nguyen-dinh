@@ -26,3 +26,10 @@ declare namespace App {
     user: import('./db/schema').User | null;
   }
 }
+
+// Bản dựng trình duyệt của mammoth (Word → HTML), cùng API với gói chính
+declare module 'mammoth/mammoth.browser.js' {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-imports
+  const mammoth: typeof import('mammoth');
+  export default mammoth;
+}

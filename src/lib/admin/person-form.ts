@@ -300,3 +300,47 @@ export function checkParents(
   }
   return { errors, warnings };
 }
+
+/** Ghép FormData của form đầy đủ từ một bản ghi (để "Sửa nhanh" kiểm tra bằng đúng parsePersonForm). */
+export function personToForm(p: typeof persons.$inferSelect): FormData {
+  const f = new FormData();
+  const set = (k: string, v: string | number | null | undefined) => {
+    if (v !== null && v !== undefined && v !== '') f.set(k, String(v));
+  };
+  set('ho_ten', p.fullName);
+  set('ten_huy', p.tabooName);
+  set('ten_tu', p.courtesyName);
+  set('gioi_tinh', p.gender);
+  set('doi', p.generation);
+  set('chi_phai', p.branch);
+  set('cha_id', p.fatherId);
+  set('me_id', p.motherId);
+  set('quan_he_cha', p.fatherRelation);
+  set('quan_he_me', p.motherRelation);
+  set('ngay_sinh', solarInputValue(p.birthDateSolar));
+  // Ngày sinh: chỉ gửi bên dương nếu có (tránh cảnh báo "không khớp" do làm tròn cũ)
+  if (!p.birthDateSolar) set('ngay_sinh_am', lunarInputValue(p.birthDateLunar, p.birthLunarLeap));
+  set('ngay_mat', solarInputValue(p.deathDateSolar));
+  if (!p.deathDateSolar) set('ngay_mat_am', lunarInputValue(p.deathDateLunar, p.deathLunarLeap));
+  set('gio_thang', p.memorialLunarMonth);
+  set('gio_ngay', p.memorialLunarDay);
+  set('con_song', p.isLiving === true ? 'con-song' : p.isLiving === false ? 'da-mat' : 'chua-ro');
+  set('noi_an_tang', p.burialPlace);
+  set('tieu_su', p.biography);
+  set('thu_tu_con', p.birthOrder);
+  if (p.isInFamilyLine) f.set('trong_ho', '1');
+  if (p.showContact) f.set('hien_lien_lac', '1');
+  set('dien_thoai', p.phone);
+  set('dia_chi', p.address);
+  set('ghi_chu_noi_bo', p.internalNote);
+  return f;
+}
+
+/** Trường "Sửa nhanh" (trang Nhập / xuất) được phép đổi: tình trạng, ngày mất, ngày giỗ. */
+export const QUICK_EDIT_FIELDS = [
+  'con_song',
+  'ngay_mat',
+  'ngay_mat_am',
+  'gio_thang',
+  'gio_ngay',
+] as const;

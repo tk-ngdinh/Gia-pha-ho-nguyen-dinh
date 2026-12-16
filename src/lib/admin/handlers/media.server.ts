@@ -7,7 +7,15 @@ import { ALBUM_OCCASIONS, albums, persons, photos, siteSettings } from '~/db/sch
 import { changedFields } from '~/lib/audit.server';
 import { imageSize, readImageField } from '~/lib/image-upload';
 import { mediaUrl } from '~/lib/media';
-import { imageMarkdown, smallImageKey } from '~/lib/post-images';
+import {
+  cleanFileName,
+  contentDisposition,
+  isPostFileKind,
+  matchesPostFile,
+  POST_FILE_SPECS,
+} from '~/lib/post-files';
+import { smallImageKey } from '~/lib/post-images';
+import { formatBytes } from '~/lib/rich-html';
 import {
   checkShareImage,
   SHARE_IMAGE_FIELD,
@@ -273,7 +281,9 @@ const uploadPortrait: AdminHandler = async (ctx) => {
     action: 'upload',
     diff: { photoKey: [person.photoKey, key] },
   });
-  return done(ctx.request, `/quan-tri/thanh-vien/${person.id}?tb=da-tai-len`);
+  return done(ctx.request, '/quan-tri/nhap-csv?tb=da-tai-len#sua-nhanh', {
+    photoUrl: mediaUrl(key),
+  });
 };
 
 const removePortrait: AdminHandler = async (ctx) => {
@@ -290,7 +300,7 @@ const removePortrait: AdminHandler = async (ctx) => {
     action: 'update',
     diff: { photoKey: [person.photoKey, null] },
   });
-  return done(ctx.request, `/quan-tri/thanh-vien/${person.id}?tb=da-xoa`);
+  return done(ctx.request, '/quan-tri/nhap-csv?tb=da-xoa#sua-nhanh');
 };
 
 // ---------- Ảnh banner + ảnh chia sẻ (og:image trang chủ) ----------
@@ -437,12 +447,53 @@ const uploadPostImage: AdminHandler = async (ctx) => {
     url: mediaUrl(key),
     width: size.width,
     height: size.height,
-    markdown: imageMarkdown(key, size.width, size.height),
   });
+};
+
+// ---------- File đính kèm trong bài (video MP4, PDF, Word, Excel) ----------
+/**
+ * POST thân là NỘI DUNG FILE (không phải form) — ?loai=mp4|pdf|docx|xlsx&ten=<tên gốc>.
+ * Video tới ~95 MB không nạp hết vào bộ nhớ Worker: chuyển thẳng luồng request vào R2 (cần
+ * Content-Length), rồi đọc lại vài byte đầu để kiểm tra đúng loại; sai thì xoá ngay.
+ * Content-Type lưu theo loại đã kiểm tra; file tài liệu tải về kèm tên gốc (Content-Disposition).
+ */
+const uploadPostFile: AdminHandler = async (ctx) => {
+  const kind = ctx.url.searchParams.get('loai') ?? '';
+  if (!isPostFileKind(kind))
+    return fail(ctx.request, 400, 'Chỉ nhận video MP4, file PDF, Word (.docx), Excel (.xlsx).');
+  const spec = POST_FILE_SPECS[kind];
+  const name = cleanFileName(ctx.url.searchParams.get('ten') ?? '', kind);
+  const length = Number(ctx.request.headers.get('Content-Length') ?? '');
+  if (!Number.isInteger(length) || length <= 0 || !ctx.request.body)
+    return fail(ctx.request, 411, 'Thiếu dung lượng file (Content-Length).');
+  if (length > spec.maxBytes)
+    return fail(ctx.request, 413, `${spec.label} quá lớn (tối đa ${formatBytes(spec.maxBytes)}).`);
+  const key = `posts/tep/${crypto.randomUUID()}.${kind}`;
+  await ctx.media.put(key, ctx.request.body, {
+    httpMetadata: {
+      contentType: spec.contentType,
+      ...(kind === 'mp4' ? {} : { contentDisposition: contentDisposition(name) }),
+    },
+    customMetadata: { ten: encodeURIComponent(name) },
+  });
+  const head = await ctx.media.get(key, { range: { offset: 0, length: 16 } });
+  const bytes = head ? new Uint8Array(await head.arrayBuffer()) : new Uint8Array();
+  if (!matchesPostFile(kind, bytes)) {
+    await ctx.media.delete(key).catch(() => undefined);
+    return fail(ctx.request, 400, `Nội dung file không phải ${spec.label}.`);
+  }
+  await ctx.audit({
+    entity: 'post_file',
+    entityId: key,
+    action: 'upload',
+    diff: { key, name, bytes: length },
+  });
+  return json({ ok: true, key, url: mediaUrl(key), name, size: length });
 };
 
 export const mediaHandlers = {
   'bai-viet/anh': uploadPostImage,
+  'bai-viet/tep': uploadPostFile,
   'album/luu': saveAlbum,
   'album/xoa': deleteAlbum,
   'album/anh-bia': setCover,

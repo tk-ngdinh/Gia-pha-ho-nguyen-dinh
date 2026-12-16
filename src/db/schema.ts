@@ -15,6 +15,8 @@ export const GENDERS = ['male', 'female', 'unknown'] as const;
 export const PARENT_RELATIONS = ['biological', 'adopted', 'step'] as const;
 export const ALBUM_OCCASIONS = ['gio-to', 'thanh-minh', 'hop-ho', 'khuyen-hoc', 'khac'] as const;
 /** Thứ tự = thứ tự tab ở /tin-tuc. `van-tho` thêm sau M7 (góp ý mục 4): văn thơ là bài viết thường. */
+export const POST_BODY_FORMATS = ['markdown', 'html'] as const;
+export type PostBodyFormat = (typeof POST_BODY_FORMATS)[number];
 export const POST_CATEGORIES = ['tin-tuc', 'pha-ky', 'van-tho', 'cong-duc'] as const;
 export const PUBLISH_STATUSES = ['draft', 'published'] as const;
 export const CALENDARS = ['lunar', 'solar'] as const;
@@ -201,6 +203,9 @@ export const posts = sqliteTable(
     category: text('category', { enum: POST_CATEGORIES }).notNull(),
     excerpt: text('excerpt'),
     body: text('body').notNull().default(''),
+    /** 'markdown' = bài cũ (soạn bằng markdown); 'html' = soạn bằng trình soạn thảo kiểu Word,
+     *  đã lọc an toàn ở server khi lưu (src/lib/rich-html.ts) */
+    bodyFormat: text('body_format', { enum: POST_BODY_FORMATS }).notNull().default('markdown'),
     coverKey: text('cover_key'),
     isFeatured: integer('is_featured', { mode: 'boolean' }).notNull().default(false),
     publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
@@ -209,51 +214,6 @@ export const posts = sqliteTable(
     ...timestamps(),
   },
   (t) => [index('posts_category_published_idx').on(t.category, t.status, t.publishedAt)],
-);
-
-/**
- * Một đợt công đức = một lần nhập file Excel ở trang quản trị (góp ý mục 5). Sửa = nhập lại file
- * thay thế toàn bộ dòng của đợt; xoá đợt thì xoá luôn các dòng (CASCADE).
- */
-export const donationBatches = sqliteTable(
-  'donation_batches',
-  {
-    id: id(),
-    title: text('title').notNull(),
-    /** Tổng số tiền (đồng) và số dòng — tính lại mỗi lần nhập, để danh sách không phải cộng lại */
-    totalAmount: integer('total_amount').notNull().default(0),
-    rowCount: integer('row_count').notNull().default(0),
-    /** Tên file Excel đã nhập (chỉ để ban quản trị đối chiếu) */
-    sourceFile: text('source_file'),
-    createdByUserId: text('created_by_user_id').references(() => users.id, {
-      onDelete: 'set null',
-    }),
-    ...timestamps(),
-  },
-  (t) => [index('donation_batches_created_idx').on(t.createdAt)],
-);
-
-export const donations = sqliteTable(
-  'donations',
-  {
-    id: id(),
-    batchId: text('batch_id')
-      .notNull()
-      .references(() => donationBatches.id, { onDelete: 'cascade' }),
-    /** Thứ tự dòng trong file (bắt đầu từ 1) */
-    position: integer('position').notNull(),
-    /** Cột STT trong file, giữ nguyên chữ người nhập */
-    stt: text('stt'),
-    fullName: text('full_name').notNull(),
-    /** Chi / địa chỉ */
-    branch: text('branch'),
-    /** Đồng; null = chỉ công đức hiện vật */
-    amount: integer('amount'),
-    inKind: text('in_kind'),
-    note: text('note'),
-    ...timestamps(),
-  },
-  (t) => [index('donations_batch_idx').on(t.batchId, t.position)],
 );
 
 export const contactMessages = sqliteTable(
@@ -300,7 +260,5 @@ export const auditLog = sqliteTable(
 
 export type Person = typeof persons.$inferSelect;
 export type Post = typeof posts.$inferSelect;
-export type DonationBatch = typeof donationBatches.$inferSelect;
-export type Donation = typeof donations.$inferSelect;
 export type Event = typeof events.$inferSelect;
 export type User = typeof users.$inferSelect;
