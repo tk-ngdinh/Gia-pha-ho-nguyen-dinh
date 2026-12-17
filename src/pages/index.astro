@@ -9,6 +9,7 @@ import SealMark from '~/components/decor/SealMark.astro';
 import SectionHeading from '~/components/decor/SectionHeading.astro';
 import ContactSection from '~/components/home/ContactSection.astro';
 import Hero from '~/components/home/Hero.astro';
+import HomeSearch from '~/components/home/HomeSearch';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { addYears, occurrencesBetween } from '~/lib/calendar';
 import { isContactStatus } from '~/lib/contact';
@@ -125,18 +126,8 @@ const hasContent =
           role="search"
           class="flex flex-col gap-3 sm:flex-row sm:flex-wrap"
         >
-          <label for="home-q" class="sr-only">
-            Họ tên cần tìm
-          </label>
-          <input
-            id="home-q"
-            name="q"
-            type="search"
-            placeholder="Ví dụ: nguyen dinh an"
-            maxlength="100"
-            class="field w-full sm:w-auto sm:flex-[1_1_20rem]"
-            data-testid="home-search-input"
-          />
+          {/* Gợi ý tên như ô tìm ở /pha-do; chỉ nạp JS + dữ liệu khi người dùng chạm/gõ vào ô */}
+          <HomeSearch client:interaction="/pha-do.json" />
           <button type="submit" class="btn-primary">
             Tìm trên phả đồ
           </button>

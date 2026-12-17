@@ -1,8 +1,24 @@
 // @ts-check
+import { fileURLToPath } from 'node:url';
+
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+
+/** Chỉ thị `client:interaction` (src/lib/client-interaction.ts): hydrate island khi người dùng chạm/gõ. */
+/** @type {import('astro').AstroIntegration} */
+const interactionDirective = {
+  name: 'client-interaction',
+  hooks: {
+    'astro:config:setup': ({ addClientDirective }) => {
+      addClientDirective({
+        name: 'interaction',
+        entrypoint: fileURLToPath(new URL('./src/lib/client-interaction.ts', import.meta.url)),
+      });
+    },
+  },
+};
 
 export default defineConfig({
   output: 'server',
@@ -16,7 +32,7 @@ export default defineConfig({
   // Origin cho MỌI request ghi (kể cả JSON, PUT/PATCH/DELETE). Cả hai so với origin của chính
   // request → dùng được ngay cho workers.dev lẫn tên miền riêng sau này, không cần danh sách.
   security: { checkOrigin: true },
-  integrations: [react()],
+  integrations: [react(), interactionDirective],
   vite: {
     plugins: [tailwindcss()],
   },

@@ -94,6 +94,17 @@ test('soạn tin kiểu Word: định dạng, ảnh, Excel, Word, PDF, MP4, YouT
 }) => {
   test.setTimeout(180_000);
   const page = await adminPage(browser);
+  // Không tải player YouTube thật: lỗi mạng bên trong khung YouTube (CORS googleapis…) báo về
+  // `pageerror` làm test hỏng thất thường. Test chỉ cần kiểm tra khung nhúng (src, sandbox).
+  await page
+    .context()
+    .route(/^https:\/\/([a-z0-9-]+\.)*(youtube-nocookie|youtube|ytimg|googlevideo)\.com\//, (r) =>
+      r.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><title>YouTube</title>',
+      }),
+    );
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/quan-tri/tin-tuc/moi?muc=cong-duc');

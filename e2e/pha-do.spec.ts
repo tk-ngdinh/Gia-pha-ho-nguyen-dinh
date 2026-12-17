@@ -31,9 +31,28 @@ test('ghi chú nội bộ không xuất hiện trên bất kỳ trang công khai
     '/tin-tuc',
     '/tin-tuc?muc=pha-ky',
     '/bai-viet/nguon-goc-dong-ho-mau',
+    '/pha-do.json',
   ]) {
     expect(await (await request.get(path)).text()).not.toContain(INTERNAL_NOTE);
   }
+});
+
+test('/pha-do.json (gợi ý ở trang chủ) chỉ có đúng các trường công khai mà /pha-do đang dùng', async ({
+  request,
+}) => {
+  const res = await request.get('/pha-do.json');
+  expect(res.ok()).toBe(true);
+  const data = (await res.json()) as { persons: Record<string, unknown>[]; marriages: unknown[] };
+  expect(data.persons.length).toBe(42);
+  const allowed = new Set([
+    ...['id', 'name', 'gender', 'generation', 'branch', 'fatherId', 'motherId'],
+    ...['fatherRelation', 'motherRelation', 'birthYear', 'deathYear', 'living', 'photo'],
+    ...['order', 'inLine'],
+  ]);
+  for (const p of data.persons) for (const k of Object.keys(p)) expect(allowed).toContain(k);
+  // Cùng dữ liệu với trang /pha-do (nhúng trong island)
+  const html = await (await request.get('/pha-do')).text();
+  for (const p of data.persons.slice(0, 5)) expect(html).toContain(String(p.id));
 });
 
 test('hồ sơ không tồn tại trả 404', async ({ request }) => {

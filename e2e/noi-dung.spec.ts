@@ -1,5 +1,6 @@
 // M5 + góp ý 4–6: văn thơ (bài viết), thư viện ảnh, lịch giỗ + .ics, bài viết, công đức, trang chủ
 // — trên dữ liệu HƯ CẤU.
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 test('trang chủ: đúng 2 ô số liệu (đời, thành viên) cùng cỡ, ở giữa; lịch giỗ sắp tới', async ({
@@ -26,12 +27,98 @@ test('trang chủ: đúng 2 ô số liệu (đời, thành viên) cùng cỡ, �
   await expect(items.first()).toContainText(/Hôm nay|Ngày mai|Còn \d+ ngày/);
 });
 
-test('trang chủ: ô tìm gửi sang phả đồ và mở sẵn kết quả', async ({ page }) => {
+test('trang chủ: ô tìm chưa chọn gợi ý → Enter / nút gửi sang phả đồ và mở sẵn kết quả', async ({
+  page,
+}) => {
   await page.goto('/');
-  await page.getByLabel('Họ tên cần tìm').fill('mau le');
+  const input = page.getByLabel('Họ tên cần tìm');
+  await input.fill('mau le');
+  // Gợi ý đang mở che nút (điện thoại): chạm ra ngoài để đóng rồi bấm nút
+  await expect(page.getByRole('option').first()).toContainText('Nguyễn Mẫu Lễ');
+  await page.getByRole('heading', { name: 'Tra cứu phả đồ' }).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(input).toHaveValue('mau le');
   await page.getByRole('button', { name: 'Tìm trên phả đồ' }).click();
   await expect(page).toHaveURL(/\/pha-do/);
   await expect(page.getByRole('option').first()).toContainText('Nguyễn Mẫu Lễ');
+
+  // Enter khi chưa dùng ↑/↓ chọn gợi ý → vẫn gửi form như cũ
+  await page.goto('/');
+  await page.getByLabel('Họ tên cần tìm').fill('mau duc');
+  await expect(page.getByRole('option').first()).toBeVisible();
+  await page.getByLabel('Họ tên cần tìm').press('Enter');
+  await expect(page).toHaveURL(/\/pha-do/);
+  await expect(page.getByRole('combobox')).toHaveValue('mau duc');
+});
+
+test('trang chủ: gõ tên hiện gợi ý như /pha-do, chỉ tải dữ liệu khi gõ; chọn → phả đồ đúng người', async ({
+  page,
+}) => {
+  const dataRequests: string[] = [];
+  const islandScripts: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/pha-do.json')) dataRequests.push(r.url());
+    if (/HomeSearch|SearchBox|react-dom/.test(r.url())) islandScripts.push(r.url());
+  });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  // Vào trang: chưa tải dữ liệu phả đồ, chưa tải React / component tìm kiếm
+  expect(dataRequests).toEqual([]);
+  expect(islandScripts).toEqual([]);
+
+  const input = page.getByTestId('home-search-input');
+  await expect(input).toHaveAttribute('role', 'combobox');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  // Gõ từng chữ ngay khi chạm (trước khi island kịp nạp): chữ không mất, gợi ý vẫn hiện
+  await input.click();
+  await input.pressSequentially('mau hau');
+  const option = page.getByRole('option', { name: /Nguyễn Mẫu Hậu/ });
+  await expect(option).toBeVisible();
+  await expect(option).toContainText('Đời 2 · con ông Nguyễn Mẫu Thủy');
+  await expect(input).toHaveValue('mau hau');
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  expect(dataRequests).toHaveLength(1);
+  // Khả năng tiếp cận khi danh sách gợi ý đang mở
+  const axe = await new AxeBuilder({ page })
+    .include('#tra-cuu')
+    .include('form[role="search"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    axe.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`),
+  ).toEqual([]);
+
+  // Bàn phím: ↓ chọn dòng đầu (aria-activedescendant), Enter → /pha-do?focus=<id>
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+  await input.press('ArrowDown');
+  const activeId = await input.getAttribute('aria-activedescendant');
+  expect(activeId).toBeTruthy();
+  await expect(page.locator(`[id="${activeId}"]`)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator(`[id="${activeId}"]`)).toHaveClass(/bg-gold-pale/);
+  await input.press('Enter');
+  await expect(page).toHaveURL(/\/pha-do\?focus=[0-9a-f-]{36}/);
+  await expect(page.locator('.tree-canvas [data-highlighted]')).toContainText('Nguyễn Mẫu Hậu');
+
+  // Chạm vào gợi ý cũng sang đúng người
+  await page.goto('/');
+  await page.getByTestId('home-search-input').fill('nguyen mau le');
+  await page.getByRole('option', { name: /Nguyễn Mẫu Lễ/ }).click();
+  await expect(page).toHaveURL(/\/pha-do\?focus=[0-9a-f-]{36}/);
+  await expect(page.locator('.tree-canvas [data-highlighted]')).toContainText('Nguyễn Mẫu Lễ');
+});
+
+test('trang chủ: tắt JavaScript thì ô tra cứu vẫn gửi form sang /pha-do?q=', async ({
+  browser,
+}) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto('/');
+  await page.getByLabel('Họ tên cần tìm').fill('mau le');
+  await page.getByRole('button', { name: 'Tìm trên phả đồ' }).click();
+  await expect(page).toHaveURL(/\/pha-do\?q=mau\+le$/);
+  await ctx.close();
 });
 
 test('form liên hệ: gửi được, ô bẫy chặn bot, giới hạn tần suất', async ({ page, request }) => {

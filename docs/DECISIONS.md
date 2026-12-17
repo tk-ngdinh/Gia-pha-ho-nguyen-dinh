@@ -2,6 +2,33 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Góp ý mục 10 — gợi ý tên ở ô "Tra cứu phả đồ" trang chủ (17/12/2026)
+
+- **Chọn cách: island hydrate khi chạm/gõ + tải `/pha-do.json`**, không làm API tìm kiếm riêng.
+  Lý do: dùng lại nguyên `SearchBox` + `searchPersons` + `describeRelation` của /pha-do (cùng cách
+  so khớp có dấu/không dấu, cùng dòng "Đời N · con ông …"); API tìm ở server sẽ phải viết lại phần
+  trả kết quả và gọi mạng mỗi lần gõ. Dữ liệu ~418 người là một lần tải nhỏ, sau đó gõ tức thì.
+- **Chỉ thị island tự viết `client:interaction`** (`src/lib/client-interaction.ts`, khai báo trong
+  `astro.config.mjs`): JS của React + ô tìm chỉ tải khi có `focusin` / `pointerdown` / `input` /
+  `keydown` trong ô; cùng lúc đó tải trước `/pha-do.json`. Ô được render sẵn ở server (cùng HTML),
+  React hydrate lên đúng ô đang gõ nên không mất chữ, không mất bàn phím trên điện thoại; chữ gõ
+  trước khi hydrate xong được đưa vào state lúc gắn. Vào trang: 0 file JS tải thêm; chỉ thêm
+  ~5,5 KB script nội tuyến (bộ khởi động island của Astro + chỉ thị), ~2 KB sau nén.
+- **`/pha-do.json`** trả đúng `loadTreeData()` mà /pha-do nhúng sẵn vào trang (chỉ cột
+  `TREE_PERSON_COLUMNS`, năm sinh/mất) → không lộ thêm gì; `Cache-Control: public, max-age=120`,
+  `noindex`. e2e kiểm tra chỉ có các trường công khai và không có ghi chú nội bộ.
+- `SearchBox` thêm tuỳ chọn (mặc định giữ nguyên /pha-do): `submitOnEnter` — ở trang chủ chưa chọn
+  gợi ý bằng ↑/↓ thì Enter / nút "Tìm trên phả đồ" gửi form như cũ (`/pha-do?q=…`), không tự chọn
+  dòng đầu; `status` — "Đang tải danh sách…" khi dữ liệu chưa về, lỗi tải thì không hiện gợi ý (form
+  vẫn chạy); id/name/nhãn/placeholder của ô. Chọn gợi ý → `/pha-do?focus=<id>` (zoom + viền vàng).
+- Tắt JavaScript: form vẫn gửi bình thường (e2e). Esc trên ô `type=search` của trình duyệt xoá chữ
+  (hành vi gốc, ở /pha-do cũng vậy) — giữ nguyên.
+- Lighthouse mobile trang chủ (bản build perf, dữ liệu thật, 3 lần): Hiệu năng 90 / 91 / 91, Tiếp
+  cận 100, CLS 0, TBT 0–60 ms. LCP ~3,5 s do phông chữ + banner (có từ mục 9), không do ô tìm.
+- e2e "soạn tin kiểu Word" hỏng thất thường cả khi chưa có thay đổi này: lỗi mạng bên trong khung
+  YouTube thật (CORS googleapis) báo về `pageerror`. Test nay chặn mạng YouTube (trả trang rỗng);
+  vẫn kiểm tra src + sandbox của khung nhúng.
+
 ## Trang quản trị gọn lại, trình soạn thảo kiểu Word (16/12/2026)
 
 ### Chủ dự án chốt
