@@ -16,7 +16,7 @@ const [[p], [ps], [al], [ph], [unread], recent] = await db.batch([
   db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(8),
 ]);
 const stats = [
-  { label: 'Thành viên', n: p?.n ?? 0, href: '/quan-tri/nhap-csv' },
+  { label: 'Thành viên', n: p?.n ?? 0, href: '/quan-tri/sua-cay' },
   { label: 'Bài tin tức', n: ps?.n ?? 0, href: '/quan-tri/tin-tuc' },
   { label: 'Album', n: al?.n ?? 0, href: '/quan-tri/album' },
   { label: 'Ảnh', n: ph?.n ?? 0, href: '/quan-tri/album' },
@@ -47,14 +47,17 @@ const stats = [
       <a href="/quan-tri/tin-tuc/moi?muc=cong-duc" class="btn-outline">
         Đăng danh sách công đức
       </a>
-      <a href="/quan-tri/nhap-csv#sua-nhanh" class="btn-outline">
-        Sửa nhanh một người
+      <a href="/quan-tri/sua-cay" class="btn-outline">
+        Sửa cây, thêm thành viên
       </a>
       <a href="/quan-tri/album" class="btn-outline">
         Tải ảnh lên album
       </a>
-      <a href="/quan-tri/nhap-csv" class="btn-outline">
-        Nhập / xuất / sao lưu
+      <a href="/api/quan-tri/xuat/thanh-vien.xlsx" class="btn-outline" download>
+        Xuất Excel thành viên
+      </a>
+      <a href="/quan-tri/sua-cay#nang-cao" class="btn-outline">
+        Nhập CSV / sao lưu
       </a>
     </div>
   </section>

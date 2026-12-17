@@ -15,6 +15,17 @@ export default defineConfig({
   projects: [
     {
       name: 'mobile',
+      testIgnore: 'sua-cay.spec.ts',
+      use: {
+        ...devices['Pixel 7'],
+        ...(channel === 'chromium' ? {} : { channel }),
+      },
+    },
+    // Thêm / xoá người trên cây: chạy SAU các bài trên (chúng đếm đúng 42 người của dữ liệu mẫu)
+    {
+      name: 'sua-cay',
+      testMatch: 'sua-cay.spec.ts',
+      dependencies: ['mobile'],
       use: {
         ...devices['Pixel 7'],
         ...(channel === 'chromium' ? {} : { channel }),

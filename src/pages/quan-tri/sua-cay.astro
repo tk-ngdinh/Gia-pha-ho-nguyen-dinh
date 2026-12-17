@@ -1,0 +1,93 @@
+---
+// Sửa cây (góp ý mục 11, thay "Nhập / xuất"): sửa trực tiếp trên cây, thêm thành viên theo quan hệ,
+// xuất Excel. Nhập CSV / xuất CSV / sao lưu JSON giữ nguyên trong khung phụ thu gọn ở cuối trang.
+import CsvImport from '~/components/admin/CsvImport';
+import TreeEditor from '~/components/admin/TreeEditor';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import { loadTreeData } from '~/lib/family-tree.server';
+
+const data = await loadTreeData();
+---
+
+<AdminLayout title="Sửa cây" section="sua-cay" wide>
+  <TreeEditor client:only="react" json={JSON.stringify(data)}>
+    <div
+      slot="fallback"
+      class="flex min-h-[calc(max(70dvh,420px)+8rem)] items-center justify-center border border-gold/45 bg-card p-6 text-wood"
+    >
+      Đang tải cây…
+    </div>
+  </TreeEditor>
+  <noscript>
+    <p class="mt-4 border border-son p-4">
+      Trang Sửa cây cần JavaScript. Khi tắt JavaScript vẫn dùng được Nhập CSV / sao lưu ở dưới.
+    </p>
+  </noscript>
+
+  <details id="nang-cao" class="card mt-10 p-5" data-testid="nhap-sao-luu">
+    <summary class="cursor-pointer text-xl font-bold">Nhập / sao lưu nâng cao</summary>
+    <p class="adm-msg adm-msg-warn mt-4">
+      Nhập CSV sẽ <strong>thay toàn bộ</strong> phả hệ (mọi thành viên và quan hệ vợ chồng). Chỉ
+      dùng khi cần khôi phục hoặc nhập lại cả cây; sửa từng người thì dùng cây ở trên.
+    </p>
+
+    <section class="mt-6 flex flex-col gap-3" aria-labelledby="h-nhap">
+      <h2 id="h-nhap" class="text-2xl font-bold">
+        Nhập phả hệ từ file CSV
+      </h2>
+      <p class="text-lg">
+        Luôn có bước xem trước; nếu đang có dữ liệu, hệ thống tự sao lưu bản cũ trước khi ghi.
+      </p>
+      <p>
+        <a href="/quan-tri/mau-nhap-pha-he.csv" class="btn-outline" download>
+          Tải file mẫu (CSV)
+        </a>
+      </p>
+      <details class="card p-4">
+        <summary class="cursor-pointer text-lg font-semibold">Quy ước các cột</summary>
+        <ul class="mt-3 list-disc pl-6">
+          <li>
+            <code>ma</code>: mã tạm trong file (T1, T2…) để nối cha/mẹ/vợ chồng.
+          </li>
+          <li>
+            <code>gioi_tinh</code>: nam / nữ. <code>con_song</code>: có / không / để trống nếu chưa
+            rõ.
+          </li>
+          <li>
+            <code>ma_vo_chong</code>: nhiều người ngăn cách bằng dấu <code>;</code>.
+          </li>
+          <li>
+            Ngày dương: <code>dd/mm/yyyy</code>; chỉ biết năm thì ghi vào <code>nam_sinh</code>.
+          </li>
+          <li>
+            Ngày âm: <code>dd/mm/yyyy</code>, tháng nhuận ghi <code>12/7n/1945</code>.
+          </li>
+          <li>
+            Cột thêm: <code>quan_he_cha</code>, <code>quan_he_me</code> (nuôi / riêng),{' '}
+            <code>ghi_chu_noi_bo</code>.
+          </li>
+          <li>Trong Excel: "Lưu dưới dạng" → "CSV UTF-8 (phân cách bằng dấu phẩy)".</li>
+        </ul>
+      </details>
+      <CsvImport client:visible />
+    </section>
+
+    <section class="mt-8 flex flex-col gap-3" aria-labelledby="h-xuat">
+      <h2 id="h-xuat" class="text-2xl font-bold">
+        Xuất dữ liệu, sao lưu
+      </h2>
+      <p>
+        File xuất có cả ghi chú nội bộ và thông tin liên lạc — cất giữ cẩn thận, không chia sẻ công
+        khai. File CSV nhập lại được ở trên; file Excel (nút "Xuất Excel" trên cây) để xem và in.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href="/api/quan-tri/xuat/thanh-vien.csv" class="btn-outline" download>
+          Xuất thành viên (CSV)
+        </a>
+        <a href="/api/quan-tri/xuat/sao-luu.json" class="btn-outline" download>
+          Sao lưu toàn bộ (JSON)
+        </a>
+      </div>
+    </section>
+  </details>
+</AdminLayout>

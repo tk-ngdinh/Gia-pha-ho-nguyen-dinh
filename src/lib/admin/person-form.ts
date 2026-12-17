@@ -344,3 +344,37 @@ export const QUICK_EDIT_FIELDS = [
   'gio_thang',
   'gio_ngay',
 ] as const;
+
+/** Thứ tự kiểm tra quan trọng: "Ngày giỗ" phải đứng trước "Ngày" chung. */
+const FIELD_OF_MESSAGE: [RegExp, string][] = [
+  [/^(Cần nhập họ tên|Họ tên)/, 'ho_ten'],
+  [/^Tên húy/, 'ten_huy'],
+  [/^Tên tự/, 'ten_tu'],
+  [/^(Cần nhập đời|Đời )/, 'doi'],
+  [/^Chi\/phái/, 'chi_phai'],
+  [/^Ngày sinh/, 'ngay_sinh'],
+  [/^(Ngày giỗ|Tháng giỗ)/, 'gio'],
+  [/^(Ngày mất|Năm mất)/, 'ngay_mat'],
+  [/^Đã chọn "còn sống"/, 'con_song'],
+  [/^Nơi an táng/, 'noi_an_tang'],
+  [/^Tiểu sử/, 'tieu_su'],
+  [/^Thứ tự con/, 'thu_tu_con'],
+  [/^Điện thoại/, 'dien_thoai'],
+  [/^Địa chỉ/, 'dia_chi'],
+  [/^Ghi chú nội bộ/, 'ghi_chu_noi_bo'],
+  [/làm cha\b|^Không tìm thấy người được chọn làm cha/, 'cha_id'],
+  [/làm mẹ\b|^Cha và mẹ không thể/, 'me_id'],
+];
+
+/**
+ * Gắn lỗi / cảnh báo của form thành viên vào đúng ô (khung "Sửa cây" hiện lỗi cạnh ô bị sai).
+ * Thông báo không thuộc ô nào nằm ở khoá `''` (hiện ở đầu form).
+ */
+export function messagesByField(messages: readonly string[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const m of messages) {
+    const field = FIELD_OF_MESSAGE.find(([re]) => re.test(m))?.[1] ?? '';
+    (out[field] ??= []).push(m);
+  }
+  return out;
+}

@@ -2,6 +2,50 @@
 
 Quyết định nhỏ do agent tự chọn, và quyết định lớn đã được chủ dự án chốt. Mới nhất ở trên.
 
+## Góp ý mục 11 — "Nhập / xuất" thành "Sửa cây" (17/12/2026)
+
+- **Route** `/quan-tri/sua-cay`; `/quan-tri/nhap-csv` và `/quan-tri/thanh-vien*` chuyển hướng 301
+  (`nhap-csv.astro` thay bằng `nhap-csv.ts` chỉ trả 301). Menu "Sửa cây", key `sua-cay`.
+- **Dùng lại handler cũ, khôi phục phần đã bỏ ở 801c18a**: `thanh-vien/luu`, `thanh-vien/xoa`,
+  `hon-nhan/them|xoa` lấy lại từ trước commit đó, thêm `hon-nhan/thu-tu` (đổi thứ tự vợ/chồng) và
+  `cay/du-lieu` (dữ liệu cây sau khi lưu). Trả JSON khi `Accept: application/json` (có
+  `fieldErrors`/`fieldWarnings` theo tên ô — `messagesByField` trong `person-form.ts` ghép thông báo
+  của `parsePersonForm` với ô tương ứng), redirect như cũ khi gửi form thường.
+- **Thêm theo quan hệ trong cùng một lần lưu** (`quan_he` = `con` | `vo-chong` | `cha-me` +
+  `lien_quan_id`): tạo người + hôn nhân, hoặc tạo người + gán làm cha/mẹ của người con, trong MỘT
+  `db.batch` cùng audit — không có trạng thái nửa vời khi lỗi mạng. Thêm cha/mẹ: chặn khi người con đã
+  có cha/mẹ ở vai đó (phải bỏ người cũ trong khung sửa trước, tránh ghi đè nhầm) và khi tạo vòng lặp;
+  cảnh báo (cần "Vẫn lưu") khi đời ≠ đời con − 1. Phần tính đề xuất là hàm thuần
+  `src/lib/admin/tree-edit.ts` (unit test), server kiểm tra lại.
+- **Đề xuất tự điền**: con → đời cha/mẹ + 1, con thứ = max(thứ tự đang có, số con) + 1, chi phái theo
+  cha; vợ/chồng → cùng đời, dâu/rể, giới tính ngược lại, thứ tự tiếp theo; cha/mẹ → đời con − 1 (tối
+  thiểu 1), cha cùng chi phái và trong họ, mẹ là dâu. Áp khi người dùng chọn quan hệ / người liên quan
+  (không dùng effect), sau đó người dùng sửa tự do.
+- **Thông tin nội bộ**: thẻ trên cây giữ y như /pha-do (cùng component, chỉ năm sinh/mất). Mọi thông
+  tin nội bộ (ghi chú, ngày sinh đầy đủ, điện thoại, địa chỉ) hiện và sửa trong khung sửa. Vì vậy API
+  `thanh-vien/chi-tiet` (đã đăng nhập quản trị) nay trả cả ghi chú nội bộ — trước đây "Sửa nhanh"
+  cố ý không trả; e2e đổi lại cho đúng: ghi chú có ở file xuất + khung sửa, không có trong dữ liệu
+  cây (`cay/du-lieu`, `/pha-do.json`) hay trang công khai. Biên tập viên vốn đã xuất được CSV có ghi
+  chú nên không mở thêm quyền.
+- **Giữ chỗ đang xem**: `TreeCanvas` thêm lệnh `keep` (vẽ lại, không đổi transform). Lưu → `keep`;
+  thêm người → `focus` + viền nổi bật. Dữ liệu cây ban đầu nhúng sẵn trong trang (`client:only`), sau
+  mỗi lần ghi tải lại `cay/du-lieu`.
+- **Khung sửa**: `<section role="dialog">` cạnh cây (≥ lg) / `fixed inset-0` trên điện thoại; mở thì
+  con trỏ vào tiêu đề khung, đóng thì về chỗ cũ. Hộp xoá dùng `<dialog>` của trình duyệt, con trỏ mặc
+  định ở "Huỷ" để lỡ Enter không xoá. Form chỉ dựng lại khi dữ liệu mới **đã về** (sửa lỗi lưu lần 2
+  trả giá trị cũ). `PortraitField` tách từ `QuickPersonEdit`; `QuickPersonEdit` (UI) bỏ vì khung
+  sửa đã có đủ.
+- **Excel**: thêm `writeWorkbook` (nhiều trang tính, kiểu chữ/nền/viền, freeze, autofilter, gộp ô, in
+  ngang + lặp tiêu đề) vào `src/lib/xlsx.ts` — không thêm thư viện, Worker 15,9% → 16,1% gói Free.
+  Thứ tự dòng: theo đời; trong đời theo thứ tự của cha/mẹ, rồi con thứ, ngày sinh, tên; dâu/rể
+  đứng ngay sau người phối ngẫu. Thêm cột **Con thứ**, **Điện thoại**, **Địa chỉ** so với đề xuất
+  (là trường đang có trong schema, file đã là file nội bộ). Ngày trước 01/03/1900 Excel không lưu
+  được dạng ngày → ghi chữ `dd/mm/yyyy`; từ đó trở đi là ô ngày thật (lọc/sắp được).
+- **Nhập / sao lưu nâng cao**: `<details>` đóng sẵn; `CsvImport` vẫn `client:visible` nên JS nhập CSV
+  chỉ tải khi mở khung.
+- **e2e**: `e2e/sua-cay.spec.ts` thêm/xoá người nên chạy ở project Playwright riêng `sua-cay` phụ
+  thuộc project `mobile` (chạy sau) — các bài khác đếm đúng 42 người mẫu và chạy song song.
+
 ## Góp ý mục 10 — gợi ý tên ở ô "Tra cứu phả đồ" trang chủ (17/12/2026)
 
 - **Chọn cách: island hydrate khi chạm/gõ + tải `/pha-do.json`**, không làm API tìm kiếm riêng.

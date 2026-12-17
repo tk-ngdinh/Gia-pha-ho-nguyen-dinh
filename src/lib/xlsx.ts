@@ -530,3 +530,172 @@ export function writeXlsx(
   };
   return zipStore(Object.entries(files).map(([name, xml]) => ({ name, data: te.encode(xml) })));
 }
+
+// ---------------------------------------------------------------- ghi sổ nhiều trang tính có định dạng
+
+/** Định dạng ô (gộp từ định dạng của dòng + của ô). Màu dạng `RRGGBB`. */
+export interface CellFormat {
+  bold?: boolean;
+  italic?: boolean;
+  size?: number;
+  color?: string;
+  fill?: string;
+  wrap?: boolean;
+  border?: boolean;
+  align?: 'left' | 'center' | 'right';
+}
+
+/** Ô: giá trị thường, hoặc kèm định dạng; `date` = ngày `YYYY-MM-DD` hiện dạng dd/mm/yyyy */
+export type WorkbookCell =
+  string | number | null | { v?: string | number | null; date?: string; s?: CellFormat };
+
+export interface WorkbookRow {
+  cells: WorkbookCell[];
+  s?: CellFormat;
+  /** Chiều cao dòng (pt) */
+  height?: number;
+}
+
+export interface WorkbookSheet {
+  name: string;
+  rows: WorkbookRow[];
+  /** Độ rộng cột (ký tự) */
+  widths?: number[];
+  /** Cố định khi cuộn: số dòng trên cùng / số cột bên trái */
+  freeze?: { rows?: number; cols?: number };
+  /** Bộ lọc trên dòng tiêu đề (chỉ số dòng 0-based) tới hết dữ liệu */
+  autoFilterRow?: number;
+  /** Ô gộp, ví dụ `A1:H1` */
+  merges?: string[];
+  /** In: lặp lại các dòng tiêu đề ở đầu mỗi trang (số dòng trên cùng) */
+  printTitleRows?: number;
+  landscape?: boolean;
+}
+
+const DATE_FMT_ID = 164;
+
+/** `YYYY-MM-DD` → số ngày kiểu Excel (1900). */
+export function excelSerial(iso: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return null;
+  const ms = Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!);
+  if (Number.isNaN(ms)) return null;
+  return ms / 86_400_000 + 25_569;
+}
+
+/** Tên trang tính dùng trong công thức / định nghĩa tên: `'Danh sách'` */
+const sheetRef = (name: string) => `'${name.replace(/'/g, "''")}'`;
+
+/**
+ * File .xlsx NHIỀU trang tính có định dạng (đậm, nghiêng, màu nền, xuống dòng, viền, ngày
+ * dd/mm/yyyy), cố định dòng/cột, bộ lọc, ô gộp, khổ in ngang lặp dòng tiêu đề. Không cần thư viện.
+ */
+export function writeWorkbook(sheets: WorkbookSheet[]): Uint8Array {
+  const te = new TextEncoder();
+  const NS = 'http://schemas.openxmlformats.org';
+  const fonts: string[] = ['<font><sz val="11"/><name val="Arial"/></font>'];
+  const fills: string[] = [
+    '<fill><patternFill patternType="none"/></fill>',
+    '<fill><patternFill patternType="gray125"/></fill>',
+  ];
+  const xfs: string[] = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  const fontIdx = new Map<string, number>();
+  const fillIdx = new Map<string, number>();
+  const xfIdx = new Map<string, number>();
+
+  const styleOf = (f: CellFormat, isDate: boolean): number => {
+    const key = JSON.stringify([f, isDate]);
+    const known = xfIdx.get(key);
+    if (known !== undefined) return known;
+    const fontXml = `<font>${f.bold ? '<b/>' : ''}${f.italic ? '<i/>' : ''}<sz val="${f.size ?? 11}"/>${f.color ? `<color rgb="FF${f.color}"/>` : ''}<name val="Arial"/></font>`;
+    let font = fontIdx.get(fontXml);
+    if (font === undefined) {
+      font = fonts.push(fontXml) - 1;
+      fontIdx.set(fontXml, font);
+    }
+    let fill = 0;
+    if (f.fill) {
+      const fillXml = `<fill><patternFill patternType="solid"><fgColor rgb="FF${f.fill}"/><bgColor indexed="64"/></patternFill></fill>`;
+      fill = fillIdx.get(fillXml) ?? fills.push(fillXml) - 1;
+      fillIdx.set(fillXml, fill);
+    }
+    const align = `<alignment vertical="top"${f.wrap ? ' wrapText="1"' : ''}${f.align ? ` horizontal="${f.align}"` : ''}/>`;
+    const id =
+      xfs.push(
+        `<xf numFmtId="${isDate ? DATE_FMT_ID : 0}" fontId="${font}" fillId="${fill}" borderId="${f.border ? 1 : 0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"${isDate ? ' applyNumberFormat="1"' : ''}>${align}</xf>`,
+      ) - 1;
+    xfIdx.set(key, id);
+    return id;
+  };
+
+  const sheetXml = (sheet: WorkbookSheet) => {
+    const width = Math.max(1, ...sheet.rows.map((r) => r.cells.length));
+    const cols = sheet.widths?.length
+      ? `<cols>${sheet.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+      : '';
+    const body = sheet.rows
+      .map((row, r) => {
+        const cells: string[] = [];
+        for (let c = 0; c < Math.max(row.cells.length, row.s?.fill ? width : 0); c++) {
+          const raw = row.cells[c] ?? null;
+          const cell = raw !== null && typeof raw === 'object' ? raw : { v: raw };
+          const fmt = { ...row.s, ...cell.s };
+          const serial = cell.date ? excelSerial(cell.date) : null;
+          const value = serial ?? cell.v ?? null;
+          const hasFmt = Object.keys(fmt).length > 0;
+          if ((value === null || value === '') && !hasFmt) continue;
+          const ref = `${columnName(c)}${r + 1}`;
+          const s = hasFmt || serial !== null ? ` s="${styleOf(fmt, serial !== null)}"` : '';
+          if (value === null || value === '') cells.push(`<c r="${ref}"${s}/>`);
+          else if (typeof value === 'number') cells.push(`<c r="${ref}"${s}><v>${value}</v></c>`);
+          else
+            cells.push(
+              `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`,
+            );
+        }
+        const ht = row.height ? ` ht="${row.height}" customHeight="1"` : '';
+        return `<row r="${r + 1}"${ht}>${cells.join('')}</row>`;
+      })
+      .join('');
+    const fr = sheet.freeze?.rows ?? 0;
+    const fc = sheet.freeze?.cols ?? 0;
+    const pane =
+      fr || fc
+        ? `<pane${fc ? ` xSplit="${fc}"` : ''}${fr ? ` ySplit="${fr}"` : ''} topLeftCell="${columnName(fc)}${fr + 1}" activePane="${fr && fc ? 'bottomRight' : fr ? 'bottomLeft' : 'topRight'}" state="frozen"/>`
+        : '';
+    const filter =
+      sheet.autoFilterRow !== undefined
+        ? `<autoFilter ref="A${sheet.autoFilterRow + 1}:${columnName(width - 1)}${sheet.rows.length}"/>`
+        : '';
+    const merges = sheet.merges?.length
+      ? `<mergeCells count="${sheet.merges.length}">${sheet.merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`
+      : '';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>${cols}<sheetData>${body}</sheetData>${filter}${merges}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${sheet.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  };
+
+  const sheetFiles = sheets.map((s) => sheetXml(s));
+  const definedNames = sheets.flatMap((s, i) => {
+    const out: string[] = [];
+    const width = Math.max(1, ...s.rows.map((r) => r.cells.length));
+    if (s.autoFilterRow !== undefined)
+      out.push(
+        `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${escapeXml(sheetRef(s.name))}!$A$${s.autoFilterRow + 1}:$${columnName(width - 1)}$${s.rows.length}</definedName>`,
+      );
+    if (s.printTitleRows)
+      out.push(
+        `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">${escapeXml(sheetRef(s.name))}!$1:$${s.printTitleRows}</definedName>`,
+      );
+    return out;
+  });
+  const files: Record<string, string> = {
+    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${escapeXml(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${definedNames.length ? `<definedNames>${definedNames.join('')}</definedNames>` : ''}</workbook>`,
+    'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+  };
+  // styles.xml sau cùng: các kiểu được thu thập khi dựng trang tính ở trên
+  files['xl/styles.xml'] =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="${DATE_FMT_ID}" formatCode="dd/mm/yyyy"/></numFmts><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD6C7A8"/></left><right style="thin"><color rgb="FFD6C7A8"/></right><top style="thin"><color rgb="FFD6C7A8"/></top><bottom style="thin"><color rgb="FFD6C7A8"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  sheetFiles.forEach((xml, i) => (files[`xl/worksheets/sheet${i + 1}.xml`] = xml));
+  return zipStore(Object.entries(files).map(([name, xml]) => ({ name, data: te.encode(xml) })));
+}

@@ -526,6 +526,28 @@
   .btn-small {
     @apply inline-flex min-h-11 items-center justify-center rounded-[2px] border border-son/60 bg-card px-3 font-semibold text-son hover:bg-paper-dark;
   }
+  /* Khung sửa ở trang Sửa cây: nhóm ô, thông báo cạnh ô (lỗi đỏ, cảnh báo vàng, xong xanh) */
+  .adm-group {
+    @apply rounded-[2px] border border-gold/45 bg-card/60 p-4;
+  }
+  .adm-group > legend {
+    @apply px-1 text-lg font-semibold;
+  }
+  .adm-input[aria-invalid='true'] {
+    @apply border-2 border-red-800;
+  }
+  .adm-msg {
+    @apply rounded-[2px] px-3 py-2 text-base font-semibold;
+  }
+  .adm-msg-error {
+    @apply bg-red-100 text-red-900;
+  }
+  .adm-msg-warn {
+    @apply bg-amber-100 text-amber-950;
+  }
+  .adm-msg-ok {
+    @apply bg-green-100 text-green-900;
+  }
 }
 
 /* Trình soạn thảo kiểu Word (trang quản trị, src/components/admin/RichEditor.tsx) */

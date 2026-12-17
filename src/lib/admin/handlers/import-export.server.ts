@@ -8,6 +8,8 @@ import { replacePersonsStatements } from '~/db/write';
 import { auditInsert } from '~/lib/audit.server';
 import { formatCsvIssue, validatePersonCsv } from '~/lib/person-csv';
 import { personsToCsv } from '~/lib/person-csv-export';
+import { buildMemberWorkbook } from '~/lib/person-xlsx-export';
+import { writeWorkbook } from '~/lib/xlsx';
 
 import { backupKey, buildBackup, isBackupKey } from '../backup.server';
 import type { AdminCtx, AdminHandler } from '../context.server';
@@ -161,6 +163,26 @@ const exportCsv: AdminHandler = async (ctx) => {
   );
 };
 
+/** Excel danh sách thành viên dễ đọc (3 trang tính) — có thông tin nội bộ, chỉ quản trị tải được. */
+const exportXlsx: AdminHandler = async (ctx) => {
+  const [people, marriageRows] = await ctx.db.batch([
+    ctx.db.select().from(persons),
+    ctx.db.select().from(marriages),
+  ]);
+  const day = today();
+  const file = writeWorkbook(buildMemberWorkbook(people, marriageRows, { exportedOn: day }));
+  await ctx.audit({
+    entity: 'person',
+    action: 'export',
+    diff: { format: 'xlsx', persons: people.length },
+  });
+  return attachment(
+    file as BodyInit,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    `gia-pha-nguyen-dinh-${day}.xlsx`,
+  );
+};
+
 const exportJson: AdminHandler = async (ctx) => {
   const data = await buildBackup(ctx.db, 'xuat-thu-cong');
   await ctx.audit({
@@ -192,6 +214,7 @@ export const importExportHandlers = {
   'nhap-csv/xem-truoc': preview,
   'nhap-csv/ghi': commit,
   'xuat/thanh-vien.csv': exportCsv,
+  'xuat/thanh-vien.xlsx': exportXlsx,
   'xuat/sao-luu.json': exportJson,
   'sao-luu/tai': downloadBackup,
 } satisfies Record<string, AdminHandler>;

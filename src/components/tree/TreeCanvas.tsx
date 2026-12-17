@@ -21,8 +21,8 @@ import {
 import { Avatar } from './PersonCard';
 
 export interface CanvasCommand {
-  /** fit: đưa gốc về đầu khung; focus: zoom tới người */
-  kind: 'fit' | 'focus';
+  /** fit: đưa gốc về đầu khung; focus: zoom tới người; keep: vẽ lại, giữ nguyên chỗ đang xem */
+  kind: 'fit' | 'focus' | 'keep';
   id: string | null;
   nonce: number;
 }
@@ -156,7 +156,7 @@ export default function TreeCanvas({ layout, command, selectedId, highlightId, o
   useLayoutEffect(() => {
     const container = containerRef.current!;
     const z = zoomRef.current;
-    if (!z) return;
+    if (!z || command.kind === 'keep') return;
     const sel = select(container);
     const w = container.clientWidth;
     const h = container.clientHeight;

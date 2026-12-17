@@ -148,34 +148,34 @@ Hiện tại: gõ tên ở ô tra cứu trang chủ không hiện danh sách g�
 Menu quản trị: mục **Nhập / xuất** (`/quan-tri/nhap-csv`) đổi tên thành **Sửa cây**. Có thể đổi route sang `/quan-tri/sua-cay` nhưng route cũ phải chuyển hướng 301 sang route mới. Chỉ thay giao diện quản trị; giữ nguyên các API ghi, kiểm tra quyền, CSRF, audit_log, kiểm tra vòng lặp tổ tiên, quy đổi âm/dương đang có (tái sử dụng handler `thanh-vien/luu`, `hon-nhan/them|xoa`, `thanh-vien/anh`, `PersonPicker`, `DualDateField`, `QuickPersonEdit`… thay vì viết mới).
 
 ### 11.1 Cây để sửa
-- [ ] Trang Sửa cây hiện cây phả đồ y như trang công khai /pha-do (dùng lại cùng component cây, cùng bố cục thẻ, ô tìm nhanh, phóng to/thu nhỏ), nhưng ở chế độ quản trị: hiện cả thông tin nội bộ mà trang công khai che (ghi chú nội bộ, ngày sinh đầy đủ của người còn sống…).
-- [ ] Bấm vào một người (cả người trong họ lẫn dâu/rể) → mở **khung sửa** cạnh cây (desktop) hoặc toàn màn hình (điện thoại), sửa được MỌI trường thông tin của người đó, ví dụ: họ tên, tên huý, tên tự, giới tính, đời, chi phái, thứ tự con, năm/ngày sinh, tình trạng (còn sống / đã mất / chưa rõ), ngày mất dương hoặc âm (tự quy đổi, hiện ngày còn lại để xác nhận), ngày giỗ âm (tháng/ngày), nơi an táng, tiểu sử, ghi chú nội bộ, ảnh chân dung, cha, mẹ, quan hệ với cha/mẹ (ruột/nuôi/riêng), các vợ/chồng và thứ tự. Danh sách trường lấy đúng theo schema `persons`/`marriages`, không bỏ sót trường nào đang có.
-- [ ] Lưu → cây cập nhật ngay (không tải lại cả trang), giữ nguyên vị trí đang xem; báo lỗi rõ ràng cạnh ô bị sai; có nút Huỷ. Mọi lần lưu ghi audit_log như hiện nay.
-- [ ] Trong khung sửa có nút **Xoá thành viên** (dùng handler xoá hiện có), có hộp xác nhận trong trang ghi rõ hậu quả (con cái mất liên kết cha/mẹ…), không xoá được nếu handler hiện tại đang chặn.
+- [x] Trang Sửa cây hiện cây phả đồ y như trang công khai /pha-do (dùng lại cùng component cây, cùng bố cục thẻ, ô tìm nhanh, phóng to/thu nhỏ), nhưng ở chế độ quản trị: hiện cả thông tin nội bộ mà trang công khai che (ghi chú nội bộ, ngày sinh đầy đủ của người còn sống…).
+- [x] Bấm vào một người (cả người trong họ lẫn dâu/rể) → mở **khung sửa** cạnh cây (desktop) hoặc toàn màn hình (điện thoại), sửa được MỌI trường thông tin của người đó, ví dụ: họ tên, tên huý, tên tự, giới tính, đời, chi phái, thứ tự con, năm/ngày sinh, tình trạng (còn sống / đã mất / chưa rõ), ngày mất dương hoặc âm (tự quy đổi, hiện ngày còn lại để xác nhận), ngày giỗ âm (tháng/ngày), nơi an táng, tiểu sử, ghi chú nội bộ, ảnh chân dung, cha, mẹ, quan hệ với cha/mẹ (ruột/nuôi/riêng), các vợ/chồng và thứ tự. Danh sách trường lấy đúng theo schema `persons`/`marriages`, không bỏ sót trường nào đang có.
+- [x] Lưu → cây cập nhật ngay (không tải lại cả trang), giữ nguyên vị trí đang xem; báo lỗi rõ ràng cạnh ô bị sai; có nút Huỷ. Mọi lần lưu ghi audit_log như hiện nay.
+- [x] Trong khung sửa có nút **Xoá thành viên** (dùng handler xoá hiện có), có hộp xác nhận trong trang ghi rõ hậu quả (con cái mất liên kết cha/mẹ…), không xoá được nếu handler hiện tại đang chặn.
 
 ### 11.2 Thêm thành viên
-- [ ] Nút **Thêm thành viên** nổi rõ trên đầu trang Sửa cây. Bấm → mở bảng nhập đầy đủ mọi trường như 11.1, kèm phần **Quan hệ** chọn một trong các kiểu:
+- [x] Nút **Thêm thành viên** nổi rõ trên đầu trang Sửa cây. Bấm → mở bảng nhập đầy đủ mọi trường như 11.1, kèm phần **Quan hệ** chọn một trong các kiểu:
   - **Con của …**: chọn cha và/hoặc mẹ (ô tìm theo tên, có hiện đời để khỏi nhầm người trùng tên), chọn quan hệ ruột / nuôi / riêng; đời tự điền = đời cha (hoặc mẹ) + 1 (vẫn sửa được, cảnh báo nếu lệch như hiện nay); thứ tự con tự đề xuất số tiếp theo.
   - **Vợ / chồng của …**: chọn người, thứ tự vợ/chồng tự đề xuất; người mới mặc định là dâu/rể (ngoài dòng họ), đời = đời người kia.
   - **Cha / mẹ của …** (thêm ngược lên trên, ví dụ bổ sung tổ tiên): chọn người con; kiểm tra không tạo vòng lặp.
   - Tuỳ chọn thêm ngay **con cái**: sau khi lưu người mới, có nút "Thêm con cho người này" mở lại bảng với cha/mẹ đã điền sẵn.
-- [ ] Cũng có thể thêm nhanh từ khung sửa của một người: nút "Thêm con", "Thêm vợ/chồng" điền sẵn quan hệ với người đang chọn.
-- [ ] Sau khi thêm: cây vẽ lại, zoom tới người mới và viền nổi bật.
+- [x] Cũng có thể thêm nhanh từ khung sửa của một người: nút "Thêm con", "Thêm vợ/chồng" điền sẵn quan hệ với người đang chọn.
+- [x] Sau khi thêm: cây vẽ lại, zoom tới người mới và viền nổi bật.
 
 ### 11.3 Xuất Excel danh sách thành viên (dễ nhìn nhất có thể)
-- [ ] Nút **Xuất Excel** tạo file `.xlsx` (dùng `src/lib/xlsx.ts` đang có, mở rộng nếu cần; không thêm thư viện nặng vào bundle Worker — kiểm tra kích thước bằng `pnpm bundle-size`). Tên file: `gia-pha-nguyen-dinh-<ngày>.xlsx`.
-- [ ] Bố cục đề xuất (chỉnh nếu thấy cách khác dễ đọc hơn, ghi lý do):
+- [x] Nút **Xuất Excel** tạo file `.xlsx` (dùng `src/lib/xlsx.ts` đang có, mở rộng nếu cần; không thêm thư viện nặng vào bundle Worker — kiểm tra kích thước bằng `pnpm bundle-size`). Tên file: `gia-pha-nguyen-dinh-<ngày>.xlsx`.
+- [x] Bố cục đề xuất (chỉnh nếu thấy cách khác dễ đọc hơn, ghi lý do):
   - Trang tính 1 **"Danh sách"**: mỗi người một dòng, sắp theo đời rồi theo chi/thứ tự con; dòng tiêu đề in đậm, nền màu, cố định (freeze) khi cuộn, bật bộ lọc (autofilter); cột: STT, Đời, Họ và tên, Tên huý, Tên tự, Giới tính, Chi phái, Cha, Mẹ, Vợ/Chồng (ghi tên, nhiều người cách nhau bằng "; "), Con (số lượng), Năm/ngày sinh, Tình trạng, Ngày mất (dương), Ngày mất (âm), Ngày giỗ (âm), Nơi an táng, Tiểu sử, Ghi chú nội bộ, Người trong họ/Dâu rể; độ rộng cột vừa nội dung, chữ xuống dòng ở cột dài, ngày định dạng dd/mm/yyyy.
   - Mỗi đời có thể tô nền xen kẽ nhạt để dễ dò dòng; dâu/rể chữ nghiêng hoặc nền khác.
   - Trang tính 2 **"Theo đời"** (nếu làm được gọn): mỗi đời một khối có tiêu đề "Đời N (x người)".
   - Trang tính 3 **"Hướng dẫn"**: giải thích các cột và ký hiệu.
-- [ ] File chứa thông tin riêng tư (ghi chú nội bộ, ngày sinh người còn sống) → chỉ tải được khi đã đăng nhập quản trị; ghi audit_log mỗi lần xuất.
+- [x] File chứa thông tin riêng tư (ghi chú nội bộ, ngày sinh người còn sống) → chỉ tải được khi đã đăng nhập quản trị; ghi audit_log mỗi lần xuất.
 
 ### 11.4 Nhập CSV và sao lưu đang có
-- [ ] Chủ dự án đã chốt: giữ nguyên chức năng Nhập CSV (ghi đè cả phả hệ, có xem trước và tự sao lưu trước khi ghi như hiện nay), Xuất CSV và Sao lưu JSON; chuyển xuống một khung phụ thu gọn "Nhập / sao lưu nâng cao" ở cuối trang Sửa cây (mặc định đóng, có dòng cảnh báo Nhập CSV sẽ thay toàn bộ phả hệ). Không xoá, vì đây là đường khôi phục khi lỡ tay.
+- [x] Chủ dự án đã chốt: giữ nguyên chức năng Nhập CSV (ghi đè cả phả hệ, có xem trước và tự sao lưu trước khi ghi như hiện nay), Xuất CSV và Sao lưu JSON; chuyển xuống một khung phụ thu gọn "Nhập / sao lưu nâng cao" ở cuối trang Sửa cây (mặc định đóng, có dòng cảnh báo Nhập CSV sẽ thay toàn bộ phả hệ). Không xoá, vì đây là đường khôi phục khi lỡ tay.
 
 ### Kiểm tra
-- [ ] Unit test cho phần tính đời/thứ tự tự đề xuất và chặn vòng lặp khi thêm cha/mẹ; e2e: mở Sửa cây → bấm một người → sửa tên → lưu → thấy trên cây và trên /pha-do; thêm con, thêm vợ, thêm cha; xuất Excel tải được file mở đúng (kiểm tra bằng đọc lại file trong test).
-- [ ] Editor (biên tập viên) dùng được Sửa cây như hiện nay dùng Nhập/xuất (giữ phân quyền hiện tại); người chưa đăng nhập không gọi được API.
-- [ ] Giao diện theo theme mục 9; dùng được trên điện thoại; axe xanh.
-- [ ] Cập nhật SPEC mục 6, DECISIONS, README (đổi tên mục).
+- [x] Unit test cho phần tính đời/thứ tự tự đề xuất và chặn vòng lặp khi thêm cha/mẹ; e2e: mở Sửa cây → bấm một người → sửa tên → lưu → thấy trên cây và trên /pha-do; thêm con, thêm vợ, thêm cha; xuất Excel tải được file mở đúng (kiểm tra bằng đọc lại file trong test).
+- [x] Editor (biên tập viên) dùng được Sửa cây như hiện nay dùng Nhập/xuất (giữ phân quyền hiện tại); người chưa đăng nhập không gọi được API.
+- [x] Giao diện theo theme mục 9; dùng được trên điện thoại; axe xanh.
+- [x] Cập nhật SPEC mục 6, DECISIONS, README (đổi tên mục).

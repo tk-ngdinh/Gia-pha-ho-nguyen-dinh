@@ -56,8 +56,10 @@ ngẫu nhiên (lệnh tạo có trong file). Thiếu `.dev.vars` thì khi chạy
   (.xlsx) — hiện thành khung xem trong bài kèm nút tải file gốc. Ảnh đầu tiên tự làm ảnh bìa.
 - **Công đức**: viết bài chuyên mục Công đức, kéo file Excel danh sách vào ô nội dung (file mẫu:
   `/quan-tri/mau-cong-duc.xlsx`).
-- **Nhập / xuất → Sửa nhanh một người**: ảnh chân dung, còn sống / đã mất, ngày mất, ngày giỗ. Sửa
-  tên, quan hệ hoặc nhiều người: xuất CSV, sửa, nhập lại.
+- **Sửa cây** (`/quan-tri/sua-cay`, trước là "Nhập / xuất"): bấm một người trên cây để sửa mọi
+  thông tin (cả ảnh chân dung, cha mẹ, vợ/chồng), xoá người; **Thêm thành viên** theo quan hệ con /
+  vợ chồng / cha mẹ (đời, thứ tự tự điền); **Xuất Excel** danh sách thành viên dễ đọc. Nhập CSV, xuất
+  CSV, sao lưu JSON nằm trong khung "Nhập / sao lưu nâng cao" ở cuối trang.
 
 ### Dữ liệu mẫu và dữ liệu thật
 

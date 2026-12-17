@@ -13,8 +13,18 @@ export interface AdminRouteSpec {
 }
 
 export const ADMIN_ROUTES = {
-  // Thành viên: sửa nhanh ở trang Nhập / xuất (trang Thành viên riêng đã bỏ)
-  'thanh-vien/chi-tiet': { method: 'GET', role: 'editor', label: 'Xem nhanh một thành viên' },
+  // Thành viên + hôn nhân: trang "Sửa cây" (góp ý mục 11)
+  'thanh-vien/chi-tiet': {
+    method: 'GET',
+    role: 'editor',
+    label: 'Xem đủ thông tin một thành viên',
+  },
+  'thanh-vien/luu': { method: 'POST', role: 'editor', label: 'Thêm / sửa thành viên' },
+  'thanh-vien/xoa': { method: 'POST', role: 'editor', label: 'Xoá thành viên' },
+  'hon-nhan/them': { method: 'POST', role: 'editor', label: 'Thêm vợ/chồng' },
+  'hon-nhan/thu-tu': { method: 'POST', role: 'editor', label: 'Đổi thứ tự vợ/chồng' },
+  'hon-nhan/xoa': { method: 'POST', role: 'editor', label: 'Bỏ quan hệ vợ/chồng' },
+  'cay/du-lieu': { method: 'GET', role: 'editor', label: 'Dữ liệu cây để vẽ lại' },
   'thanh-vien/sua-nhanh': {
     method: 'POST',
     role: 'editor',
@@ -23,10 +33,11 @@ export const ADMIN_ROUTES = {
   'thanh-vien/anh': { method: 'POST', role: 'editor', label: 'Tải ảnh chân dung' },
   'thanh-vien/xoa-anh': { method: 'POST', role: 'editor', label: 'Xoá ảnh chân dung' },
   'thanh-vien/tim': { method: 'GET', role: 'editor', label: 'Tìm thành viên (combobox)' },
-  // Nhập / xuất
+  // Nhập / xuất (khung "Nhập / sao lưu nâng cao" ở trang Sửa cây)
   'nhap-csv/xem-truoc': { method: 'POST', role: 'editor', label: 'Xem trước CSV' },
   'nhap-csv/ghi': { method: 'POST', role: 'editor', label: 'Ghi CSV vào phả hệ' },
   'xuat/thanh-vien.csv': { method: 'GET', role: 'editor', label: 'Xuất CSV thành viên' },
+  'xuat/thanh-vien.xlsx': { method: 'GET', role: 'editor', label: 'Xuất Excel thành viên' },
   'xuat/sao-luu.json': { method: 'GET', role: 'editor', label: 'Xuất sao lưu JSON' },
   'sao-luu/tai': { method: 'GET', role: 'editor', label: 'Tải bản sao lưu đã lưu' },
   // Nội dung

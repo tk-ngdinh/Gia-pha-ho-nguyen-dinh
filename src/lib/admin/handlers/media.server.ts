@@ -281,7 +281,7 @@ const uploadPortrait: AdminHandler = async (ctx) => {
     action: 'upload',
     diff: { photoKey: [person.photoKey, key] },
   });
-  return done(ctx.request, '/quan-tri/nhap-csv?tb=da-tai-len#sua-nhanh', {
+  return done(ctx.request, `/quan-tri/sua-cay?nguoi=${person.id}&tb=da-tai-len`, {
     photoUrl: mediaUrl(key),
   });
 };
@@ -300,7 +300,7 @@ const removePortrait: AdminHandler = async (ctx) => {
     action: 'update',
     diff: { photoKey: [person.photoKey, null] },
   });
-  return done(ctx.request, '/quan-tri/nhap-csv?tb=da-xoa#sua-nhanh');
+  return done(ctx.request, `/quan-tri/sua-cay?nguoi=${person.id}&tb=da-xoa`);
 };
 
 // ---------- Ảnh banner + ảnh chia sẻ (og:image trang chủ) ----------

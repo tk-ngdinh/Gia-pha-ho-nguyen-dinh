@@ -17,9 +17,9 @@ const flash = flashFrom(Astro.url);
 
 const NAV: { href: string; label: string; key: string; adminOnly?: boolean }[] = [
   { href: '/quan-tri', label: 'Tổng quan', key: 'tong-quan' },
-  // Chủ dự án chốt (sau M7): bỏ Thành viên (sửa qua Nhập / xuất), Bài viết + Công đức gộp thành
-  // Tin tức (chọn chuyên mục khi soạn)
-  { href: '/quan-tri/nhap-csv', label: 'Nhập / xuất', key: 'nhap-csv' },
+  // Chủ dự án chốt (sau M7): bỏ Thành viên, Bài viết + Công đức gộp thành Tin tức (chọn chuyên mục
+  // khi soạn). Góp ý mục 11: "Nhập / xuất" → "Sửa cây" (sửa trên cây; nhập CSV ở khung nâng cao)
+  { href: '/quan-tri/sua-cay', label: 'Sửa cây', key: 'sua-cay' },
   { href: '/quan-tri/tin-tuc', label: 'Tin tức', key: 'tin-tuc' },
   { href: '/quan-tri/su-kien', label: 'Sự kiện', key: 'su-kien' },
   { href: '/quan-tri/album', label: 'Album ảnh', key: 'album' },

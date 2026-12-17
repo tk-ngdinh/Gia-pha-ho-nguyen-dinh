@@ -36,6 +36,7 @@ const ADMIN_PAGES = [
   '/quan-tri',
   '/quan-tri/tin-tuc',
   '/quan-tri/tin-tuc/moi',
+  '/quan-tri/sua-cay',
   '/quan-tri/nhap-csv',
   '/quan-tri/mau-cong-duc.xlsx',
   '/quan-tri/tai-khoan',
@@ -283,20 +284,28 @@ test('tài khoản: xoá hẳn chỉ khi đã khoá, hỏi lại bằng hộp tr
   await editor.dispose();
 });
 
-test('ghi chú nội bộ chỉ có trong file xuất (quản trị); không có trong "Sửa nhanh" hay trang công khai', async () => {
+// Góp ý mục 11: khung sửa ở trang Sửa cây sửa được cả ghi chú nội bộ → API chi-tiet (đã đăng
+// nhập quản trị) trả ghi chú; còn dữ liệu cây (cả bản cho trang quản trị) và trang công khai thì không.
+test('ghi chú nội bộ chỉ có ở file xuất và khung sửa (đã đăng nhập); không có trong dữ liệu cây hay trang công khai', async () => {
   const admin = await as(SEED_ADMIN.email);
   const note = 'SEED-INTERNAL-NOTE';
   const csv = await (await admin.get('/api/quan-tri/xuat/thanh-vien.csv')).text();
   expect(csv).toContain(note);
+  expect(await (await admin.get('/api/quan-tri/cay/du-lieu')).text()).not.toContain(note);
   const found = (await (await admin.get('/api/quan-tri/thanh-vien/tim?q=mau')).json()) as {
     items: { id: string }[];
   };
   const anon = await as(ANON);
+  expect(await (await anon.get('/pha-do.json')).text()).not.toContain(note);
+  let inDetail = 0;
   for (const { id } of found.items.slice(0, 20)) {
     const detail = await (await admin.get(`/api/quan-tri/thanh-vien/chi-tiet?id=${id}`)).text();
-    expect(detail).not.toContain(note);
+    if (detail.includes(note)) inDetail++;
     expect(await (await anon.get(`/thanh-vien/${id}`)).text()).not.toContain(note);
+    // Người chưa đăng nhập không gọi được chi-tiet
+    expect((await anon.get(`/api/quan-tri/thanh-vien/chi-tiet?id=${id}`)).status()).toBe(401);
   }
+  expect(inDetail).toBeGreaterThan(0);
   await anon.dispose();
   await admin.dispose();
 });

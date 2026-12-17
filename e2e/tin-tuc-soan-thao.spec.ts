@@ -3,7 +3,7 @@
 //  - soạn Tin tức bằng trình soạn thảo kiểu Word: định dạng chữ, chèn ảnh / Excel / Word / PDF /
 //    video MP4 / YouTube, Lưu nháp → Đăng bài → trang công khai, tải file, phát video (Range),
 //    xoá bài thì xoá file;
-//  - Sửa nhanh một người ở trang Nhập / xuất.
+//  - Đánh dấu một người đã mất + ảnh chân dung ở trang Sửa cây (góp ý mục 11).
 // Danh tính giả lập bằng X-Dev-Auth-Email (chỉ `astro dev`).
 import { type Browser, expect, type Page, request as pwRequest, test } from '@playwright/test';
 
@@ -51,7 +51,7 @@ test('menu quản trị gọn: 9 mục; link cũ chuyển hướng', async ({ br
   const nav = page.getByRole('navigation', { name: 'Mục quản trị' });
   await expect(nav.getByRole('link')).toHaveText([
     'Tổng quan',
-    'Nhập / xuất',
+    'Sửa cây',
     'Tin tức',
     'Sự kiện',
     'Album ảnh',
@@ -64,7 +64,8 @@ test('menu quản trị gọn: 9 mục; link cũ chuyển hướng', async ({ br
     ['/quan-tri/bai-viet', /\/quan-tri\/tin-tuc$/],
     ['/quan-tri/bai-viet/moi', /\/quan-tri\/tin-tuc\/moi$/],
     ['/quan-tri/cong-duc', /\/quan-tri\/tin-tuc\?muc=cong-duc$/],
-    ['/quan-tri/thanh-vien', /\/quan-tri\/nhap-csv#sua-nhanh$/],
+    ['/quan-tri/thanh-vien', /\/quan-tri\/sua-cay$/],
+    ['/quan-tri/nhap-csv', /\/quan-tri\/sua-cay$/],
   ] as const) {
     await page.goto(from);
     await expect(page, from).toHaveURL(to);
@@ -282,19 +283,17 @@ test('tải file: server kiểm tra loại, dung lượng, nội dung; ảnh ph�
   await ed.dispose();
 });
 
-test('sửa nhanh một người ở trang Nhập / xuất: đánh dấu đã mất, ngày mất → hồ sơ công khai', async ({
+test('Sửa cây: đánh dấu một người đã mất, ngày mất, ảnh chân dung → hồ sơ công khai', async ({
   browser,
 }) => {
   const page = await adminPage(browser);
-  await page.goto('/quan-tri/nhap-csv');
-  await hydrated(page);
-  const section = page.locator('#sua-nhanh');
-  await section.getByRole('combobox').fill('mau');
-  const option = section.getByRole('option').first();
-  const name = (await option.locator('span').first().textContent())!.trim();
-  await option.click();
-  const form = page.getByTestId('sua-nhanh-form');
-  await expect(form).toContainText(name);
+  await page.goto('/quan-tri/sua-cay');
+  // Cây (client:only) hiện = đã hydrate; CsvImport nằm trong khung "nâng cao" đóng sẵn nên chưa nạp
+  await expect(page.locator('.tree-canvas [data-person]').first()).toBeVisible();
+  await page.getByPlaceholder(/Tìm nhanh theo tên/).fill('mau');
+  await page.getByRole('option').first().click();
+  const section = page.getByTestId('khung-sua-cay');
+  const form = section.getByTestId('khung-sua');
   const id = await form.locator('input[name="id"]').inputValue();
   // Giữ lại để trả về như cũ
   const before = (await (
@@ -302,12 +301,15 @@ test('sửa nhanh một người ở trang Nhập / xuất: đánh dấu đã m�
   ).json()) as { person: Record<string, string | number | null> };
 
   await form.getByRole('radio', { name: 'Đã mất' }).check();
-  await form.getByLabel(/Dương lịch/).fill('17/02/2026');
+  await form.locator('input[name="ngay_mat"]').fill('17/02/2026');
+  // Ô giỗ để trống → tự lấy theo ngày mất âm lịch mới (để nguyên giỗ cũ thì có cảnh báo "khác ngày mất")
+  await form.locator('input[name="gio_ngay"]').fill('');
+  await form.locator('input[name="gio_thang"]').fill('');
   await form.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(section.getByRole('status').filter({ hasText: 'Đã lưu' })).toBeVisible();
   // Tải ảnh chân dung
-  await form.locator('input[type="file"]').setInputFiles(samplePng('chan-dung.png'));
-  await expect(form.locator('img').first()).toHaveAttribute('src', /^\/media\/persons\//);
+  await section.locator('input[type="file"]').setInputFiles(samplePng('chan-dung.png'));
+  await expect(section.locator('img').first()).toHaveAttribute('src', /^\/media\/persons\//);
 
   const pub = await browser.newPage();
   await pub.goto(`/thanh-vien/${id}`);
